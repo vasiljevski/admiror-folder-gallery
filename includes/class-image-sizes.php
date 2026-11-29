@@ -146,7 +146,7 @@ class FG_Image_Sizes {
 	 */
 	private static function create_resized_variant( $src_path, $dst_path, $src_w, $src_h, $target_h, $force ) {
 		if ( $force && file_exists( $dst_path ) ) {
-			@unlink( $dst_path );
+			wp_delete_file( $dst_path );
 		}
 
 		// Do not upscale images shorter than or equal to target height; copy source instead.
@@ -182,7 +182,7 @@ class FG_Image_Sizes {
 	 *
 	 * @param string $file_path    Full filesystem path to original image.
 	 * @param bool   $force_small  Overwrite existing small variant even if present.
-	 * @param bool   $force_medium Overwrite existing medium variant even if present.
+	 * @param bool   $force_medium Over existing medium variant even if present.
 	 * @return array{small: bool, medium: bool, skipped: bool}
 	 */
 	public static function generate_for_image( $file_path, $force_small = false, $force_medium = null ) {
@@ -355,7 +355,7 @@ class FG_Image_Sizes {
 		foreach ( array( 'small', 'medium' ) as $size ) {
 			$variant_path = trailingslashit( $dir_path ) . self::get_variant_filename( $filename, $size );
 			if ( file_exists( $variant_path ) ) {
-				@unlink( $variant_path );
+				wp_delete_file( $variant_path );
 			}
 		}
 	}

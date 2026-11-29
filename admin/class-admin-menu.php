@@ -79,7 +79,11 @@ class FG_Admin_Menu {
 		$target_path = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
 		$kind        = isset( $_POST['kind'] ) ? sanitize_key( wp_unslash( $_POST['kind'] ) ) : 'image';
 		$title       = isset( $_POST['title'] ) ? sanitize_text_field( wp_unslash( $_POST['title'] ) ) : '';
-		$description = isset( $_POST['description'] ) ? wp_unslash( $_POST['description'] ) : '';
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below via FG_Manifest::sanitize_description() / wp_kses_post().
+		$raw_desc    = isset( $_POST['description'] ) ? wp_unslash( $_POST['description'] ) : '';
+		$description = class_exists( 'FG_Manifest' )
+			? FG_Manifest::sanitize_description( $raw_desc )
+			: wp_kses_post( $raw_desc );
 
 		$saved = FG_Scanner::save_details( $target_path, $kind, $title, $description );
 
@@ -122,6 +126,7 @@ class FG_Admin_Menu {
 					'maxUploadLabel' => size_format( $max_upload_bytes ),
 					'i18n'           => array(
 						'unsavedConfirm'  => __( 'You have unsaved theme settings. Discard changes and continue?', 'admiror-folder-gallery' ),
+						/* translators: %s: gallery theme name */
 						'confirmDelete'   => __( 'Are you sure you want to permanently delete the "%s" gallery theme?', 'admiror-folder-gallery' ),
 						'cannotDeleteAct' => __( 'Cannot delete the currently active gallery theme.', 'admiror-folder-gallery' ),
 						'activateError'   => __( 'Could not activate the selected gallery theme.', 'admiror-folder-gallery' ),
@@ -129,6 +134,7 @@ class FG_Admin_Menu {
 						'saveSuccess'     => __( 'Settings saved.', 'admiror-folder-gallery' ),
 						'installError'    => __( 'Could not install the gallery theme ZIP archive.', 'admiror-folder-gallery' ),
 						'deleteError'     => __( 'Could not delete the selected gallery theme.', 'admiror-folder-gallery' ),
+						/* translators: 1: uploaded file name, 2: formatted maximum upload size */
 						'fileTooLarge'    => __( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
 						'copyShortcode'   => __( 'Copy', 'admiror-folder-gallery' ),
 						'copiedShortcode' => __( 'Copied!', 'admiror-folder-gallery' ),
@@ -137,7 +143,7 @@ class FG_Admin_Menu {
 			);
 			return;
 		}
-		
+
 		if ( false !== strpos( (string) $hook_suffix, '_page_folder-gallery-lightbox-themes' ) ) {
 			wp_enqueue_style(
 				'folder-gallery-admin',
@@ -166,6 +172,7 @@ class FG_Admin_Menu {
 					'maxUploadLabel' => size_format( $max_upload_bytes ),
 					'i18n'           => array(
 						'unsavedConfirm'  => __( 'You have unsaved lightbox theme settings. Discard changes and continue?', 'admiror-folder-gallery' ),
+						/* translators: %s: lightbox theme name */
 						'confirmDelete'   => __( 'Are you sure you want to permanently delete the "%s" lightbox theme?', 'admiror-folder-gallery' ),
 						'cannotDeleteAct' => __( 'Cannot delete the currently active lightbox theme.', 'admiror-folder-gallery' ),
 						'activateError'   => __( 'Could not activate the selected lightbox theme.', 'admiror-folder-gallery' ),
@@ -173,6 +180,7 @@ class FG_Admin_Menu {
 						'saveSuccess'     => __( 'Settings saved.', 'admiror-folder-gallery' ),
 						'installError'    => __( 'Could not install the lightbox theme ZIP archive.', 'admiror-folder-gallery' ),
 						'deleteError'     => __( 'Could not delete the selected lightbox theme.', 'admiror-folder-gallery' ),
+						/* translators: 1: uploaded file name, 2: formatted maximum upload size */
 						'fileTooLarge'    => __( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
 						'copyShortcode'   => __( 'Copy', 'admiror-folder-gallery' ),
 						'copiedShortcode' => __( 'Copied!', 'admiror-folder-gallery' ),
@@ -218,21 +226,24 @@ class FG_Admin_Menu {
 					'emptyFolder'     => __( 'This folder is empty.', 'admiror-folder-gallery' ),
 					'folder'          => __( 'Folder', 'admiror-folder-gallery' ),
 					/* translators: %d: number of images */
-				'singleImage'     => __( '%d image', 'admiror-folder-gallery' ),
+					'singleImage'     => __( '%d image', 'admiror-folder-gallery' ),
 					/* translators: %d: number of images */
-				'pluralImages'    => __( '%d images', 'admiror-folder-gallery' ),
+					'pluralImages'    => __( '%d images', 'admiror-folder-gallery' ),
 					'unknownError'    => __( 'Could not load folder contents.', 'admiror-folder-gallery' ),
 					'deleteError'     => __( 'Could not delete the selected item(s).', 'admiror-folder-gallery' ),
 					'uploadError'     => __( 'Could not upload selected image(s).', 'admiror-folder-gallery' ),
 					'zipError'        => __( 'Could not extract or import the ZIP archive.', 'admiror-folder-gallery' ),
+					/* translators: 1: uploaded file name, 2: formatted maximum upload size */
 					'fileTooLarge'    => __( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
 					'createFolderErr' => __( 'Could not create the new folder.', 'admiror-folder-gallery' ),
 					'pasteError'      => __( 'Could not paste the copied item(s).', 'admiror-folder-gallery' ),
 					'newFolderPrompt' => __( 'Enter a name for the new folder:', 'admiror-folder-gallery' ),
+					/* translators: %s: folder name */
 					'confirmFolder'   => __( 'Are you sure you want to delete the folder "%s" and all its contents?', 'admiror-folder-gallery' ),
+					/* translators: %s: image name */
 					'confirmImage'    => __( 'Are you sure you want to delete "%s"?', 'admiror-folder-gallery' ),
 					/* translators: %d: number of selected items */
-				'confirmMultiple' => __( 'Are you sure you want to delete %d selected items?', 'admiror-folder-gallery' ),
+					'confirmMultiple' => __( 'Are you sure you want to delete %d selected items?', 'admiror-folder-gallery' ),
 					'renamePrompt'    => __( 'Enter a new name:', 'admiror-folder-gallery' ),
 					'renameError'     => __( 'Could not rename the selected item.', 'admiror-folder-gallery' ),
 					'regenError'      => __( 'Could not regenerate image sizes for this folder.', 'admiror-folder-gallery' ),
@@ -241,7 +252,7 @@ class FG_Admin_Menu {
 					'imageTooLarge'   => __( 'Image too large', 'admiror-folder-gallery' ),
 					'detailsEmpty'    => __( 'Select a folder or image to view and edit its details.', 'admiror-folder-gallery' ),
 					/* translators: %d: number of selected items */
-				'detailsMulti'    => __( '%d items selected. Select a single folder or image to edit details.', 'admiror-folder-gallery' ),
+					'detailsMulti'    => __( '%d items selected. Select a single folder or image to edit details.', 'admiror-folder-gallery' ),
 					'updateSaved'     => __( 'Details saved.', 'admiror-folder-gallery' ),
 					'updateError'     => __( 'Could not save item details.', 'admiror-folder-gallery' ),
 					'unsavedConfirm'  => __( 'You have unsaved changes. Discard them and continue?', 'admiror-folder-gallery' ),
@@ -390,6 +401,23 @@ class FG_Admin_Menu {
 		);
 	}
 
+	/**
+	 * Render an admin view file with isolated local variable scope.
+	 *
+	 * @param string $view_file Absolute path to the view template.
+	 * @param array  $view_data Variables to pass to the view.
+	 */
+	private function render_view( $view_file, array $view_data = array() ) {
+		call_user_func(
+			static function ( $__fg_view_file, $__fg_view_data ) {
+				extract( $__fg_view_data, EXTR_SKIP ); // phpcs:ignore WordPress.PHP.DontExtract.extract_extract
+				require $__fg_view_file;
+			},
+			$view_file,
+			$view_data
+		);
+	}
+
 	public function render_galleries_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -400,7 +428,13 @@ class FG_Admin_Menu {
 			? $storage_status
 			: FG_Scanner::scan( '' );
 
-		require FOLDER_GALLERY_PATH . 'admin/views/page-galleries.php';
+		$this->render_view(
+			FOLDER_GALLERY_PATH . 'admin/views/page-galleries.php',
+			array(
+				'storage_status' => $storage_status,
+				'scan_result'    => $scan_result,
+			)
+		);
 	}
 
 	public function render_gallery_themes_page() {
@@ -410,7 +444,7 @@ class FG_Admin_Menu {
 
 		$themes        = FG_Gallery_Theme_Manager::get_available_themes();
 		$active_slug   = FG_Gallery_Theme_Manager::get_active_theme_slug();
-		$selected_slug = isset( $_GET['theme'] ) ? sanitize_key( wp_unslash( $_GET['theme'] ) ) : '';
+		$selected_slug = isset( $_GET['theme'] ) ? sanitize_key( wp_unslash( $_GET['theme'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 		if ( '' === $selected_slug || ! isset( $themes[ $selected_slug ] ) ) {
 			if ( '' !== $active_slug && isset( $themes[ $active_slug ] ) ) {
@@ -423,7 +457,14 @@ class FG_Admin_Menu {
 			}
 		}
 
-		require FOLDER_GALLERY_PATH . 'admin/views/page-gallery-themes.php';
+		$this->render_view(
+			FOLDER_GALLERY_PATH . 'admin/views/page-gallery-themes.php',
+			array(
+				'themes'        => $themes,
+				'active_slug'   => $active_slug,
+				'selected_slug' => $selected_slug,
+			)
+		);
 	}
 
 	public function render_lightbox_themes_page() {
@@ -433,7 +474,7 @@ class FG_Admin_Menu {
 
 		$themes        = FG_Lightbox_Theme_Manager::get_available_themes();
 		$active_slug   = FG_Lightbox_Theme_Manager::get_active_theme_slug();
-		$selected_slug = isset( $_GET['theme'] ) ? sanitize_key( wp_unslash( $_GET['theme'] ) ) : '';
+		$selected_slug = isset( $_GET['theme'] ) ? sanitize_key( wp_unslash( $_GET['theme'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 		if ( '' === $selected_slug || ! isset( $themes[ $selected_slug ] ) ) {
 			if ( '' !== $active_slug && isset( $themes[ $active_slug ] ) ) {
@@ -446,14 +487,21 @@ class FG_Admin_Menu {
 			}
 		}
 
-		require FOLDER_GALLERY_PATH . 'admin/views/page-lightbox-themes.php';
+		$this->render_view(
+			FOLDER_GALLERY_PATH . 'admin/views/page-lightbox-themes.php',
+			array(
+				'themes'        => $themes,
+				'active_slug'   => $active_slug,
+				'selected_slug' => $selected_slug,
+			)
+		);
 	}
 
 	public function render_settings_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		require FOLDER_GALLERY_PATH . 'admin/views/page-settings.php';
+		$this->render_view( FOLDER_GALLERY_PATH . 'admin/views/page-settings.php' );
 	}
 
 	public function ajax_delete_item() {
@@ -469,8 +517,10 @@ class FG_Admin_Menu {
 		$paths = array();
 
 		if ( isset( $_POST['paths'] ) && is_array( $_POST['paths'] ) ) {
-			foreach ( $_POST['paths'] as $raw_path ) {
-				$clean = sanitize_text_field( wp_unslash( $raw_path ) );
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each element is sanitized via sanitize_text_field().
+			$raw_paths = wp_unslash( $_POST['paths'] );
+			foreach ( $raw_paths as $raw_path ) {
+				$clean = sanitize_text_field( (string) $raw_path );
 				if ( '' !== $clean ) {
 					$paths[] = $clean;
 				}
@@ -504,7 +554,10 @@ class FG_Admin_Menu {
 			);
 		}
 
-		if ( empty( $_FILES['images'] ) || ! is_array( $_FILES['images']['name'] ) ) {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Upload array structure is validated and fields are sanitized per item below.
+		$files_data = isset( $_FILES['images'] ) ? $_FILES['images'] : null;
+
+		if ( ! is_array( $files_data ) || empty( $files_data['name'] ) || ! is_array( $files_data['name'] ) ) {
 			wp_send_json_error(
 				array( 'message' => __( 'No image files received.', 'admiror-folder-gallery' ) ),
 				400
@@ -512,15 +565,16 @@ class FG_Admin_Menu {
 		}
 
 		$normalized_files = array();
-		$file_count       = count( $_FILES['images']['name'] );
+		$file_count       = count( $files_data['name'] );
 
 		for ( $i = 0; $i < $file_count; $i++ ) {
 			$normalized_files[] = array(
-				'name'     => isset( $_FILES['images']['name'][ $i ] ) ? sanitize_text_field( wp_unslash( $_FILES['images']['name'][ $i ] ) ) : '',
-				'type'     => isset( $_FILES['images']['type'][ $i ] ) ? sanitize_text_field( wp_unslash( $_FILES['images']['type'][ $i ] ) ) : '',
-				'tmp_name' => isset( $_FILES['images']['tmp_name'][ $i ] ) ? $_FILES['images']['tmp_name'][ $i ] : '',
-				'error'    => isset( $_FILES['images']['error'][ $i ] ) ? (int) $_FILES['images']['error'][ $i ] : UPLOAD_ERR_NO_FILE,
-				'size'     => isset( $_FILES['images']['size'][ $i ] ) ? (int) $_FILES['images']['size'][ $i ] : 0,
+				'name'     => isset( $files_data['name'][ $i ] ) ? sanitize_text_field( wp_unslash( $files_data['name'][ $i ] ) ) : '',
+				'type'     => isset( $files_data['type'][ $i ] ) ? sanitize_text_field( wp_unslash( $files_data['type'][ $i ] ) ) : '',
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Temporary file path must remain un-sanitized for is_uploaded_file()/move_uploaded_file().
+				'tmp_name' => isset( $files_data['tmp_name'][ $i ] ) ? wp_unslash( $files_data['tmp_name'][ $i ] ) : '',
+				'error'    => isset( $files_data['error'][ $i ] ) ? (int) $files_data['error'][ $i ] : UPLOAD_ERR_NO_FILE,
+				'size'     => isset( $files_data['size'][ $i ] ) ? (int) $files_data['size'][ $i ] : 0,
 			);
 		}
 
@@ -576,8 +630,10 @@ class FG_Admin_Menu {
 		$source_paths = array();
 
 		if ( isset( $_POST['source_paths'] ) && is_array( $_POST['source_paths'] ) ) {
-			foreach ( $_POST['source_paths'] as $raw_src ) {
-				$clean = sanitize_text_field( wp_unslash( $raw_src ) );
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each element is sanitized via sanitize_text_field().
+			$raw_sources = wp_unslash( $_POST['source_paths'] );
+			foreach ( $raw_sources as $raw_src ) {
+				$clean = sanitize_text_field( (string) $raw_src );
 				if ( '' !== $clean ) {
 					$source_paths[] = $clean;
 				}
@@ -638,7 +694,10 @@ class FG_Admin_Menu {
 			);
 		}
 
-		if ( empty( $_FILES['zip_file'] ) || ! is_array( $_FILES['zip_file'] ) ) {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Upload fields are sanitized/handled below.
+		$zip_data = isset( $_FILES['zip_file'] ) ? $_FILES['zip_file'] : null;
+
+		if ( ! is_array( $zip_data ) ) {
 			wp_send_json_error(
 				array( 'message' => __( 'No ZIP file received.', 'admiror-folder-gallery' ) ),
 				400
@@ -646,11 +705,12 @@ class FG_Admin_Menu {
 		}
 
 		$file = array(
-			'name'     => isset( $_FILES['zip_file']['name'] ) ? sanitize_text_field( wp_unslash( $_FILES['zip_file']['name'] ) ) : '',
-			'type'     => isset( $_FILES['zip_file']['type'] ) ? sanitize_text_field( wp_unslash( $_FILES['zip_file']['type'] ) ) : '',
-			'tmp_name' => isset( $_FILES['zip_file']['tmp_name'] ) ? $_FILES['zip_file']['tmp_name'] : '',
-			'error'    => isset( $_FILES['zip_file']['error'] ) ? (int) $_FILES['zip_file']['error'] : UPLOAD_ERR_NO_FILE,
-			'size'     => isset( $_FILES['zip_file']['size'] ) ? (int) $_FILES['zip_file']['size'] : 0,
+			'name'     => isset( $zip_data['name'] ) ? sanitize_text_field( wp_unslash( $zip_data['name'] ) ) : '',
+			'type'     => isset( $zip_data['type'] ) ? sanitize_text_field( wp_unslash( $zip_data['type'] ) ) : '',
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Temporary file path must remain un-sanitized.
+			'tmp_name' => isset( $zip_data['tmp_name'] ) ? wp_unslash( $zip_data['tmp_name'] ) : '',
+			'error'    => isset( $zip_data['error'] ) ? (int) $zip_data['error'] : UPLOAD_ERR_NO_FILE,
+			'size'     => isset( $zip_data['size'] ) ? (int) $zip_data['size'] : 0,
 		);
 
 		$target_path = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
@@ -741,9 +801,16 @@ class FG_Admin_Menu {
 			);
 		}
 
-		$raw_settings = isset( $_POST['settings'] ) && is_array( $_POST['settings'] )
-			? wp_unslash( $_POST['settings'] )
-			: array();
+		$raw_settings = array();
+		if ( isset( $_POST['settings'] ) && is_array( $_POST['settings'] ) ) {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Keys and scalar values are sanitized inside the loop.
+			foreach ( wp_unslash( $_POST['settings'] ) as $set_key => $set_val ) {
+				$clean_key = sanitize_key( (string) $set_key );
+				if ( '' !== $clean_key ) {
+					$raw_settings[ $clean_key ] = is_scalar( $set_val ) ? sanitize_text_field( (string) $set_val ) : '';
+				}
+			}
+		}
 
 		$saved = FG_Gallery_Theme_Manager::update_theme_settings( $slug, $raw_settings );
 
@@ -771,16 +838,20 @@ class FG_Admin_Menu {
 			);
 		}
 
-		if ( empty( $_FILES['theme_zip'] ) || ! is_array( $_FILES['theme_zip'] ) ) {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- File upload fields are checked/sanitized below.
+		$zip_data = isset( $_FILES['theme_zip'] ) ? $_FILES['theme_zip'] : null;
+
+		if ( ! is_array( $zip_data ) ) {
 			wp_send_json_error(
 				array( 'message' => __( 'No ZIP file received.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
 
-		$error_code = isset( $_FILES['theme_zip']['error'] ) ? (int) $_FILES['theme_zip']['error'] : UPLOAD_ERR_NO_FILE;
-		$tmp_name   = isset( $_FILES['theme_zip']['tmp_name'] ) ? $_FILES['theme_zip']['tmp_name'] : '';
-		$file_name  = isset( $_FILES['theme_zip']['name'] ) ? sanitize_text_field( wp_unslash( $_FILES['theme_zip']['name'] ) ) : '';
+		$error_code = isset( $zip_data['error'] ) ? (int) $zip_data['error'] : UPLOAD_ERR_NO_FILE;
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Temporary file path must remain un-sanitized.
+		$tmp_name   = isset( $zip_data['tmp_name'] ) ? wp_unslash( $zip_data['tmp_name'] ) : '';
+		$file_name  = isset( $zip_data['name'] ) ? sanitize_text_field( wp_unslash( $zip_data['name'] ) ) : '';
 
 		if ( UPLOAD_ERR_OK !== $error_code || '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
 			wp_send_json_error(
@@ -850,7 +921,10 @@ class FG_Admin_Menu {
 			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
-		check_admin_referer( 'fg_activate_gallery_theme_nonce' );
+		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		if ( '' === $nonce || false === wp_verify_nonce( $nonce, 'fg_activate_gallery_theme_nonce' ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'admiror-folder-gallery' ), 403 );
+		}
 
 		$theme_slug    = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
 		$redirect_base = admin_url( 'admin.php?page=folder-gallery-themes' );
@@ -884,8 +958,11 @@ class FG_Admin_Menu {
 			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
-		$slug = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
-		check_admin_referer( 'fg_save_gallery_theme_settings_' . $slug );
+		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		$slug  = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
+		if ( '' === $nonce || false === wp_verify_nonce( $nonce, 'fg_save_gallery_theme_settings_' . $slug ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'admiror-folder-gallery' ), 403 );
+		}
 
 		$themes        = FG_Gallery_Theme_Manager::get_available_themes();
 		$redirect_base = admin_url( 'admin.php?page=folder-gallery-themes' );
@@ -902,9 +979,17 @@ class FG_Admin_Menu {
 			exit;
 		}
 
-		$raw_post = wp_unslash( $_POST );
-		unset( $raw_post['action'], $raw_post['theme'], $raw_post['_wpnonce'], $raw_post['_wp_http_referer'] );
-		FG_Gallery_Theme_Manager::update_theme_settings( $slug, $raw_post );
+		$clean_post = array();
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Keys and scalar values are sanitized inside the loop.
+		foreach ( wp_unslash( $_POST ) as $key => $val ) {
+			$clean_key = sanitize_key( (string) $key );
+			if ( '' === $clean_key || in_array( $clean_key, array( 'action', 'theme', '_wpnonce', '_wp_http_referer' ), true ) ) {
+				continue;
+			}
+			$clean_post[ $clean_key ] = is_scalar( $val ) ? sanitize_text_field( (string) $val ) : '';
+		}
+
+		FG_Gallery_Theme_Manager::update_theme_settings( $slug, $clean_post );
 
 		wp_safe_redirect(
 			add_query_arg(
@@ -923,14 +1008,16 @@ class FG_Admin_Menu {
 			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
-		check_admin_referer( 'fg_install_gallery_theme_zip_nonce' );
+		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		if ( '' === $nonce || false === wp_verify_nonce( $nonce, 'fg_install_gallery_theme_zip_nonce' ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'admiror-folder-gallery' ), 403 );
+		}
 
 		$redirect_base = admin_url( 'admin.php?page=folder-gallery-themes' );
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Temporary file path must remain un-sanitized.
+		$tmp_name      = isset( $_FILES['theme_zip']['tmp_name'] ) ? wp_unslash( $_FILES['theme_zip']['tmp_name'] ) : '';
 
-		if (
-			empty( $_FILES['theme_zip']['tmp_name'] ) ||
-			! is_uploaded_file( $_FILES['theme_zip']['tmp_name'] )
-		) {
+		if ( '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
 			wp_safe_redirect(
 				add_query_arg(
 					array(
@@ -942,7 +1029,7 @@ class FG_Admin_Menu {
 			exit;
 		}
 
-		$result = FG_Gallery_Theme_Manager::install_theme_from_zip( $_FILES['theme_zip']['tmp_name'] );
+		$result = FG_Gallery_Theme_Manager::install_theme_from_zip( $tmp_name );
 		if ( empty( $result['ok'] ) ) {
 			wp_safe_redirect(
 				add_query_arg(
@@ -972,8 +1059,11 @@ class FG_Admin_Menu {
 			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
-		$slug = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
-		check_admin_referer( 'fg_delete_gallery_theme_' . $slug );
+		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		$slug  = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
+		if ( '' === $nonce || false === wp_verify_nonce( $nonce, 'fg_delete_gallery_theme_' . $slug ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'admiror-folder-gallery' ), 403 );
+		}
 
 		$redirect_base = admin_url( 'admin.php?page=folder-gallery-themes' );
 		$result        = FG_Gallery_Theme_Manager::delete_theme( $slug );
@@ -1052,9 +1142,16 @@ class FG_Admin_Menu {
 			);
 		}
 
-		$raw_settings = isset( $_POST['settings'] ) && is_array( $_POST['settings'] )
-			? wp_unslash( $_POST['settings'] )
-			: array();
+		$raw_settings = array();
+		if ( isset( $_POST['settings'] ) && is_array( $_POST['settings'] ) ) {
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Keys and scalar values are sanitized inside the loop.
+			foreach ( wp_unslash( $_POST['settings'] ) as $set_key => $set_val ) {
+				$clean_key = sanitize_key( (string) $set_key );
+				if ( '' !== $clean_key ) {
+					$raw_settings[ $clean_key ] = is_scalar( $set_val ) ? sanitize_text_field( (string) $set_val ) : '';
+				}
+			}
+		}
 
 		$saved = FG_Lightbox_Theme_Manager::update_theme_settings( $slug, $raw_settings );
 
@@ -1082,16 +1179,20 @@ class FG_Admin_Menu {
 			);
 		}
 
-		if ( empty( $_FILES['theme_zip'] ) || ! is_array( $_FILES['theme_zip'] ) ) {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- File upload fields are checked/sanitized below.
+		$zip_data = isset( $_FILES['theme_zip'] ) ? $_FILES['theme_zip'] : null;
+
+		if ( ! is_array( $zip_data ) ) {
 			wp_send_json_error(
 				array( 'message' => __( 'No ZIP file received.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
 
-		$error_code = isset( $_FILES['theme_zip']['error'] ) ? (int) $_FILES['theme_zip']['error'] : UPLOAD_ERR_NO_FILE;
-		$tmp_name   = isset( $_FILES['theme_zip']['tmp_name'] ) ? $_FILES['theme_zip']['tmp_name'] : '';
-		$file_name  = isset( $_FILES['theme_zip']['name'] ) ? sanitize_text_field( wp_unslash( $_FILES['theme_zip']['name'] ) ) : '';
+		$error_code = isset( $zip_data['error'] ) ? (int) $zip_data['error'] : UPLOAD_ERR_NO_FILE;
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Temporary file path must remain un-sanitized.
+		$tmp_name   = isset( $zip_data['tmp_name'] ) ? wp_unslash( $zip_data['tmp_name'] ) : '';
+		$file_name  = isset( $zip_data['name'] ) ? sanitize_text_field( wp_unslash( $zip_data['name'] ) ) : '';
 
 		if ( UPLOAD_ERR_OK !== $error_code || '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
 			wp_send_json_error(
@@ -1161,7 +1262,10 @@ class FG_Admin_Menu {
 			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
-		check_admin_referer( 'fg_activate_lightbox_theme_nonce' );
+		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		if ( '' === $nonce || false === wp_verify_nonce( $nonce, 'fg_activate_lightbox_theme_nonce' ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'admiror-folder-gallery' ), 403 );
+		}
 
 		$theme_slug    = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
 		$redirect_base = admin_url( 'admin.php?page=folder-gallery-lightbox-themes' );
@@ -1195,8 +1299,11 @@ class FG_Admin_Menu {
 			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
-		$slug = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
-		check_admin_referer( 'fg_save_lightbox_theme_settings_' . $slug );
+		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		$slug  = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
+		if ( '' === $nonce || false === wp_verify_nonce( $nonce, 'fg_save_lightbox_theme_settings_' . $slug ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'admiror-folder-gallery' ), 403 );
+		}
 
 		$themes        = FG_Lightbox_Theme_Manager::get_available_themes();
 		$redirect_base = admin_url( 'admin.php?page=folder-gallery-lightbox-themes' );
@@ -1213,9 +1320,17 @@ class FG_Admin_Menu {
 			exit;
 		}
 
-		$raw_post = wp_unslash( $_POST );
-		unset( $raw_post['action'], $raw_post['theme'], $raw_post['_wpnonce'], $raw_post['_wp_http_referer'] );
-		FG_Lightbox_Theme_Manager::update_theme_settings( $slug, $raw_post );
+		$clean_post = array();
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Keys and scalar values are sanitized inside the loop.
+		foreach ( wp_unslash( $_POST ) as $key => $val ) {
+			$clean_key = sanitize_key( (string) $key );
+			if ( '' === $clean_key || in_array( $clean_key, array( 'action', 'theme', '_wpnonce', '_wp_http_referer' ), true ) ) {
+				continue;
+			}
+			$clean_post[ $clean_key ] = is_scalar( $val ) ? sanitize_text_field( (string) $val ) : '';
+		}
+
+		FG_Lightbox_Theme_Manager::update_theme_settings( $slug, $clean_post );
 
 		wp_safe_redirect(
 			add_query_arg(
@@ -1234,14 +1349,16 @@ class FG_Admin_Menu {
 			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
-		check_admin_referer( 'fg_install_lightbox_theme_zip_nonce' );
+		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		if ( '' === $nonce || false === wp_verify_nonce( $nonce, 'fg_install_lightbox_theme_zip_nonce' ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'admiror-folder-gallery' ), 403 );
+		}
 
 		$redirect_base = admin_url( 'admin.php?page=folder-gallery-lightbox-themes' );
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Temporary file path must remain un-sanitized.
+		$tmp_name      = isset( $_FILES['theme_zip']['tmp_name'] ) ? wp_unslash( $_FILES['theme_zip']['tmp_name'] ) : '';
 
-		if (
-			empty( $_FILES['theme_zip']['tmp_name'] ) ||
-			! is_uploaded_file( $_FILES['theme_zip']['tmp_name'] )
-		) {
+		if ( '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
 			wp_safe_redirect(
 				add_query_arg(
 					array(
@@ -1253,7 +1370,7 @@ class FG_Admin_Menu {
 			exit;
 		}
 
-		$result = FG_Lightbox_Theme_Manager::install_theme_from_zip( $_FILES['theme_zip']['tmp_name'] );
+		$result = FG_Lightbox_Theme_Manager::install_theme_from_zip( $tmp_name );
 		if ( empty( $result['ok'] ) ) {
 			wp_safe_redirect(
 				add_query_arg(
@@ -1283,8 +1400,11 @@ class FG_Admin_Menu {
 			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
-		$slug = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
-		check_admin_referer( 'fg_delete_lightbox_theme_' . $slug );
+		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		$slug  = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
+		if ( '' === $nonce || false === wp_verify_nonce( $nonce, 'fg_delete_lightbox_theme_' . $slug ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'admiror-folder-gallery' ), 403 );
+		}
 
 		$redirect_base = admin_url( 'admin.php?page=folder-gallery-lightbox-themes' );
 		$result        = FG_Lightbox_Theme_Manager::delete_theme( $slug );
@@ -1318,11 +1438,14 @@ class FG_Admin_Menu {
 			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
-		check_admin_referer( 'fg_save_settings_nonce' );
+		$nonce = isset( $_POST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ) : '';
+		if ( '' === $nonce || false === wp_verify_nonce( $nonce, 'fg_save_settings_nonce' ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'admiror-folder-gallery' ), 403 );
+		}
 
-		$raw_small  = isset( $_POST['small_height'] ) ? (int) wp_unslash( $_POST['small_height'] ) : FG_Image_Sizes::DEFAULT_SMALL_HEIGHT;
-		$raw_medium = isset( $_POST['medium_height'] ) ? (int) wp_unslash( $_POST['medium_height'] ) : FG_Image_Sizes::DEFAULT_MEDIUM_HEIGHT;
-		$raw_max_mp = isset( $_POST['max_image_mp'] ) ? (int) wp_unslash( $_POST['max_image_mp'] ) : FG_Image_Sizes::DEFAULT_MAX_IMAGE_MP;
+		$raw_small  = isset( $_POST['small_height'] ) ? (int) sanitize_text_field( wp_unslash( $_POST['small_height'] ) ) : FG_Image_Sizes::DEFAULT_SMALL_HEIGHT;
+		$raw_medium = isset( $_POST['medium_height'] ) ? (int) sanitize_text_field( wp_unslash( $_POST['medium_height'] ) ) : FG_Image_Sizes::DEFAULT_MEDIUM_HEIGHT;
+		$raw_max_mp = isset( $_POST['max_image_mp'] ) ? (int) sanitize_text_field( wp_unslash( $_POST['max_image_mp'] ) ) : FG_Image_Sizes::DEFAULT_MAX_IMAGE_MP;
 
 		$small_height  = ( $raw_small >= 50 && $raw_small <= 4000 ) ? $raw_small : FG_Image_Sizes::DEFAULT_SMALL_HEIGHT;
 		$medium_height = ( $raw_medium >= 50 && $raw_medium <= 4000 ) ? $raw_medium : FG_Image_Sizes::DEFAULT_MEDIUM_HEIGHT;

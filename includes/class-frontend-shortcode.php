@@ -73,9 +73,10 @@ class FG_Frontend_Shortcode {
 			return '<p>' . esc_html__( 'Invalid gallery folder path.', 'admiror-folder-gallery' ) . '</p>';
 		}
 
-		// Resolve requested subfolder from URL query parameter, clamped inside $real_root_dir.
 		$requested_rel = '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Frontend read-only subfolder navigation query parameter.
 		if ( isset( $_GET[ $query_key ] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Frontend read-only subfolder navigation query parameter.
 			$requested_rel = self::normalize_relative_path( sanitize_text_field( wp_unslash( $_GET[ $query_key ] ) ) );
 		}
 

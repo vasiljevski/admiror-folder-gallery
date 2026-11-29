@@ -1,17 +1,39 @@
 (function () {
 	'use strict';
 
+	function createMasonryInstance(grid, options) {
+		if (typeof window.Masonry === 'function') {
+			return new window.Masonry(grid, options);
+		}
+
+		if (
+			typeof window.jQuery === 'function' &&
+			window.jQuery.fn &&
+			typeof window.jQuery.fn.masonry === 'function'
+		) {
+			var $grid = window.jQuery(grid);
+			$grid.masonry(options);
+			return $grid.data('masonry') || null;
+		}
+
+		return null;
+	}
+
 	function initMasonryGrid(grid) {
-		if (!grid || typeof window.Masonry !== 'function') {
+		if (!grid) {
 			return;
 		}
 
-		var msnry = new window.Masonry(grid, {
+		var msnry = createMasonryInstance(grid, {
 			itemSelector: '.fg-theme-masonry__item',
 			columnWidth: '.fg-theme-masonry__sizer',
 			gutter: '.fg-theme-masonry__gutter',
 			percentPosition: true
 		});
+
+		if (!msnry) {
+			return;
+		}
 
 		var rafId = null;
 		function relayout() {
@@ -23,7 +45,9 @@
 				if (typeof msnry.reloadItems === 'function') {
 					msnry.reloadItems();
 				}
-				msnry.layout();
+				if (typeof msnry.layout === 'function') {
+					msnry.layout();
+				}
 			});
 		}
 

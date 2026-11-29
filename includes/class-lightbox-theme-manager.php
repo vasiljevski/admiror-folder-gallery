@@ -320,7 +320,13 @@ class FG_Lightbox_Theme_Manager {
 		);
 
 		ob_start();
-		include $theme['template'];
+		call_user_func(
+			static function ( $__fg_template, $lightbox_data ) {
+				include $__fg_template;
+			},
+			$theme['template'],
+			$lightbox_data
+		);
 		return (string) ob_get_clean();
 	}
 }

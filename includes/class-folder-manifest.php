@@ -196,14 +196,37 @@ class FG_Manifest {
 	}
 
 	/**
-	 * Write manifest.json safely with exclusive lock.
+	 * Initialize and return the WordPress filesystem instance.
+	 *
+	 * @return WP_Filesystem_Base|null
+	 */
+	private static function get_filesystem() {
+		global $wp_filesystem;
+
+		if ( ! is_object( $wp_filesystem ) ) {
+			if ( ! function_exists( 'WP_Filesystem' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/file.php';
+			}
+			WP_Filesystem();
+		}
+
+		return is_object( $wp_filesystem ) ? $wp_filesystem : null;
+	}
+
+	/**
+	 * Write manifest.json safely via WP_Filesystem.
 	 *
 	 * @param string $dir_path Real directory path on disk.
 	 * @param array  $manifest Manifest data.
 	 * @return bool
 	 */
 	public static function write( $dir_path, $manifest ) {
-		if ( ! is_dir( $dir_path ) || ! is_writable( $dir_path ) ) {
+		if ( ! is_dir( $dir_path ) ) {
+			return false;
+		}
+
+		$wp_filesystem = self::get_filesystem();
+		if ( null === $wp_filesystem || ! $wp_filesystem->is_writable( $dir_path ) ) {
 			return false;
 		}
 
@@ -249,23 +272,9 @@ class FG_Manifest {
 		}
 
 		$file_path = trailingslashit( $dir_path ) . self::FILENAME;
-		$handle    = @fopen( $file_path, 'c+' );
-		if ( false === $handle ) {
-			return false;
-		}
+		$chmod     = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
 
-		$written = false;
-		if ( flock( $handle, LOCK_EX ) ) {
-			ftruncate( $handle, 0 );
-			rewind( $handle );
-			$res     = fwrite( $handle, $json . PHP_EOL );
-			$written = ( false !== $res );
-			fflush( $handle );
-			flock( $handle, LOCK_UN );
-		}
-
-		fclose( $handle );
-		return $written;
+		return (bool) $wp_filesystem->put_contents( $file_path, $json . PHP_EOL, $chmod );
 	}
 
 	/**

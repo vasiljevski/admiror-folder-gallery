@@ -7,6 +7,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FG_Theme_Workspace_Helper {
 
 	/**
+	 * Initialize and return the WordPress filesystem instance.
+	 *
+	 * @return WP_Filesystem_Base|null
+	 */
+	private static function get_filesystem() {
+		global $wp_filesystem;
+
+		if ( ! is_object( $wp_filesystem ) ) {
+			if ( ! function_exists( 'WP_Filesystem' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/file.php';
+			}
+			WP_Filesystem();
+		}
+
+		return is_object( $wp_filesystem ) ? $wp_filesystem : null;
+	}
+
+	/**
 	 * Normalize and validate a relative asset path inside a theme directory.
 	 *
 	 * @param mixed  $raw_file  Raw filename from theme.json.
@@ -281,11 +299,25 @@ class FG_Theme_Workspace_Helper {
 			$styles  = self::parse_theme_assets( $decoded, 'styles', 'style.css', $theme_dir );
 			$scripts = self::parse_theme_assets( $decoded, 'scripts', 'script.js', $theme_dir );
 
+			$script_deps = array();
+			if ( isset( $decoded['script_deps'] ) ) {
+				$raw_deps = is_array( $decoded['script_deps'] ) ? $decoded['script_deps'] : array( $decoded['script_deps'] );
+				foreach ( $raw_deps as $raw_dep ) {
+					if ( is_string( $raw_dep ) ) {
+						$clean_dep = sanitize_key( $raw_dep );
+						if ( '' !== $clean_dep && ! in_array( $clean_dep, $script_deps, true ) ) {
+							$script_deps[] = $clean_dep;
+						}
+					}
+				}
+			}
+
 			$meta['dir']             = $theme_dir;
 			$meta['url']             = trailingslashit( $themes_url ) . rawurlencode( $entry );
 			$meta['template']        = $template;
 			$meta['styles']          = $styles;
 			$meta['scripts']         = $scripts;
+			$meta['script_deps']     = $script_deps;
 			$meta['has_style']       = ! empty( $styles );
 			$meta['has_script']      = ! empty( $scripts );
 			$meta['settings_schema'] = self::parse_settings_schema( $decoded );
@@ -592,11 +624,19 @@ class FG_Theme_Workspace_Helper {
 				if ( ! self::delete_directory_recursive( $path ) ) {
 					return false;
 				}
-			} elseif ( ! @unlink( $path ) ) {
-				return false;
+			} else {
+				wp_delete_file( $path );
+				if ( file_exists( $path ) ) {
+					return false;
+				}
 			}
 		}
 
-		return @rmdir( $dir );
+		$wp_filesystem = self::get_filesystem();
+		if ( null !== $wp_filesystem ) {
+			return (bool) $wp_filesystem->rmdir( $dir, false );
+		}
+
+		return false;
 	}
 }

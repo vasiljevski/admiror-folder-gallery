@@ -9,8 +9,10 @@
     "style.css"
   ],
   "scripts": [
-    "masonry.pkgd.min.js",
     "script.js"
+  ],
+  "script_deps": [
+    "masonry"
   ],
   "settings": {
     "columns": {

@@ -221,12 +221,14 @@ class FG_Gallery_Theme_Manager {
 		}
 
 		if ( ! empty( $theme['scripts'] ) ) {
+			$script_deps = isset( $theme['script_deps'] ) && is_array( $theme['script_deps'] ) ? $theme['script_deps'] : array();
+
 			foreach ( $theme['scripts'] as $index => $script_rel ) {
 				$handle = 0 === $index ? $base_handle : $base_handle . '-script-' . ( $index + 1 );
 				wp_enqueue_script(
 					$handle,
 					self::build_asset_url( $theme, $script_rel ),
-					array(),
+					$script_deps,
 					$theme['version'],
 					true
 				);
@@ -252,7 +254,13 @@ class FG_Gallery_Theme_Manager {
 			: array();
 
 		ob_start();
-		include $theme['template'];
+		call_user_func(
+			static function ( $__fg_template, $gallery_data ) {
+				include $__fg_template;
+			},
+			$theme['template'],
+			$gallery_data
+		);
 		$gallery_html = (string) ob_get_clean();
 
 		if ( null !== $lightbox_theme && class_exists( 'FG_Lightbox_Theme_Manager' ) ) {

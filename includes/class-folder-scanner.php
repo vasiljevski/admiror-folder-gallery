@@ -14,6 +14,24 @@ class FG_Scanner {
 	private static $allowed_extensions = array( 'jpg', 'jpeg', 'png', 'webp', 'gif' );
 
 	/**
+	 * Initialize and return the WordPress filesystem instance.
+	 *
+	 * @return WP_Filesystem_Base|null
+	 */
+	private static function get_filesystem() {
+		global $wp_filesystem;
+
+		if ( ! is_object( $wp_filesystem ) ) {
+			if ( ! function_exists( 'WP_Filesystem' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/file.php';
+			}
+			WP_Filesystem();
+		}
+
+		return is_object( $wp_filesystem ) ? $wp_filesystem : null;
+	}
+
+	/**
 	 * Scan a directory and return sorted folders and images synced with manifest.json.
 	 *
 	 * @param string $relative_path Relative path inside folder-gallery (empty for root).
@@ -46,11 +64,12 @@ class FG_Scanner {
 		}
 
 		// Ensure an empty index.html exists in the scanned folder to block directory listing.
-		$index_file = $real_target . DIRECTORY_SEPARATOR . 'index.html';
-		if ( ! file_exists( $index_file ) && is_writable( $real_target ) ) {
-			@file_put_contents( $index_file, '' );
+		$index_file    = $real_target . DIRECTORY_SEPARATOR . 'index.html';
+		$wp_filesystem = self::get_filesystem();
+		if ( ! file_exists( $index_file ) && null !== $wp_filesystem && $wp_filesystem->is_writable( $real_target ) ) {
+			$chmod = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
+			$wp_filesystem->put_contents( $index_file, '', $chmod );
 		}
-
 
 		$items = @scandir( $real_target );
 		if ( false === $items ) {
@@ -295,7 +314,8 @@ class FG_Scanner {
 			$parent_dir = dirname( $real_target );
 			$file_name  = basename( $real_target );
 
-			if ( ! @unlink( $real_target ) ) {
+			wp_delete_file( $real_target );
+			if ( file_exists( $real_target ) ) {
 				return new WP_Error(
 					'folder_gallery_delete_file_failed',
 					__( 'Could not delete the selected file.', 'admiror-folder-gallery' )
@@ -336,12 +356,20 @@ class FG_Scanner {
 				if ( ! self::delete_directory_recursive( $full_path ) ) {
 					return false;
 				}
-			} elseif ( ! @unlink( $full_path ) ) {
-				return false;
+			} else {
+				wp_delete_file( $full_path );
+				if ( file_exists( $full_path ) ) {
+					return false;
+				}
 			}
 		}
 
-		return @rmdir( $dir_path );
+		$wp_filesystem = self::get_filesystem();
+		if ( null !== $wp_filesystem ) {
+			return (bool) $wp_filesystem->rmdir( $dir_path, false );
+		}
+
+		return false;
 	}
 
 	/**
@@ -371,6 +399,10 @@ class FG_Scanner {
 			);
 		}
 
+		if ( ! function_exists( 'wp_handle_upload' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
 		$allowed_mimes = array(
 			'jpg|jpeg|jpe' => 'image/jpeg',
 			'png'          => 'image/png',
@@ -378,8 +410,9 @@ class FG_Scanner {
 			'gif'          => 'image/gif',
 		);
 
-		$uploaded       = 0;
-		$errors         = array();
+		$wp_filesystem = self::get_filesystem();
+		$uploaded      = 0;
+		$errors        = array();
 		$uploaded_names = array();
 
 		foreach ( $files as $file ) {
@@ -418,7 +451,48 @@ class FG_Scanner {
 			$unique_name = wp_unique_filename( $real_target, $clean_name );
 			$destination = $real_target . DIRECTORY_SEPARATOR . $unique_name;
 
-			if ( ! @move_uploaded_file( $file['tmp_name'], $destination ) ) {
+			$single_file = array(
+				'name'     => $unique_name,
+				'type'     => $checked['type'],
+				'tmp_name' => $file['tmp_name'],
+				'error'    => $upload_error,
+				'size'     => isset( $file['size'] ) ? (int) $file['size'] : 0,
+			);
+
+			$filter_dir = function ( $dirs ) use ( $real_target ) {
+				$dirs['path']   = $real_target;
+				$dirs['subdir'] = '';
+				return $dirs;
+			};
+
+			add_filter( 'upload_dir', $filter_dir, 999 );
+			$handled = wp_handle_upload(
+				$single_file,
+				array(
+					'test_form' => false,
+					'mimes'     => $allowed_mimes,
+				)
+			);
+			remove_filter( 'upload_dir', $filter_dir, 999 );
+
+			if ( ! is_array( $handled ) || ! empty( $handled['error'] ) || empty( $handled['file'] ) ) {
+				$errors[] = sprintf(
+					/* translators: %s: file name */
+					__( 'Could not save file: %s', 'admiror-folder-gallery' ),
+					$original_name
+				);
+				continue;
+			}
+
+			if ( $handled['file'] !== $destination ) {
+				if ( null !== $wp_filesystem ) {
+					$wp_filesystem->move( $handled['file'], $destination, true );
+				} else {
+					wp_delete_file( $handled['file'] );
+				}
+			}
+
+			if ( ! file_exists( $destination ) ) {
 				$errors[] = sprintf(
 					/* translators: %s: file name */
 					__( 'Could not save file: %s', 'admiror-folder-gallery' ),
@@ -508,9 +582,11 @@ class FG_Scanner {
 		}
 
 		// Add an empty index.html to prevent directory listing and initialize manifest.json.
-		$index_file = $new_folder_path . DIRECTORY_SEPARATOR . 'index.html';
-		if ( ! file_exists( $index_file ) ) {
-			@file_put_contents( $index_file, '' );
+		$index_file    = $new_folder_path . DIRECTORY_SEPARATOR . 'index.html';
+		$wp_filesystem = self::get_filesystem();
+		if ( ! file_exists( $index_file ) && null !== $wp_filesystem ) {
+			$chmod = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
+			$wp_filesystem->put_contents( $index_file, '', $chmod );
 		}
 
 		FG_Manifest::write(
@@ -600,10 +676,11 @@ class FG_Scanner {
 				);
 			}
 
-			$dest_name = self::generate_unique_copy_name( $real_target, $source_name, false );
-			$dest_path = $real_target . DIRECTORY_SEPARATOR . $dest_name;
+			$dest_name     = self::generate_unique_copy_name( $real_target, $source_name, false );
+			$dest_path     = $real_target . DIRECTORY_SEPARATOR . $dest_name;
+			$wp_filesystem = self::get_filesystem();
 
-			if ( ! @copy( $real_source, $dest_path ) ) {
+			if ( null === $wp_filesystem || ! $wp_filesystem->copy( $real_source, $dest_path, true ) ) {
 				return new WP_Error(
 					'folder_gallery_copy_file_failed',
 					__( 'Could not paste the selected file.', 'admiror-folder-gallery' )
@@ -676,6 +753,11 @@ class FG_Scanner {
 			return false;
 		}
 
+		$wp_filesystem = self::get_filesystem();
+		if ( null === $wp_filesystem ) {
+			return false;
+		}
+
 		foreach ( $items as $item ) {
 			if ( '.' === $item || '..' === $item ) {
 				continue;
@@ -688,7 +770,7 @@ class FG_Scanner {
 				if ( ! self::copy_directory_recursive( $src_item, $dest_item ) ) {
 					return false;
 				}
-			} elseif ( ! @copy( $src_item, $dest_item ) ) {
+			} elseif ( ! $wp_filesystem->copy( $src_item, $dest_item, true ) ) {
 				return false;
 			}
 		}
@@ -915,6 +997,7 @@ class FG_Scanner {
 			'gif'          => 'image/gif',
 		);
 
+		$wp_filesystem = self::get_filesystem();
 		$imported_here = array();
 
 		foreach ( $items as $item ) {
@@ -935,8 +1018,9 @@ class FG_Scanner {
 					if ( wp_mkdir_p( $new_dest_dir ) ) {
 						$stats['folders_created']++;
 						$index_file = $new_dest_dir . DIRECTORY_SEPARATOR . 'index.html';
-						if ( ! file_exists( $index_file ) ) {
-							@file_put_contents( $index_file, '' );
+						if ( ! file_exists( $index_file ) && null !== $wp_filesystem ) {
+							$chmod = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
+							$wp_filesystem->put_contents( $index_file, '', $chmod );
 						}
 						FG_Manifest::write(
 							$new_dest_dir,
@@ -972,7 +1056,7 @@ class FG_Scanner {
 				$unique_name = wp_unique_filename( $dest_dir, $clean_name );
 				$dest_file   = $dest_dir . DIRECTORY_SEPARATOR . $unique_name;
 
-				if ( @copy( $src_path, $dest_file ) ) {
+				if ( null !== $wp_filesystem && $wp_filesystem->copy( $src_path, $dest_file, true ) ) {
 					FG_Image_Sizes::generate_for_image( $dest_file, true );
 					$stats['images_imported']++;
 					$imported_here[] = $unique_name;
@@ -1096,7 +1180,8 @@ class FG_Scanner {
 			);
 		}
 
-		if ( ! @rename( $real_target, $new_full_path ) ) {
+		$wp_filesystem = self::get_filesystem();
+		if ( null === $wp_filesystem || ! $wp_filesystem->move( $real_target, $new_full_path, false ) ) {
 			return new WP_Error(
 				'folder_gallery_rename_failed',
 				__( 'Could not rename the selected item.', 'admiror-folder-gallery' )
