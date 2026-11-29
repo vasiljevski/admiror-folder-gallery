@@ -48,7 +48,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -71,7 +71,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -94,7 +94,7 @@ class FG_Admin_Menu {
 	}
 
 	public function enqueue_assets( $hook_suffix ) {
-		if ( 'folder-gallery_page_folder-gallery-themes' === $hook_suffix ) {
+		if ( false !== strpos( (string) $hook_suffix, '_page_folder-gallery-themes' ) ) {
 			wp_enqueue_style(
 				'folder-gallery-admin',
 				FOLDER_GALLERY_URL . 'admin/assets/css/admin.css',
@@ -121,24 +121,24 @@ class FG_Admin_Menu {
 					'maxUploadBytes' => (int) $max_upload_bytes,
 					'maxUploadLabel' => size_format( $max_upload_bytes ),
 					'i18n'           => array(
-						'unsavedConfirm'  => __( 'You have unsaved theme settings. Discard changes and continue?', 'folder-gallery' ),
-						'confirmDelete'   => __( 'Are you sure you want to permanently delete the "%s" gallery theme?', 'folder-gallery' ),
-						'cannotDeleteAct' => __( 'Cannot delete the currently active gallery theme.', 'folder-gallery' ),
-						'activateError'   => __( 'Could not activate the selected gallery theme.', 'folder-gallery' ),
-						'saveError'       => __( 'Could not save gallery theme settings.', 'folder-gallery' ),
-						'saveSuccess'     => __( 'Settings saved.', 'folder-gallery' ),
-						'installError'    => __( 'Could not install the gallery theme ZIP archive.', 'folder-gallery' ),
-						'deleteError'     => __( 'Could not delete the selected gallery theme.', 'folder-gallery' ),
-						'fileTooLarge'    => __( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'folder-gallery' ),
-						'copyShortcode'   => __( 'Copy', 'folder-gallery' ),
-						'copiedShortcode' => __( 'Copied!', 'folder-gallery' ),
+						'unsavedConfirm'  => __( 'You have unsaved theme settings. Discard changes and continue?', 'admiror-folder-gallery' ),
+						'confirmDelete'   => __( 'Are you sure you want to permanently delete the "%s" gallery theme?', 'admiror-folder-gallery' ),
+						'cannotDeleteAct' => __( 'Cannot delete the currently active gallery theme.', 'admiror-folder-gallery' ),
+						'activateError'   => __( 'Could not activate the selected gallery theme.', 'admiror-folder-gallery' ),
+						'saveError'       => __( 'Could not save gallery theme settings.', 'admiror-folder-gallery' ),
+						'saveSuccess'     => __( 'Settings saved.', 'admiror-folder-gallery' ),
+						'installError'    => __( 'Could not install the gallery theme ZIP archive.', 'admiror-folder-gallery' ),
+						'deleteError'     => __( 'Could not delete the selected gallery theme.', 'admiror-folder-gallery' ),
+						'fileTooLarge'    => __( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
+						'copyShortcode'   => __( 'Copy', 'admiror-folder-gallery' ),
+						'copiedShortcode' => __( 'Copied!', 'admiror-folder-gallery' ),
 					),
 				)
 			);
 			return;
 		}
 		
-		if ( 'folder-gallery_page_folder-gallery-lightbox-themes' === $hook_suffix ) {
+		if ( false !== strpos( (string) $hook_suffix, '_page_folder-gallery-lightbox-themes' ) ) {
 			wp_enqueue_style(
 				'folder-gallery-admin',
 				FOLDER_GALLERY_URL . 'admin/assets/css/admin.css',
@@ -165,17 +165,17 @@ class FG_Admin_Menu {
 					'maxUploadBytes' => (int) $max_upload_bytes,
 					'maxUploadLabel' => size_format( $max_upload_bytes ),
 					'i18n'           => array(
-						'unsavedConfirm'  => __( 'You have unsaved lightbox theme settings. Discard changes and continue?', 'folder-gallery' ),
-						'confirmDelete'   => __( 'Are you sure you want to permanently delete the "%s" lightbox theme?', 'folder-gallery' ),
-						'cannotDeleteAct' => __( 'Cannot delete the currently active lightbox theme.', 'folder-gallery' ),
-						'activateError'   => __( 'Could not activate the selected lightbox theme.', 'folder-gallery' ),
-						'saveError'       => __( 'Could not save lightbox theme settings.', 'folder-gallery' ),
-						'saveSuccess'     => __( 'Settings saved.', 'folder-gallery' ),
-						'installError'    => __( 'Could not install the lightbox theme ZIP archive.', 'folder-gallery' ),
-						'deleteError'     => __( 'Could not delete the selected lightbox theme.', 'folder-gallery' ),
-						'fileTooLarge'    => __( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'folder-gallery' ),
-						'copyShortcode'   => __( 'Copy', 'folder-gallery' ),
-						'copiedShortcode' => __( 'Copied!', 'folder-gallery' ),
+						'unsavedConfirm'  => __( 'You have unsaved lightbox theme settings. Discard changes and continue?', 'admiror-folder-gallery' ),
+						'confirmDelete'   => __( 'Are you sure you want to permanently delete the "%s" lightbox theme?', 'admiror-folder-gallery' ),
+						'cannotDeleteAct' => __( 'Cannot delete the currently active lightbox theme.', 'admiror-folder-gallery' ),
+						'activateError'   => __( 'Could not activate the selected lightbox theme.', 'admiror-folder-gallery' ),
+						'saveError'       => __( 'Could not save lightbox theme settings.', 'admiror-folder-gallery' ),
+						'saveSuccess'     => __( 'Settings saved.', 'admiror-folder-gallery' ),
+						'installError'    => __( 'Could not install the lightbox theme ZIP archive.', 'admiror-folder-gallery' ),
+						'deleteError'     => __( 'Could not delete the selected lightbox theme.', 'admiror-folder-gallery' ),
+						'fileTooLarge'    => __( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
+						'copyShortcode'   => __( 'Copy', 'admiror-folder-gallery' ),
+						'copiedShortcode' => __( 'Copied!', 'admiror-folder-gallery' ),
 					),
 				)
 			);
@@ -215,34 +215,38 @@ class FG_Admin_Menu {
 				'maxUploadBytes' => (int) $max_upload_bytes,
 				'maxUploadLabel' => size_format( $max_upload_bytes ),
 				'i18n'           => array(
-					'emptyFolder'     => __( 'This folder is empty.', 'folder-gallery' ),
-					'folder'          => __( 'Folder', 'folder-gallery' ),
-					'singleImage'     => __( '%d image', 'folder-gallery' ),
-					'pluralImages'    => __( '%d images', 'folder-gallery' ),
-					'unknownError'    => __( 'Could not load folder contents.', 'folder-gallery' ),
-					'deleteError'     => __( 'Could not delete the selected item(s).', 'folder-gallery' ),
-					'uploadError'     => __( 'Could not upload selected image(s).', 'folder-gallery' ),
-					'zipError'        => __( 'Could not extract or import the ZIP archive.', 'folder-gallery' ),
-					'fileTooLarge'    => __( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'folder-gallery' ),
-					'createFolderErr' => __( 'Could not create the new folder.', 'folder-gallery' ),
-					'pasteError'      => __( 'Could not paste the copied item(s).', 'folder-gallery' ),
-					'newFolderPrompt' => __( 'Enter a name for the new folder:', 'folder-gallery' ),
-					'confirmFolder'   => __( 'Are you sure you want to delete the folder "%s" and all its contents?', 'folder-gallery' ),
-					'confirmImage'    => __( 'Are you sure you want to delete "%s"?', 'folder-gallery' ),
-					'confirmMultiple' => __( 'Are you sure you want to delete %d selected items?', 'folder-gallery' ),
-					'renamePrompt'    => __( 'Enter a new name:', 'folder-gallery' ),
-					'renameError'     => __( 'Could not rename the selected item.', 'folder-gallery' ),
-					'regenError'      => __( 'Could not regenerate image sizes for this folder.', 'folder-gallery' ),
-					'smallVariant'    => __( 'Small', 'folder-gallery' ),
-					'mediumVariant'   => __( 'Medium', 'folder-gallery' ),
-					'imageTooLarge'   => __( 'Image too large', 'folder-gallery' ),
-					'detailsEmpty'    => __( 'Select a folder or image to view and edit its details.', 'folder-gallery' ),
-					'detailsMulti'    => __( '%d items selected. Select a single folder or image to edit details.', 'folder-gallery' ),
-					'updateSaved'     => __( 'Details saved.', 'folder-gallery' ),
-					'updateError'     => __( 'Could not save item details.', 'folder-gallery' ),
-					'unsavedConfirm'  => __( 'You have unsaved changes. Discard them and continue?', 'folder-gallery' ),
-					'copyShortcode'   => __( 'Copy', 'folder-gallery' ),
-					'copiedShortcode' => __( 'Copied!', 'folder-gallery' ),
+					'emptyFolder'     => __( 'This folder is empty.', 'admiror-folder-gallery' ),
+					'folder'          => __( 'Folder', 'admiror-folder-gallery' ),
+					/* translators: %d: number of images */
+				'singleImage'     => __( '%d image', 'admiror-folder-gallery' ),
+					/* translators: %d: number of images */
+				'pluralImages'    => __( '%d images', 'admiror-folder-gallery' ),
+					'unknownError'    => __( 'Could not load folder contents.', 'admiror-folder-gallery' ),
+					'deleteError'     => __( 'Could not delete the selected item(s).', 'admiror-folder-gallery' ),
+					'uploadError'     => __( 'Could not upload selected image(s).', 'admiror-folder-gallery' ),
+					'zipError'        => __( 'Could not extract or import the ZIP archive.', 'admiror-folder-gallery' ),
+					'fileTooLarge'    => __( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
+					'createFolderErr' => __( 'Could not create the new folder.', 'admiror-folder-gallery' ),
+					'pasteError'      => __( 'Could not paste the copied item(s).', 'admiror-folder-gallery' ),
+					'newFolderPrompt' => __( 'Enter a name for the new folder:', 'admiror-folder-gallery' ),
+					'confirmFolder'   => __( 'Are you sure you want to delete the folder "%s" and all its contents?', 'admiror-folder-gallery' ),
+					'confirmImage'    => __( 'Are you sure you want to delete "%s"?', 'admiror-folder-gallery' ),
+					/* translators: %d: number of selected items */
+				'confirmMultiple' => __( 'Are you sure you want to delete %d selected items?', 'admiror-folder-gallery' ),
+					'renamePrompt'    => __( 'Enter a new name:', 'admiror-folder-gallery' ),
+					'renameError'     => __( 'Could not rename the selected item.', 'admiror-folder-gallery' ),
+					'regenError'      => __( 'Could not regenerate image sizes for this folder.', 'admiror-folder-gallery' ),
+					'smallVariant'    => __( 'Small', 'admiror-folder-gallery' ),
+					'mediumVariant'   => __( 'Medium', 'admiror-folder-gallery' ),
+					'imageTooLarge'   => __( 'Image too large', 'admiror-folder-gallery' ),
+					'detailsEmpty'    => __( 'Select a folder or image to view and edit its details.', 'admiror-folder-gallery' ),
+					/* translators: %d: number of selected items */
+				'detailsMulti'    => __( '%d items selected. Select a single folder or image to edit details.', 'admiror-folder-gallery' ),
+					'updateSaved'     => __( 'Details saved.', 'admiror-folder-gallery' ),
+					'updateError'     => __( 'Could not save item details.', 'admiror-folder-gallery' ),
+					'unsavedConfirm'  => __( 'You have unsaved changes. Discard them and continue?', 'admiror-folder-gallery' ),
+					'copyShortcode'   => __( 'Copy', 'admiror-folder-gallery' ),
+					'copiedShortcode' => __( 'Copied!', 'admiror-folder-gallery' ),
 				),
 			)
 		);
@@ -253,7 +257,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -323,8 +327,8 @@ class FG_Admin_Menu {
 		}
 
 		add_menu_page(
-			__( 'Folder Gallery', 'folder-gallery' ),
-			__( 'Folder Gallery', 'folder-gallery' ),
+			__( 'Admiror Folder Gallery', 'admiror-folder-gallery' ),
+			__( 'Admiror Folder Gallery', 'admiror-folder-gallery' ),
 			'manage_options',
 			'folder-gallery',
 			array( $this, 'render_galleries_page' ),
@@ -334,8 +338,8 @@ class FG_Admin_Menu {
 
 		add_submenu_page(
 			'folder-gallery',
-			__( 'Galleries', 'folder-gallery' ),
-			__( 'Galleries', 'folder-gallery' ),
+			__( 'Galleries', 'admiror-folder-gallery' ),
+			__( 'Galleries', 'admiror-folder-gallery' ),
 			'manage_options',
 			'folder-gallery',
 			array( $this, 'render_galleries_page' )
@@ -348,19 +352,19 @@ class FG_Admin_Menu {
 
 		$gallery_menu_title = sprintf(
 			/* translators: %s: number of installed gallery themes */
-			__( 'Gallery Themes %s', 'folder-gallery' ),
+			__( 'Gallery Themes %s', 'admiror-folder-gallery' ),
 			'<span class="awaiting-mod count-' . (int) $gallery_themes_count . '"><span class="plugin-count">' . (int) $gallery_themes_count . '</span></span>'
 		);
 
 		$lightbox_menu_title = sprintf(
 			/* translators: %s: number of installed lightbox themes */
-			__( 'Lightbox Themes %s', 'folder-gallery' ),
+			__( 'Lightbox Themes %s', 'admiror-folder-gallery' ),
 			'<span class="awaiting-mod count-' . (int) $lightbox_themes_count . '"><span class="plugin-count">' . (int) $lightbox_themes_count . '</span></span>'
 		);
 
 		add_submenu_page(
 			'folder-gallery',
-			__( 'Gallery Themes', 'folder-gallery' ),
+			__( 'Gallery Themes', 'admiror-folder-gallery' ),
 			$gallery_menu_title,
 			'manage_options',
 			'folder-gallery-themes',
@@ -369,7 +373,7 @@ class FG_Admin_Menu {
 
 		add_submenu_page(
 			'folder-gallery',
-			__( 'Lightbox Themes', 'folder-gallery' ),
+			__( 'Lightbox Themes', 'admiror-folder-gallery' ),
 			$lightbox_menu_title,
 			'manage_options',
 			'folder-gallery-lightbox-themes',
@@ -378,8 +382,8 @@ class FG_Admin_Menu {
 
 		add_submenu_page(
 			'folder-gallery',
-			__( 'Settings', 'folder-gallery' ),
-			__( 'Settings', 'folder-gallery' ),
+			__( 'Settings', 'admiror-folder-gallery' ),
+			__( 'Settings', 'admiror-folder-gallery' ),
 			'manage_options',
 			'folder-gallery-settings',
 			array( $this, 'render_settings_page' )
@@ -457,7 +461,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -495,14 +499,14 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
 
 		if ( empty( $_FILES['images'] ) || ! is_array( $_FILES['images']['name'] ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'No image files received.', 'folder-gallery' ) ),
+				array( 'message' => __( 'No image files received.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -538,7 +542,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -563,7 +567,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -587,7 +591,7 @@ class FG_Admin_Menu {
 
 		if ( empty( $source_paths ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Nothing to paste.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Nothing to paste.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -622,21 +626,21 @@ class FG_Admin_Menu {
 	public function ajax_upload_zip() {
 		if ( ! check_ajax_referer( 'fg_scan_folder_nonce', 'nonce', false ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Security check failed (invalid or expired nonce). Refresh the page and try again.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Security check failed (invalid or expired nonce). Refresh the page and try again.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
 
 		if ( empty( $_FILES['zip_file'] ) || ! is_array( $_FILES['zip_file'] ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'No ZIP file received.', 'folder-gallery' ) ),
+				array( 'message' => __( 'No ZIP file received.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -667,7 +671,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -696,7 +700,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -704,7 +708,7 @@ class FG_Admin_Menu {
 		$slug = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
 		if ( ! FG_Gallery_Theme_Manager::set_active_theme( $slug ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Selected gallery theme could not be found.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Selected gallery theme could not be found.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -712,7 +716,7 @@ class FG_Admin_Menu {
 		wp_send_json_success(
 			array(
 				'activeSlug' => FG_Gallery_Theme_Manager::get_active_theme_slug(),
-				'message'    => __( 'Gallery theme activated.', 'folder-gallery' ),
+				'message'    => __( 'Gallery theme activated.', 'admiror-folder-gallery' ),
 			)
 		);
 	}
@@ -722,7 +726,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -732,7 +736,7 @@ class FG_Admin_Menu {
 
 		if ( '' === $slug || ! isset( $themes[ $slug ] ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Selected gallery theme could not be found.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Selected gallery theme could not be found.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -747,7 +751,7 @@ class FG_Admin_Menu {
 			array(
 				'slug'     => $slug,
 				'settings' => $saved,
-				'message'  => __( 'Theme settings saved.', 'folder-gallery' ),
+				'message'  => __( 'Theme settings saved.', 'admiror-folder-gallery' ),
 			)
 		);
 	}
@@ -755,21 +759,21 @@ class FG_Admin_Menu {
 	public function ajax_install_gallery_theme_zip() {
 		if ( ! check_ajax_referer( 'fg_gallery_themes_nonce', 'nonce', false ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Security check failed. Refresh the page and try again.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Security check failed. Refresh the page and try again.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
 
 		if ( empty( $_FILES['theme_zip'] ) || ! is_array( $_FILES['theme_zip'] ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'No ZIP file received.', 'folder-gallery' ) ),
+				array( 'message' => __( 'No ZIP file received.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -780,7 +784,7 @@ class FG_Admin_Menu {
 
 		if ( UPLOAD_ERR_OK !== $error_code || '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Upload failed or file is invalid.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Upload failed or file is invalid.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -788,7 +792,7 @@ class FG_Admin_Menu {
 		$ext = strtolower( pathinfo( $file_name, PATHINFO_EXTENSION ) );
 		if ( 'zip' !== $ext ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Only .zip archives are allowed.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Only .zip archives are allowed.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -797,7 +801,7 @@ class FG_Admin_Menu {
 		if ( empty( $result['ok'] ) ) {
 			wp_send_json_error(
 				array(
-					'message' => isset( $result['error'] ) ? $result['error'] : __( 'Could not install gallery theme.', 'folder-gallery' ),
+					'message' => isset( $result['error'] ) ? $result['error'] : __( 'Could not install gallery theme.', 'admiror-folder-gallery' ),
 				),
 				400
 			);
@@ -806,7 +810,7 @@ class FG_Admin_Menu {
 		wp_send_json_success(
 			array(
 				'slug'    => isset( $result['slug'] ) ? $result['slug'] : '',
-				'message' => __( 'Gallery theme installed.', 'folder-gallery' ),
+				'message' => __( 'Gallery theme installed.', 'admiror-folder-gallery' ),
 			)
 		);
 	}
@@ -816,7 +820,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -827,7 +831,7 @@ class FG_Admin_Menu {
 		if ( empty( $result['ok'] ) ) {
 			wp_send_json_error(
 				array(
-					'message' => isset( $result['error'] ) ? $result['error'] : __( 'Could not delete gallery theme.', 'folder-gallery' ),
+					'message' => isset( $result['error'] ) ? $result['error'] : __( 'Could not delete gallery theme.', 'admiror-folder-gallery' ),
 				),
 				400
 			);
@@ -836,14 +840,14 @@ class FG_Admin_Menu {
 		wp_send_json_success(
 			array(
 				'slug'    => $slug,
-				'message' => __( 'Gallery theme deleted.', 'folder-gallery' ),
+				'message' => __( 'Gallery theme deleted.', 'admiror-folder-gallery' ),
 			)
 		);
 	}
 
 	public function handle_activate_gallery_theme() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'folder-gallery' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
 		check_admin_referer( 'fg_activate_gallery_theme_nonce' );
@@ -877,7 +881,7 @@ class FG_Admin_Menu {
 
 	public function handle_save_gallery_theme_settings() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'folder-gallery' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
 		$slug = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
@@ -916,7 +920,7 @@ class FG_Admin_Menu {
 
 	public function handle_install_gallery_theme_zip() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'folder-gallery' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
 		check_admin_referer( 'fg_install_gallery_theme_zip_nonce' );
@@ -965,7 +969,7 @@ class FG_Admin_Menu {
 
 	public function handle_delete_gallery_theme() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'folder-gallery' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
 		$slug = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
@@ -1007,7 +1011,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -1015,7 +1019,7 @@ class FG_Admin_Menu {
 		$slug = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
 		if ( ! FG_Lightbox_Theme_Manager::set_active_theme( $slug ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Selected lightbox theme could not be found.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Selected lightbox theme could not be found.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -1023,7 +1027,7 @@ class FG_Admin_Menu {
 		wp_send_json_success(
 			array(
 				'activeSlug' => FG_Lightbox_Theme_Manager::get_active_theme_slug(),
-				'message'    => __( 'Lightbox theme activated.', 'folder-gallery' ),
+				'message'    => __( 'Lightbox theme activated.', 'admiror-folder-gallery' ),
 			)
 		);
 	}
@@ -1033,7 +1037,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -1043,7 +1047,7 @@ class FG_Admin_Menu {
 
 		if ( '' === $slug || ! isset( $themes[ $slug ] ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Selected lightbox theme could not be found.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Selected lightbox theme could not be found.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -1058,7 +1062,7 @@ class FG_Admin_Menu {
 			array(
 				'slug'     => $slug,
 				'settings' => $saved,
-				'message'  => __( 'Lightbox theme settings saved.', 'folder-gallery' ),
+				'message'  => __( 'Lightbox theme settings saved.', 'admiror-folder-gallery' ),
 			)
 		);
 	}
@@ -1066,21 +1070,21 @@ class FG_Admin_Menu {
 	public function ajax_install_lightbox_theme_zip() {
 		if ( ! check_ajax_referer( 'fg_lightbox_themes_nonce', 'nonce', false ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Security check failed. Refresh the page and try again.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Security check failed. Refresh the page and try again.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
 
 		if ( empty( $_FILES['theme_zip'] ) || ! is_array( $_FILES['theme_zip'] ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'No ZIP file received.', 'folder-gallery' ) ),
+				array( 'message' => __( 'No ZIP file received.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -1091,7 +1095,7 @@ class FG_Admin_Menu {
 
 		if ( UPLOAD_ERR_OK !== $error_code || '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Upload failed or file is invalid.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Upload failed or file is invalid.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -1099,7 +1103,7 @@ class FG_Admin_Menu {
 		$ext = strtolower( pathinfo( $file_name, PATHINFO_EXTENSION ) );
 		if ( 'zip' !== $ext ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Only .zip archives are allowed.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Only .zip archives are allowed.', 'admiror-folder-gallery' ) ),
 				400
 			);
 		}
@@ -1108,7 +1112,7 @@ class FG_Admin_Menu {
 		if ( empty( $result['ok'] ) ) {
 			wp_send_json_error(
 				array(
-					'message' => isset( $result['error'] ) ? $result['error'] : __( 'Could not install lightbox theme.', 'folder-gallery' ),
+					'message' => isset( $result['error'] ) ? $result['error'] : __( 'Could not install lightbox theme.', 'admiror-folder-gallery' ),
 				),
 				400
 			);
@@ -1117,7 +1121,7 @@ class FG_Admin_Menu {
 		wp_send_json_success(
 			array(
 				'slug'    => isset( $result['slug'] ) ? $result['slug'] : '',
-				'message' => __( 'Lightbox theme installed.', 'folder-gallery' ),
+				'message' => __( 'Lightbox theme installed.', 'admiror-folder-gallery' ),
 			)
 		);
 	}
@@ -1127,7 +1131,7 @@ class FG_Admin_Menu {
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Permission denied.', 'folder-gallery' ) ),
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
 				403
 			);
 		}
@@ -1138,7 +1142,7 @@ class FG_Admin_Menu {
 		if ( empty( $result['ok'] ) ) {
 			wp_send_json_error(
 				array(
-					'message' => isset( $result['error'] ) ? $result['error'] : __( 'Could not delete lightbox theme.', 'folder-gallery' ),
+					'message' => isset( $result['error'] ) ? $result['error'] : __( 'Could not delete lightbox theme.', 'admiror-folder-gallery' ),
 				),
 				400
 			);
@@ -1147,14 +1151,14 @@ class FG_Admin_Menu {
 		wp_send_json_success(
 			array(
 				'slug'    => $slug,
-				'message' => __( 'Lightbox theme deleted.', 'folder-gallery' ),
+				'message' => __( 'Lightbox theme deleted.', 'admiror-folder-gallery' ),
 			)
 		);
 	}
 
 	public function handle_activate_lightbox_theme() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'folder-gallery' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
 		check_admin_referer( 'fg_activate_lightbox_theme_nonce' );
@@ -1188,7 +1192,7 @@ class FG_Admin_Menu {
 
 	public function handle_save_lightbox_theme_settings() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'folder-gallery' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
 		$slug = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
@@ -1227,7 +1231,7 @@ class FG_Admin_Menu {
 
 	public function handle_install_lightbox_theme_zip() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'folder-gallery' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
 		check_admin_referer( 'fg_install_lightbox_theme_zip_nonce' );
@@ -1276,7 +1280,7 @@ class FG_Admin_Menu {
 
 	public function handle_delete_lightbox_theme() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'folder-gallery' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
 		$slug = isset( $_POST['theme'] ) ? sanitize_key( wp_unslash( $_POST['theme'] ) ) : '';
@@ -1311,7 +1315,7 @@ class FG_Admin_Menu {
 
 	public function handle_save_settings() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'folder-gallery' ), 403 );
+			wp_die( esc_html__( 'Permission denied.', 'admiror-folder-gallery' ), 403 );
 		}
 
 		check_admin_referer( 'fg_save_settings_nonce' );

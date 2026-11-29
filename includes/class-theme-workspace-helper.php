@@ -373,21 +373,21 @@ class FG_Theme_Workspace_Helper {
 		if ( ! class_exists( 'ZipArchive' ) ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'ZipArchive extension is not available on the server.', 'folder-gallery' ),
+				'error' => __( 'ZipArchive extension is not available on the server.', 'admiror-folder-gallery' ),
 			);
 		}
 
 		if ( ! is_file( $zip_path ) || ! is_readable( $zip_path ) ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'Uploaded ZIP file could not be read.', 'folder-gallery' ),
+				'error' => __( 'Uploaded ZIP file could not be read.', 'admiror-folder-gallery' ),
 			);
 		}
 
 		if ( ! wp_mkdir_p( $themes_dir ) ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'Target themes directory could not be created.', 'folder-gallery' ),
+				'error' => __( 'Target themes directory could not be created.', 'admiror-folder-gallery' ),
 			);
 		}
 
@@ -396,7 +396,7 @@ class FG_Theme_Workspace_Helper {
 		if ( true !== $opened ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'Invalid or corrupted ZIP archive.', 'folder-gallery' ),
+				'error' => __( 'Invalid or corrupted ZIP archive.', 'admiror-folder-gallery' ),
 			);
 		}
 
@@ -415,7 +415,7 @@ class FG_Theme_Workspace_Helper {
 				$zip->close();
 				return array(
 					'ok'    => false,
-					'error' => __( 'ZIP archive contains unsafe paths.', 'folder-gallery' ),
+					'error' => __( 'ZIP archive contains unsafe paths.', 'admiror-folder-gallery' ),
 				);
 			}
 
@@ -444,7 +444,7 @@ class FG_Theme_Workspace_Helper {
 			$zip->close();
 			return array(
 				'ok'    => false,
-				'error' => __( 'ZIP archive must contain a single theme folder (for example: masonry/theme.json).', 'folder-gallery' ),
+				'error' => __( 'ZIP archive must contain a single theme folder (for example: masonry/theme.json).', 'admiror-folder-gallery' ),
 			);
 		}
 
@@ -454,7 +454,7 @@ class FG_Theme_Workspace_Helper {
 			$zip->close();
 			return array(
 				'ok'    => false,
-				'error' => __( 'Theme folder name must contain only lowercase letters, numbers, or underscores.', 'folder-gallery' ),
+				'error' => __( 'Theme folder name must contain only lowercase letters, numbers, or underscores.', 'admiror-folder-gallery' ),
 			);
 		}
 
@@ -462,7 +462,7 @@ class FG_Theme_Workspace_Helper {
 			$zip->close();
 			return array(
 				'ok'    => false,
-				'error' => __( 'Theme folder must include theme.json and template.php.', 'folder-gallery' ),
+				'error' => __( 'Theme folder must include theme.json and template.php.', 'admiror-folder-gallery' ),
 			);
 		}
 
@@ -471,7 +471,7 @@ class FG_Theme_Workspace_Helper {
 			$zip->close();
 			return array(
 				'ok'    => false,
-				'error' => __( 'Target themes directory is invalid.', 'folder-gallery' ),
+				'error' => __( 'Target themes directory is invalid.', 'admiror-folder-gallery' ),
 			);
 		}
 
@@ -480,7 +480,7 @@ class FG_Theme_Workspace_Helper {
 			$zip->close();
 			return array(
 				'ok'    => false,
-				'error' => __( 'A theme with this folder name already exists.', 'folder-gallery' ),
+				'error' => __( 'A theme with this folder name already exists.', 'admiror-folder-gallery' ),
 			);
 		}
 
@@ -490,7 +490,7 @@ class FG_Theme_Workspace_Helper {
 		if ( ! $extracted || ! is_dir( $target_dir ) ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'Failed to extract theme archive.', 'folder-gallery' ),
+				'error' => __( 'Failed to extract theme archive.', 'admiror-folder-gallery' ),
 			);
 		}
 
@@ -522,14 +522,14 @@ class FG_Theme_Workspace_Helper {
 		if ( '' === $slug ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'Invalid theme selected.', 'folder-gallery' ),
+				'error' => __( 'Invalid theme selected.', 'admiror-folder-gallery' ),
 			);
 		}
 
 		if ( $slug === $active_slug ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'Cannot delete the currently active theme.', 'folder-gallery' ),
+				'error' => __( 'Cannot delete the currently active theme.', 'admiror-folder-gallery' ),
 			);
 		}
 
@@ -537,7 +537,7 @@ class FG_Theme_Workspace_Helper {
 		if ( false === $real_themes_dir ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'Themes directory not found.', 'folder-gallery' ),
+				'error' => __( 'Themes directory not found.', 'admiror-folder-gallery' ),
 			);
 		}
 
@@ -549,14 +549,14 @@ class FG_Theme_Workspace_Helper {
 		) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'Theme folder does not exist.', 'folder-gallery' ),
+				'error' => __( 'Theme folder does not exist.', 'admiror-folder-gallery' ),
 			);
 		}
 
 		if ( ! self::delete_directory_recursive( $target_dir ) ) {
 			return array(
 				'ok'    => false,
-				'error' => __( 'Failed to remove theme directory.', 'folder-gallery' ),
+				'error' => __( 'Failed to remove theme directory.', 'admiror-folder-gallery' ),
 			);
 		}
 

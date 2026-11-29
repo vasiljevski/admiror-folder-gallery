@@ -15,7 +15,7 @@ $message       = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET[
 
 	<?php if ( 'settings_saved' === $message ) : ?>
 		<div class="notice notice-success is-dismissible">
-			<p><?php esc_html_e( 'Settings saved.', 'folder-gallery' ); ?></p>
+			<p><?php esc_html_e( 'Settings saved.', 'admiror-folder-gallery' ); ?></p>
 		</div>
 	<?php endif; ?>
 
@@ -23,7 +23,7 @@ $message       = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET[
 		<input type="hidden" name="action" value="fg_save_settings">
 		<?php wp_nonce_field( 'fg_save_settings_nonce' ); ?>
 
-		<h2 class="title"><?php esc_html_e( 'Image Sizes', 'folder-gallery' ); ?></h2>
+		<h2 class="title"><?php esc_html_e( 'Image Sizes', 'admiror-folder-gallery' ); ?></h2>
 		<p class="description">
 			<?php esc_html_e( 'Configure maximum height in pixels (aspect ratio is preserved; smaller images are not upscaled). Changes apply when images are generated or regenerated in a folder.', 'folder-gallery' ); ?>
 		</p>
@@ -32,7 +32,7 @@ $message       = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET[
 			<tbody>
 				<tr>
 					<th scope="row">
-						<label for="fg-small-height"><?php esc_html_e( 'Small Image Max Height (px)', 'folder-gallery' ); ?></label>
+						<label for="fg-small-height"><?php esc_html_e( 'Small Image Max Height (px)', 'admiror-folder-gallery' ); ?></label>
 					</th>
 					<td>
 						<input
@@ -49,7 +49,7 @@ $message       = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET[
 							<?php
 							printf(
 								/* translators: %d: default height in pixels */
-								esc_html__( 'Used for thumbnails and compact views (default: %d px).', 'folder-gallery' ),
+								esc_html__( 'Used for thumbnails and compact views (default: %d px).', 'admiror-folder-gallery' ),
 								(int) FG_Image_Sizes::DEFAULT_SMALL_HEIGHT
 							);
 							?>
@@ -58,7 +58,7 @@ $message       = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET[
 				</tr>
 				<tr>
 					<th scope="row">
-						<label for="fg-medium-height"><?php esc_html_e( 'Medium Image Max Height (px)', 'folder-gallery' ); ?></label>
+						<label for="fg-medium-height"><?php esc_html_e( 'Medium Image Max Height (px)', 'admiror-folder-gallery' ); ?></label>
 					</th>
 					<td>
 						<input
@@ -75,7 +75,7 @@ $message       = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET[
 							<?php
 							printf(
 								/* translators: %d: default height in pixels */
-								esc_html__( 'Used for carousels and intermediate previews (default: %d px).', 'folder-gallery' ),
+								esc_html__( 'Used for carousels and intermediate previews (default: %d px).', 'admiror-folder-gallery' ),
 								(int) FG_Image_Sizes::DEFAULT_MEDIUM_HEIGHT
 							);
 							?>
@@ -84,7 +84,7 @@ $message       = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET[
 				</tr>
 				<tr>
 					<th scope="row">
-						<label for="fg-max-image-mp"><?php esc_html_e( 'Large Image Limit (MP)', 'folder-gallery' ); ?></label>
+						<label for="fg-max-image-mp"><?php esc_html_e( 'Large Image Limit (MP)', 'admiror-folder-gallery' ); ?></label>
 					</th>
 					<td>
 						<select id="fg-max-image-mp" name="max_image_mp">
@@ -93,7 +93,7 @@ $message       = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET[
 									<?php
 									printf(
 										/* translators: %d: megapixels */
-										esc_html__( '%d MP', 'folder-gallery' ),
+										esc_html__( '%d MP', 'admiror-folder-gallery' ),
 										(int) $mp_val
 									);
 									?>
@@ -104,7 +104,7 @@ $message       = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET[
 							<?php
 							printf(
 								/* translators: %d: default megapixels */
-								esc_html__( 'Images larger than this resolution are skipped when generating small and medium variants to prevent PHP memory exhaustion (default: %d MP).', 'folder-gallery' ),
+								esc_html__( 'Images larger than this resolution are skipped when generating small and medium variants to prevent PHP memory exhaustion (default: %d MP).', 'admiror-folder-gallery' ),
 								(int) FG_Image_Sizes::DEFAULT_MAX_IMAGE_MP
 							);
 							?>
@@ -114,6 +114,6 @@ $message       = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET[
 			</tbody>
 		</table>
 
-		<?php submit_button( __( 'Save Changes', 'folder-gallery' ) ); ?>
+		<?php submit_button( __( 'Save Changes', 'admiror-folder-gallery' ) ); ?>
 	</form>
 </div>

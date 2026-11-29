@@ -41,7 +41,7 @@ class FG_Scanner {
 		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) ) {
 			return new WP_Error(
 				'folder_gallery_invalid_path',
-				__( 'Invalid folder path.', 'folder-gallery' )
+				__( 'Invalid folder path.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -56,7 +56,7 @@ class FG_Scanner {
 		if ( false === $items ) {
 			return new WP_Error(
 				'folder_gallery_read_failed',
-				__( 'Could not read folder contents.', 'folder-gallery' )
+				__( 'Could not read folder contents.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -116,7 +116,7 @@ class FG_Scanner {
 				'description' => isset( $sub_manifest['description'] ) ? $sub_manifest['description'] : '',
 				'path'        => '' === $relative_path ? $item : $relative_path . '/' . $item,
 				'mtime'       => $mtime ? $mtime : 0,
-				'type'        => __( 'Folder', 'folder-gallery' ),
+				'type'        => __( 'Folder', 'admiror-folder-gallery' ),
 				'image_count' => self::count_images_in_dir( $full_path ),
 			);
 		}
@@ -197,7 +197,7 @@ class FG_Scanner {
 		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) || ! is_dir( $real_target ) ) {
 			return new WP_Error(
 				'folder_gallery_invalid_folder_path',
-				__( 'Invalid folder path.', 'folder-gallery' )
+				__( 'Invalid folder path.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -259,7 +259,7 @@ class FG_Scanner {
 		if ( '' === $relative_path ) {
 			return new WP_Error(
 				'folder_gallery_cannot_delete_root',
-				__( 'Cannot delete the root gallery folder.', 'folder-gallery' )
+				__( 'Cannot delete the root gallery folder.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -277,7 +277,7 @@ class FG_Scanner {
 		) {
 			return new WP_Error(
 				'folder_gallery_invalid_delete_path',
-				__( 'Invalid item path for deletion.', 'folder-gallery' )
+				__( 'Invalid item path for deletion.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -285,7 +285,7 @@ class FG_Scanner {
 			if ( ! self::delete_directory_recursive( $real_target ) ) {
 				return new WP_Error(
 					'folder_gallery_delete_dir_failed',
-					__( 'Could not delete the selected folder.', 'folder-gallery' )
+					__( 'Could not delete the selected folder.', 'admiror-folder-gallery' )
 				);
 			}
 			return true;
@@ -298,7 +298,7 @@ class FG_Scanner {
 			if ( ! @unlink( $real_target ) ) {
 				return new WP_Error(
 					'folder_gallery_delete_file_failed',
-					__( 'Could not delete the selected file.', 'folder-gallery' )
+					__( 'Could not delete the selected file.', 'admiror-folder-gallery' )
 				);
 			}
 
@@ -309,7 +309,7 @@ class FG_Scanner {
 
 		return new WP_Error(
 			'folder_gallery_item_not_found',
-			__( 'Selected item was not found.', 'folder-gallery' )
+			__( 'Selected item was not found.', 'admiror-folder-gallery' )
 		);
 	}
 
@@ -367,7 +367,7 @@ class FG_Scanner {
 		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) || ! is_dir( $real_target ) ) {
 			return new WP_Error(
 				'folder_gallery_invalid_upload_path',
-				__( 'Invalid target folder for upload.', 'folder-gallery' )
+				__( 'Invalid target folder for upload.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -394,7 +394,7 @@ class FG_Scanner {
 			if ( ! is_uploaded_file( $file['tmp_name'] ) ) {
 				$errors[] = sprintf(
 					/* translators: %s: file name */
-					__( 'Invalid uploaded file: %s', 'folder-gallery' ),
+					__( 'Invalid uploaded file: %s', 'admiror-folder-gallery' ),
 					$original_name
 				);
 				continue;
@@ -409,7 +409,7 @@ class FG_Scanner {
 			if ( empty( $checked['ext'] ) || empty( $checked['type'] ) ) {
 				$errors[] = sprintf(
 					/* translators: %s: file name */
-					__( 'Unsupported image format: %s', 'folder-gallery' ),
+					__( 'Unsupported image format: %s', 'admiror-folder-gallery' ),
 					$original_name
 				);
 				continue;
@@ -421,7 +421,7 @@ class FG_Scanner {
 			if ( ! @move_uploaded_file( $file['tmp_name'], $destination ) ) {
 				$errors[] = sprintf(
 					/* translators: %s: file name */
-					__( 'Could not save file: %s', 'folder-gallery' ),
+					__( 'Could not save file: %s', 'admiror-folder-gallery' ),
 					$original_name
 				);
 				continue;
@@ -478,7 +478,7 @@ class FG_Scanner {
 		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) || ! is_dir( $real_target ) ) {
 			return new WP_Error(
 				'folder_gallery_invalid_parent_path',
-				__( 'Invalid parent folder path.', 'folder-gallery' )
+				__( 'Invalid parent folder path.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -487,7 +487,7 @@ class FG_Scanner {
 		if ( '' === $clean_name || '.' === $clean_name || '..' === $clean_name ) {
 			return new WP_Error(
 				'folder_gallery_invalid_folder_name',
-				__( 'Please enter a valid folder name.', 'folder-gallery' )
+				__( 'Please enter a valid folder name.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -496,14 +496,14 @@ class FG_Scanner {
 		if ( file_exists( $new_folder_path ) ) {
 			return new WP_Error(
 				'folder_gallery_folder_exists',
-				__( 'A folder or file with that name already exists.', 'folder-gallery' )
+				__( 'A folder or file with that name already exists.', 'admiror-folder-gallery' )
 			);
 		}
 
 		if ( ! wp_mkdir_p( $new_folder_path ) ) {
 			return new WP_Error(
 				'folder_gallery_create_folder_failed',
-				__( 'Could not create the new folder.', 'folder-gallery' )
+				__( 'Could not create the new folder.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -544,7 +544,7 @@ class FG_Scanner {
 		if ( '' === $source_rel ) {
 			return new WP_Error(
 				'folder_gallery_invalid_source',
-				__( 'Cannot copy the root gallery folder.', 'folder-gallery' )
+				__( 'Cannot copy the root gallery folder.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -564,7 +564,7 @@ class FG_Scanner {
 		) {
 			return new WP_Error(
 				'folder_gallery_invalid_paste_path',
-				__( 'Invalid source or destination path.', 'folder-gallery' )
+				__( 'Invalid source or destination path.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -577,7 +577,7 @@ class FG_Scanner {
 			if ( $real_target === $real_source || 0 === strpos( $target_check, $source_prefix ) ) {
 				return new WP_Error(
 					'folder_gallery_copy_into_self',
-					__( 'Cannot copy a folder into itself or its subfolder.', 'folder-gallery' )
+					__( 'Cannot copy a folder into itself or its subfolder.', 'admiror-folder-gallery' )
 				);
 			}
 
@@ -587,7 +587,7 @@ class FG_Scanner {
 			if ( ! self::copy_directory_recursive( $real_source, $dest_path ) ) {
 				return new WP_Error(
 					'folder_gallery_copy_dir_failed',
-					__( 'Could not paste the selected folder.', 'folder-gallery' )
+					__( 'Could not paste the selected folder.', 'admiror-folder-gallery' )
 				);
 			}
 
@@ -596,7 +596,7 @@ class FG_Scanner {
 			if ( FG_Image_Sizes::is_generated_variant( $source_name ) ) {
 				return new WP_Error(
 					'folder_gallery_cannot_copy_variant',
-					__( 'Cannot copy a generated image size variant directly.', 'folder-gallery' )
+					__( 'Cannot copy a generated image size variant directly.', 'admiror-folder-gallery' )
 				);
 			}
 
@@ -606,7 +606,7 @@ class FG_Scanner {
 			if ( ! @copy( $real_source, $dest_path ) ) {
 				return new WP_Error(
 					'folder_gallery_copy_file_failed',
-					__( 'Could not paste the selected file.', 'folder-gallery' )
+					__( 'Could not paste the selected file.', 'admiror-folder-gallery' )
 				);
 			}
 
@@ -620,7 +620,7 @@ class FG_Scanner {
 		} else {
 			return new WP_Error(
 				'folder_gallery_source_missing',
-				__( 'Source item was not found.', 'folder-gallery' )
+				__( 'Source item was not found.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -742,7 +742,7 @@ class FG_Scanner {
 		if ( ! is_array( $relative_paths ) || empty( $relative_paths ) ) {
 			return new WP_Error(
 				'folder_gallery_no_items_to_delete',
-				__( 'No items selected for deletion.', 'folder-gallery' )
+				__( 'No items selected for deletion.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -779,7 +779,7 @@ class FG_Scanner {
 		if ( ! class_exists( 'ZipArchive' ) ) {
 			return new WP_Error(
 				'folder_gallery_zip_not_supported',
-				__( 'ZIP archive support (ZipArchive) is not available on this server.', 'folder-gallery' )
+				__( 'ZIP archive support (ZipArchive) is not available on this server.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -797,7 +797,7 @@ class FG_Scanner {
 		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) || ! is_dir( $real_target ) ) {
 			return new WP_Error(
 				'folder_gallery_invalid_zip_target',
-				__( 'Invalid target folder for ZIP upload.', 'folder-gallery' )
+				__( 'Invalid target folder for ZIP upload.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -817,7 +817,7 @@ class FG_Scanner {
 				'folder_gallery_zip_missing_tmp',
 				sprintf(
 					/* translators: %s: archive file name */
-					__( 'Temporary uploaded file is missing for ZIP archive: %s', 'folder-gallery' ),
+					__( 'Temporary uploaded file is missing for ZIP archive: %s', 'admiror-folder-gallery' ),
 					$original_name
 				)
 			);
@@ -827,7 +827,7 @@ class FG_Scanner {
 		if ( 'zip' !== $ext ) {
 			return new WP_Error(
 				'folder_gallery_not_a_zip',
-				__( 'Please select a valid .zip file.', 'folder-gallery' )
+				__( 'Please select a valid .zip file.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -836,7 +836,7 @@ class FG_Scanner {
 		if ( ! wp_mkdir_p( $temp_root ) ) {
 			return new WP_Error(
 				'folder_gallery_temp_dir_failed',
-				__( 'Could not prepare temporary directory for ZIP extraction.', 'folder-gallery' )
+				__( 'Could not prepare temporary directory for ZIP extraction.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -845,7 +845,7 @@ class FG_Scanner {
 			self::delete_directory_recursive( $temp_root );
 			return new WP_Error(
 				'folder_gallery_zip_open_failed',
-				__( 'Could not open the ZIP archive.', 'folder-gallery' )
+				__( 'Could not open the ZIP archive.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -866,7 +866,7 @@ class FG_Scanner {
 				self::delete_directory_recursive( $temp_root );
 				return new WP_Error(
 					'folder_gallery_zip_unsafe_path',
-					__( 'ZIP archive contains unsafe file paths.', 'folder-gallery' )
+					__( 'ZIP archive contains unsafe file paths.', 'admiror-folder-gallery' )
 				);
 			}
 		}
@@ -876,7 +876,7 @@ class FG_Scanner {
 			self::delete_directory_recursive( $temp_root );
 			return new WP_Error(
 				'folder_gallery_zip_extract_failed',
-				__( 'Could not extract the ZIP archive.', 'folder-gallery' )
+				__( 'Could not extract the ZIP archive.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -1007,7 +1007,7 @@ class FG_Scanner {
 		if ( UPLOAD_ERR_INI_SIZE === $error_code || UPLOAD_ERR_FORM_SIZE === $error_code ) {
 			return sprintf(
 				/* translators: 1: file name, 2: maximum upload size */
-				__( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'folder-gallery' ),
+				__( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
 				$file_name,
 				size_format( wp_max_upload_size() )
 			);
@@ -1015,7 +1015,7 @@ class FG_Scanner {
 
 		return sprintf(
 			/* translators: %s: file name */
-			__( 'Could not upload file: %s', 'folder-gallery' ),
+			__( 'Could not upload file: %s', 'admiror-folder-gallery' ),
 			$file_name
 		);
 	}
@@ -1038,7 +1038,7 @@ class FG_Scanner {
 		if ( '' === $relative_path ) {
 			return new WP_Error(
 				'folder_gallery_cannot_rename_root',
-				__( 'Cannot rename the root gallery folder.', 'folder-gallery' )
+				__( 'Cannot rename the root gallery folder.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -1054,7 +1054,7 @@ class FG_Scanner {
 		) {
 			return new WP_Error(
 				'folder_gallery_invalid_rename_path',
-				__( 'Invalid item path for renaming.', 'folder-gallery' )
+				__( 'Invalid item path for renaming.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -1076,7 +1076,7 @@ class FG_Scanner {
 		if ( '' === $clean_name || '.' === $clean_name || '..' === $clean_name ) {
 			return new WP_Error(
 				'folder_gallery_invalid_new_name',
-				__( 'Please enter a valid name.', 'folder-gallery' )
+				__( 'Please enter a valid name.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -1092,14 +1092,14 @@ class FG_Scanner {
 		if ( file_exists( $new_full_path ) ) {
 			return new WP_Error(
 				'folder_gallery_rename_conflict',
-				__( 'An item with that name already exists in this folder.', 'folder-gallery' )
+				__( 'An item with that name already exists in this folder.', 'admiror-folder-gallery' )
 			);
 		}
 
 		if ( ! @rename( $real_target, $new_full_path ) ) {
 			return new WP_Error(
 				'folder_gallery_rename_failed',
-				__( 'Could not rename the selected item.', 'folder-gallery' )
+				__( 'Could not rename the selected item.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -1139,7 +1139,7 @@ class FG_Scanner {
 		if ( '' === $relative_path ) {
 			return new WP_Error(
 				'folder_gallery_invalid_details_path',
-				__( 'Invalid item path.', 'folder-gallery' )
+				__( 'Invalid item path.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -1155,7 +1155,7 @@ class FG_Scanner {
 		) {
 			return new WP_Error(
 				'folder_gallery_invalid_details_path',
-				__( 'Item not found or outside gallery directory.', 'folder-gallery' )
+				__( 'Item not found or outside gallery directory.', 'admiror-folder-gallery' )
 			);
 		}
 
@@ -1163,7 +1163,7 @@ class FG_Scanner {
 			if ( ! is_dir( $real_target ) ) {
 				return new WP_Error(
 					'folder_gallery_not_a_folder',
-					__( 'Selected item is not a folder.', 'folder-gallery' )
+					__( 'Selected item is not a folder.', 'admiror-folder-gallery' )
 				);
 			}
 
@@ -1179,7 +1179,7 @@ class FG_Scanner {
 		if ( ! is_file( $real_target ) ) {
 			return new WP_Error(
 				'folder_gallery_not_an_image',
-				__( 'Selected item is not a file.', 'folder-gallery' )
+				__( 'Selected item is not a file.', 'admiror-folder-gallery' )
 			);
 		}
 

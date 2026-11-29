@@ -52,12 +52,12 @@ class FG_Frontend_Shortcode {
 		$base_url = FG_Storage::get_base_url();
 
 		if ( is_wp_error( $base_dir ) || is_wp_error( $base_url ) ) {
-			return '<p>' . esc_html__( 'Gallery storage is not available.', 'folder-gallery' ) . '</p>';
+			return '<p>' . esc_html__( 'Gallery storage is not available.', 'admiror-folder-gallery' ) . '</p>';
 		}
 
 		$real_base = realpath( $base_dir );
 		if ( false === $real_base ) {
-			return '<p>' . esc_html__( 'Gallery base directory was not found.', 'folder-gallery' ) . '</p>';
+			return '<p>' . esc_html__( 'Gallery base directory was not found.', 'admiror-folder-gallery' ) . '</p>';
 		}
 
 		// Anchor root boundary strictly to the path defined in the shortcode.
@@ -70,7 +70,7 @@ class FG_Frontend_Shortcode {
 			( $real_root_dir !== $real_base && 0 !== strpos( $real_root_dir, $real_base . DIRECTORY_SEPARATOR ) ) ||
 			! is_dir( $real_root_dir )
 		) {
-			return '<p>' . esc_html__( 'Invalid gallery folder path.', 'folder-gallery' ) . '</p>';
+			return '<p>' . esc_html__( 'Invalid gallery folder path.', 'admiror-folder-gallery' ) . '</p>';
 		}
 
 		// Resolve requested subfolder from URL query parameter, clamped inside $real_root_dir.
@@ -100,7 +100,7 @@ class FG_Frontend_Shortcode {
 
 		$items = @scandir( $real_current_dir );
 		if ( false === $items ) {
-			return '<p>' . esc_html__( 'Could not read gallery folder.', 'folder-gallery' ) . '</p>';
+			return '<p>' . esc_html__( 'Could not read gallery folder.', 'admiror-folder-gallery' ) . '</p>';
 		}
 
 		$manifest     = class_exists( 'FG_Manifest' )
@@ -187,7 +187,7 @@ class FG_Frontend_Shortcode {
 			'root_path'      => $root_rel,
 			'current_path'   => $current_rel,
 			'current_folder' => array(
-				'name'        => '' === $current_rel ? __( 'Gallery', 'folder-gallery' ) : basename( $current_rel ),
+				'name'        => '' === $current_rel ? __( 'Gallery', 'admiror-folder-gallery' ) : basename( $current_rel ),
 				'title'       => isset( $manifest['title'] ) ? $manifest['title'] : '',
 				'description' => isset( $manifest['description'] ) ? wp_kses( $manifest['description'], $allowed_tags ) : '',
 				'path'        => $current_rel,
@@ -260,7 +260,7 @@ class FG_Frontend_Shortcode {
 		$root_manifest = class_exists( 'FG_Manifest' )
 			? FG_Manifest::read_raw_manifest( $root_disk )
 			: array();
-		$root_fallback = '' === $root_rel ? __( 'Gallery', 'folder-gallery' ) : basename( $root_rel );
+		$root_fallback = '' === $root_rel ? __( 'Gallery', 'admiror-folder-gallery' ) : basename( $root_rel );
 		$root_label    = ! empty( $root_manifest['title'] ) ? $root_manifest['title'] : $root_fallback;
 
 		$crumbs[] = array(

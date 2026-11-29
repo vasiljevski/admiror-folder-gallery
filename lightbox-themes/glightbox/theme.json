@@ -2,7 +2,7 @@
 	"name": "GLightbox",
 	"description": "Responsive touch-friendly lightbox powered by GLightbox with keyboard navigation, zoom, and rich captions.",
 	"version": "1.0.0",
-	"author": "Folder Gallery",
+	"author": "Admiror Folder Gallery",
 	"styles": [
 		"glightbox.min.css",
 		"style.css"

@@ -56,7 +56,7 @@ class FG_Storage {
 					'folder_gallery_mkdir_failed',
 					sprintf(
 						/* translators: %s: directory path */
-						__( 'Could not create gallery directory: %s', 'folder-gallery' ),
+						__( 'Could not create gallery directory: %s', 'admiror-folder-gallery' ),
 						$base_dir
 					)
 				);

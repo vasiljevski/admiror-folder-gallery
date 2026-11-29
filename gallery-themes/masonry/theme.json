@@ -3,7 +3,7 @@
   "slug": "masonry",
   "version": "1.0.0",
   "description": "Responsive Masonry grid gallery theme with folder cards inside the grid, breadcrumbs, medium image variants, and full-size opening in a new tab.",
-  "author": "Folder Gallery",
+  "author": "Admiror Folder Gallery",
   "template": "template.php",
   "styles": [
     "style.css"

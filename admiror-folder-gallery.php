@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       Folder Gallery
+ * Plugin Name:       Admiror Folder Gallery
  * Plugin URI:        https://wordpress-folder-gallery.com
  * Description:       Create responsive WordPress galleries directly from folders of images in uploads, with subfolder navigation, automatic image variants, and customizable gallery and lightbox themes.
  * Version:           0.1.0
@@ -10,7 +10,7 @@
  * Author URI:        https://wordpress-folder-gallery.com
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       folder-gallery
+ * Text Domain:       admiror-folder-gallery
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -59,14 +59,14 @@ function folder_gallery_plugins_list_icon_css() {
 add_filter( 'plugin_row_meta', 'folder_gallery_plugin_row_meta', 10, 2 );
 
 function folder_gallery_plugin_row_meta( $links, $file ) {
-	if ( plugin_basename( FOLDER_GALLERY_PATH . 'folder-gallery.php' ) !== $file ) {
+	if ( plugin_basename( __FILE__ ) !== $file ) {
 		return $links;
 	}
 
 	$links[] = sprintf(
 		'<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>',
 		esc_url( 'https://wordpress-folder-gallery.com' ),
-		esc_html__( 'View details', 'folder-gallery' )
+		esc_html__( 'View details', 'admiror-folder-gallery' )
 	);
 
 	return $links;

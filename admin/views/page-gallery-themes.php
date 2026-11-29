@@ -44,7 +44,7 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 		<?php
 		printf(
 			/* translators: %s: maximum upload file size, e.g. 64 MB */
-			esc_html__( 'Upload a theme ZIP archive containing a single theme folder (for example: my-theme/theme.json). Maximum upload size: %s', 'folder-gallery' ),
+			esc_html__( 'Upload a theme ZIP archive containing a single theme folder (for example: my-theme/theme.json). Maximum upload size: %s', 'admiror-folder-gallery' ),
 			esc_html( size_format( wp_max_upload_size() ) )
 		);
 		?>
@@ -52,31 +52,31 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 
 	<?php if ( 'theme_activated' === $fg_message ) : ?>
 		<div class="notice notice-success is-dismissible">
-			<p><?php esc_html_e( 'Gallery theme activated.', 'folder-gallery' ); ?></p>
+			<p><?php esc_html_e( 'Gallery theme activated.', 'admiror-folder-gallery' ); ?></p>
 		</div>
 	<?php elseif ( 'theme_settings_saved' === $fg_message ) : ?>
 		<div class="notice notice-success is-dismissible">
-			<p><?php esc_html_e( 'Theme settings saved.', 'folder-gallery' ); ?></p>
+			<p><?php esc_html_e( 'Theme settings saved.', 'admiror-folder-gallery' ); ?></p>
 		</div>
 	<?php elseif ( 'theme_installed' === $fg_message ) : ?>
 		<div class="notice notice-success is-dismissible">
-			<p><?php esc_html_e( 'Gallery theme installed.', 'folder-gallery' ); ?></p>
+			<p><?php esc_html_e( 'Gallery theme installed.', 'admiror-folder-gallery' ); ?></p>
 		</div>
 	<?php elseif ( 'theme_deleted' === $fg_message ) : ?>
 		<div class="notice notice-success is-dismissible">
-			<p><?php esc_html_e( 'Gallery theme deleted.', 'folder-gallery' ); ?></p>
+			<p><?php esc_html_e( 'Gallery theme deleted.', 'admiror-folder-gallery' ); ?></p>
 		</div>
 	<?php elseif ( 'invalid_theme' === $fg_message ) : ?>
 		<div class="notice notice-error is-dismissible">
-			<p><?php esc_html_e( 'Selected gallery theme could not be found.', 'folder-gallery' ); ?></p>
+			<p><?php esc_html_e( 'Selected gallery theme could not be found.', 'admiror-folder-gallery' ); ?></p>
 		</div>
 	<?php elseif ( 'install_error' === $fg_message ) : ?>
 		<div class="notice notice-error is-dismissible">
-			<p><?php esc_html_e( 'Could not install the uploaded gallery theme ZIP archive.', 'folder-gallery' ); ?></p>
+			<p><?php esc_html_e( 'Could not install the uploaded gallery theme ZIP archive.', 'admiror-folder-gallery' ); ?></p>
 		</div>
 	<?php elseif ( 'delete_error' === $fg_message ) : ?>
 		<div class="notice notice-error is-dismissible">
-			<p><?php esc_html_e( 'Could not delete the selected gallery theme.', 'folder-gallery' ); ?></p>
+			<p><?php esc_html_e( 'Could not delete the selected gallery theme.', 'admiror-folder-gallery' ); ?></p>
 		</div>
 	<?php endif; ?>
 
@@ -89,10 +89,10 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 
 	<div class="fg-explorer fg-gt-explorer" id="fg-gt-explorer">
 		<!-- Top Toolbar -->
-		<div class="fg-toolbar" role="toolbar" aria-label="<?php esc_attr_e( 'Gallery theme actions', 'folder-gallery' ); ?>">
+		<div class="fg-toolbar" role="toolbar" aria-label="<?php esc_attr_e( 'Gallery theme actions', 'admiror-folder-gallery' ); ?>">
 			<button type="button" class="button fg-toolbar-btn" data-action="add-theme">
 				<span class="dashicons dashicons-upload" aria-hidden="true"></span>
-				<span><?php esc_html_e( 'Add Theme', 'folder-gallery' ); ?></span>
+				<span><?php esc_html_e( 'Add Theme', 'admiror-folder-gallery' ); ?></span>
 			</button>
 
 			<span class="fg-toolbar-separator" aria-hidden="true"></span>
@@ -101,11 +101,11 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 				type="button"
 				class="button fg-toolbar-btn fg-btn-danger"
 				data-action="delete-theme"
-				title="<?php esc_attr_e( 'Delete selected theme (Delete)', 'folder-gallery' ); ?>"
+				title="<?php esc_attr_e( 'Delete selected theme (Delete)', 'admiror-folder-gallery' ); ?>"
 				<?php disabled( null === $selected_theme || $selected_theme['slug'] === $active_slug ); ?>
 			>
 				<span class="dashicons dashicons-trash" aria-hidden="true"></span>
-				<span><?php esc_html_e( 'Delete', 'folder-gallery' ); ?></span>
+				<span><?php esc_html_e( 'Delete', 'admiror-folder-gallery' ); ?></span>
 			</button>
 		</div>
 
@@ -114,17 +114,17 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 			<div class="fg-pane fg-pane-list fg-gt-pane-list" id="fg-gt-pane-list">
 				<?php if ( empty( $themes_payload ) ) : ?>
 					<div class="fg-pane-placeholder">
-						<?php esc_html_e( 'No gallery themes found in the gallery-themes directory.', 'folder-gallery' ); ?>
+						<?php esc_html_e( 'No gallery themes found in the gallery-themes directory.', 'admiror-folder-gallery' ); ?>
 					</div>
 				<?php else : ?>
 					<table class="fg-list-table fg-gt-table">
 						<thead>
 							<tr>
-								<th class="fg-gt-col-active" title="<?php esc_attr_e( 'Active gallery theme', 'folder-gallery' ); ?>">
-									<?php esc_html_e( 'Active', 'folder-gallery' ); ?>
+								<th class="fg-gt-col-active" title="<?php esc_attr_e( 'Active gallery theme', 'admiror-folder-gallery' ); ?>">
+									<?php esc_html_e( 'Active', 'admiror-folder-gallery' ); ?>
 								</th>
-								<th class="fg-gt-col-name"><?php esc_html_e( 'Theme', 'folder-gallery' ); ?></th>
-								<th class="fg-gt-col-version"><?php esc_html_e( 'Version', 'folder-gallery' ); ?></th>
+								<th class="fg-gt-col-name"><?php esc_html_e( 'Theme', 'admiror-folder-gallery' ); ?></th>
+								<th class="fg-gt-col-version"><?php esc_html_e( 'Version', 'admiror-folder-gallery' ); ?></th>
 							</tr>
 						</thead>
 						<tbody id="fg-gt-list-body">
@@ -144,7 +144,7 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 											name="fg_active_gallery_theme_radio"
 											class="fg-gt-active-radio"
 											value="<?php echo esc_attr( $slug ); ?>"
-											aria-label="<?php echo esc_attr( sprintf( /* translators: %s: theme name */ __( 'Activate %s', 'folder-gallery' ), $item['name'] ) ); ?>"
+											aria-label="<?php echo esc_attr( sprintf( /* translators: %s: theme name */ __( 'Activate %s', 'admiror-folder-gallery' ), $item['name'] ) ); ?>"
 											<?php checked( $is_active ); ?>
 										>
 									</td>
@@ -169,13 +169,13 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 				id="fg-gt-resizer"
 				role="separator"
 				aria-orientation="vertical"
-				aria-label="<?php esc_attr_e( 'Resize panels', 'folder-gallery' ); ?>"
+				aria-label="<?php esc_attr_e( 'Resize panels', 'admiror-folder-gallery' ); ?>"
 				tabindex="0"
 			></div>
 
 			<div class="fg-pane fg-pane-details fg-gt-pane-details" id="fg-gt-pane-details">
 				<div class="fg-pane-placeholder" id="fg-gt-details-placeholder" <?php echo null !== $selected_theme ? 'hidden' : ''; ?>>
-					<?php esc_html_e( 'Select a gallery theme to view its details and settings.', 'folder-gallery' ); ?>
+					<?php esc_html_e( 'Select a gallery theme to view its details and settings.', 'admiror-folder-gallery' ); ?>
 				</div>
 
 				<form
@@ -192,10 +192,10 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 
 					<div class="fg-details-header">
 						<button type="submit" class="button button-primary" id="fg-gt-update-btn" data-fg-save disabled>
-							<?php esc_html_e( 'Update', 'folder-gallery' ); ?>
+							<?php esc_html_e( 'Update', 'admiror-folder-gallery' ); ?>
 						</button>
 						<span class="fg-dirty-badge" id="fg-gt-dirty-badge">
-							<?php esc_html_e( 'Unsaved changes', 'folder-gallery' ); ?>
+							<?php esc_html_e( 'Unsaved changes', 'admiror-folder-gallery' ); ?>
 						</span>
 						<span class="fg-details-status" id="fg-gt-details-status" aria-live="polite"></span>
 					</div>
@@ -216,7 +216,7 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 								<?php echo esc_html( $selected_theme ? $selected_theme['name'] : '' ); ?>
 							</h2>
 							<span class="fg-gt-active-pill" id="fg-gt-active-pill" <?php echo ( ! $selected_theme || $selected_theme['slug'] !== $active_slug ) ? 'hidden' : ''; ?>>
-								<?php esc_html_e( 'Active', 'folder-gallery' ); ?>
+								<?php esc_html_e( 'Active', 'admiror-folder-gallery' ); ?>
 							</span>
 						</div>
 
@@ -226,21 +226,21 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 
 						<div class="fg-gt-meta-grid">
 							<div class="fg-gt-meta-item">
-								<span class="fg-details-meta-label"><?php esc_html_e( 'Version', 'folder-gallery' ); ?></span>
+								<span class="fg-details-meta-label"><?php esc_html_e( 'Version', 'admiror-folder-gallery' ); ?></span>
 								<span id="fg-gt-detail-version"><?php echo esc_html( $selected_theme ? 'v' . $selected_theme['version'] : '—' ); ?></span>
 							</div>
 							<div class="fg-gt-meta-item">
-								<span class="fg-details-meta-label"><?php esc_html_e( 'Author', 'folder-gallery' ); ?></span>
+								<span class="fg-details-meta-label"><?php esc_html_e( 'Author', 'admiror-folder-gallery' ); ?></span>
 								<span id="fg-gt-detail-author"><?php echo esc_html( ( $selected_theme && '' !== $selected_theme['author'] ) ? $selected_theme['author'] : '—' ); ?></span>
 							</div>
 							<div class="fg-gt-meta-item">
-								<span class="fg-details-meta-label"><?php esc_html_e( 'Folder', 'folder-gallery' ); ?></span>
+								<span class="fg-details-meta-label"><?php esc_html_e( 'Folder', 'admiror-folder-gallery' ); ?></span>
 								<code id="fg-gt-detail-slug"><?php echo esc_html( $selected_theme ? 'gallery-themes/' . $selected_theme['slug'] : '—' ); ?></code>
 							</div>
 						</div>
 
 						<div class="fg-details-field fg-details-shortcode-wrap">
-							<label for="fg-gt-shortcode-input"><?php esc_html_e( 'Shortcode Override', 'folder-gallery' ); ?></label>
+							<label for="fg-gt-shortcode-input"><?php esc_html_e( 'Shortcode Override', 'admiror-folder-gallery' ); ?></label>
 							<div class="fg-details-shortcode-row">
 								<input
 									type="text"
@@ -250,7 +250,7 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 									value="<?php echo esc_attr( $selected_theme ? '[folder_gallery gallery="' . $selected_theme['slug'] . '"]' : '' ); ?>"
 								>
 								<button type="button" id="fg-gt-copy-shortcode" class="button button-secondary fg-copy-shortcode-btn">
-									<?php esc_html_e( 'Copy', 'folder-gallery' ); ?>
+									<?php esc_html_e( 'Copy', 'admiror-folder-gallery' ); ?>
 								</button>
 							</div>
 						</div>
@@ -258,7 +258,7 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 
 					<!-- Dynamic Theme Settings -->
 					<div class="fg-gt-settings-section" id="fg-gt-settings-section">
-						<h3 class="fg-gt-section-title"><?php esc_html_e( 'Theme Settings', 'folder-gallery' ); ?></h3>
+						<h3 class="fg-gt-section-title"><?php esc_html_e( 'Theme Settings', 'admiror-folder-gallery' ); ?></h3>
 						<div id="fg-gt-settings-fields">
 							<?php if ( $selected_theme && ! empty( $selected_theme['settingsSchema'] ) ) : ?>
 								<?php
@@ -325,7 +325,7 @@ $selected_theme = ( '' !== $selected_slug && isset( $themes_payload[ $selected_s
 								<?php endforeach; ?>
 							<?php else : ?>
 								<p class="description fg-gt-no-settings">
-									<?php esc_html_e( 'This theme does not define configurable settings.', 'folder-gallery' ); ?>
+									<?php esc_html_e( 'This theme does not define configurable settings.', 'admiror-folder-gallery' ); ?>
 								</p>
 							<?php endif; ?>
 						</div>

@@ -203,7 +203,7 @@ class FG_Gallery_Theme_Manager {
 	public static function render( array $gallery_data, $requested_slug = '' ) {
 		$theme = self::resolve_theme( $requested_slug );
 		if ( null === $theme ) {
-			return '<p>' . esc_html__( 'No gallery theme is available.', 'folder-gallery' ) . '</p>';
+			return '<p>' . esc_html__( 'No gallery theme is available.', 'admiror-folder-gallery' ) . '</p>';
 		}
 
 		$base_handle = 'folder-gallery-theme-' . $theme['slug'];

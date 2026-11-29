@@ -29,7 +29,7 @@ $has_lightbox  = '' !== $lightbox_slug && class_exists( 'FG_Lightbox_Theme_Manag
 	style="--fg-masonry-cols: <?php echo esc_attr( (string) $fg_cols ); ?>; --fg-masonry-gap: <?php echo esc_attr( (string) $fg_gap ); ?>px; --fg-masonry-radius: <?php echo esc_attr( (string) $fg_radius ); ?>px;"
 >
 	<?php if ( ! empty( $breadcrumbs ) ) : ?>
-		<nav class="fg-theme-masonry__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'folder-gallery' ); ?>">
+		<nav class="fg-theme-masonry__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'admiror-folder-gallery' ); ?>">
 			<ol class="fg-theme-masonry__breadcrumb-list">
 				<?php foreach ( $breadcrumbs as $crumb ) : ?>
 					<li class="fg-theme-masonry__breadcrumb-item">
@@ -71,7 +71,7 @@ $has_lightbox  = '' !== $lightbox_slug && class_exists( 'FG_Lightbox_Theme_Manag
 							<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
 								<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
 							</svg>
-							<span class="fg-theme-masonry__folder-badge"><?php esc_html_e( 'Folder', 'folder-gallery' ); ?></span>
+							<span class="fg-theme-masonry__folder-badge"><?php esc_html_e( 'Folder', 'admiror-folder-gallery' ); ?></span>
 						</div>
 
 						<div class="fg-theme-masonry__caption">
@@ -124,6 +124,6 @@ $has_lightbox  = '' !== $lightbox_slug && class_exists( 'FG_Lightbox_Theme_Manag
 			<?php endforeach; ?>
 		</div>
 	<?php else : ?>
-		<p class="fg-theme-masonry__empty"><?php esc_html_e( 'This folder is empty.', 'folder-gallery' ); ?></p>
+		<p class="fg-theme-masonry__empty"><?php esc_html_e( 'This folder is empty.', 'admiror-folder-gallery' ); ?></p>
 	<?php endif; ?>
 </div>

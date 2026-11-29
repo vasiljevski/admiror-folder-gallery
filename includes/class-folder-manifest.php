@@ -290,7 +290,7 @@ class FG_Manifest {
 			if ( ! self::write( $dir_path, $manifest ) ) {
 				return new WP_Error(
 					'folder_gallery_manifest_write_failed',
-					__( 'Could not save folder details to manifest.json.', 'folder-gallery' )
+					__( 'Could not save folder details to manifest.json.', 'admiror-folder-gallery' )
 				);
 			}
 
@@ -324,7 +324,7 @@ class FG_Manifest {
 		if ( ! self::write( $dir_path, $manifest ) ) {
 			return new WP_Error(
 				'folder_gallery_manifest_write_failed',
-				__( 'Could not save image details to manifest.json.', 'folder-gallery' )
+				__( 'Could not save image details to manifest.json.', 'admiror-folder-gallery' )
 			);
 		}
 

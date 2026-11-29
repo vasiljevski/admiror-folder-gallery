@@ -14,7 +14,7 @@ $max_image_mp = FG_Image_Sizes::get_max_image_mp();
 		<?php
 		printf(
 			/* translators: 1: maximum upload file size, e.g. 64 MB, 2: large image megapixel limit, e.g. 12 */
-			esc_html__( 'Maximum upload file size: %1$s | Large image resize limit: %2$d MP', 'folder-gallery' ),
+			esc_html__( 'Maximum upload file size: %1$s | Large image resize limit: %2$d MP', 'admiror-folder-gallery' ),
 			esc_html( size_format( wp_max_upload_size() ) ),
 			(int) $max_image_mp
 		);
@@ -53,74 +53,74 @@ $max_image_mp = FG_Image_Sizes::get_max_image_mp();
 
 			<!-- Navigation Bar (Back + Breadcrumbs) -->
 			<div class="fg-nav-bar">
-				<button type="button" class="button fg-nav-back" id="fg-nav-back" title="<?php esc_attr_e( 'Back', 'folder-gallery' ); ?>" disabled>
+				<button type="button" class="button fg-nav-back" id="fg-nav-back" title="<?php esc_attr_e( 'Back', 'admiror-folder-gallery' ); ?>" disabled>
 					<span class="dashicons dashicons-arrow-left-alt" aria-hidden="true"></span>
 				</button>
 
-				<nav class="fg-breadcrumbs" aria-label="<?php esc_attr_e( 'Current folder path', 'folder-gallery' ); ?>">
+				<nav class="fg-breadcrumbs" aria-label="<?php esc_attr_e( 'Current folder path', 'admiror-folder-gallery' ); ?>">
 					<span class="dashicons dashicons-admin-home fg-breadcrumb-root-icon" aria-hidden="true"></span>
 					<ol class="fg-breadcrumb-list" id="fg-breadcrumb-list">
 						<li class="fg-breadcrumb-item is-current">
-							<a href="#" data-path=""><?php esc_html_e( 'folder-gallery', 'folder-gallery' ); ?></a>
+							<a href="#" data-path=""><?php esc_html_e( 'folder-gallery', 'admiror-folder-gallery' ); ?></a>
 						</li>
 					</ol>
 				</nav>
 				<div class="fg-nav-shortcode">
 					<code id="fg-nav-shortcode-text" class="fg-shortcode-code">[folder_gallery]</code>
 					<button type="button" id="fg-nav-copy-shortcode" class="button button-small fg-copy-shortcode-btn">
-						<?php esc_html_e( 'Copy', 'folder-gallery' ); ?>
+						<?php esc_html_e( 'Copy', 'admiror-folder-gallery' ); ?>
 					</button>
 				</div>
 			</div>
 
 			<!-- Top Toolbar -->
-			<div class="fg-toolbar" role="toolbar" aria-label="<?php esc_attr_e( 'Gallery actions', 'folder-gallery' ); ?>">
+			<div class="fg-toolbar" role="toolbar" aria-label="<?php esc_attr_e( 'Gallery actions', 'admiror-folder-gallery' ); ?>">
 				<button type="button" class="button fg-toolbar-btn" data-action="upload-image">
 					<span class="dashicons dashicons-format-image" aria-hidden="true"></span>
-					<span><?php esc_html_e( 'New Image', 'folder-gallery' ); ?></span>
+					<span><?php esc_html_e( 'New Image', 'admiror-folder-gallery' ); ?></span>
 				</button>
 
 				<button type="button" class="button fg-toolbar-btn" data-action="upload-zip">
 					<span class="dashicons dashicons-media-archive" aria-hidden="true"></span>
-					<span><?php esc_html_e( 'Upload ZIP', 'folder-gallery' ); ?></span>
+					<span><?php esc_html_e( 'Upload ZIP', 'admiror-folder-gallery' ); ?></span>
 				</button>
 
 				<span class="fg-toolbar-separator" aria-hidden="true"></span>
 
 				<button type="button" class="button fg-toolbar-btn" data-action="new-folder">
 					<span class="dashicons dashicons-portfolio" aria-hidden="true"></span>
-					<span><?php esc_html_e( 'New Folder', 'folder-gallery' ); ?></span>
+					<span><?php esc_html_e( 'New Folder', 'admiror-folder-gallery' ); ?></span>
 				</button>
 
 				<span class="fg-toolbar-separator" aria-hidden="true"></span>
 
-				<button type="button" class="button fg-toolbar-btn" data-action="copy" title="<?php esc_attr_e( 'Copy (Ctrl+C)', 'folder-gallery' ); ?>" disabled>
+				<button type="button" class="button fg-toolbar-btn" data-action="copy" title="<?php esc_attr_e( 'Copy (Ctrl+C)', 'admiror-folder-gallery' ); ?>" disabled>
 					<span class="dashicons dashicons-admin-page" aria-hidden="true"></span>
-					<span><?php esc_html_e( 'Copy', 'folder-gallery' ); ?></span>
+					<span><?php esc_html_e( 'Copy', 'admiror-folder-gallery' ); ?></span>
 				</button>
 
-				<button type="button" class="button fg-toolbar-btn" data-action="paste" title="<?php esc_attr_e( 'Paste (Ctrl+V)', 'folder-gallery' ); ?>" disabled>
+				<button type="button" class="button fg-toolbar-btn" data-action="paste" title="<?php esc_attr_e( 'Paste (Ctrl+V)', 'admiror-folder-gallery' ); ?>" disabled>
 					<span class="dashicons dashicons-clipboard" aria-hidden="true"></span>
-					<span><?php esc_html_e( 'Paste', 'folder-gallery' ); ?></span>
+					<span><?php esc_html_e( 'Paste', 'admiror-folder-gallery' ); ?></span>
 				</button>
 
-				<button type="button" class="button fg-toolbar-btn" data-action="rename" title="<?php esc_attr_e( 'Rename (F2)', 'folder-gallery' ); ?>" disabled>
+				<button type="button" class="button fg-toolbar-btn" data-action="rename" title="<?php esc_attr_e( 'Rename (F2)', 'admiror-folder-gallery' ); ?>" disabled>
 					<span class="dashicons dashicons-edit" aria-hidden="true"></span>
-					<span><?php esc_html_e( 'Rename', 'folder-gallery' ); ?></span>
+					<span><?php esc_html_e( 'Rename', 'admiror-folder-gallery' ); ?></span>
 				</button>
 
 				<span class="fg-toolbar-separator" aria-hidden="true"></span>
 
-				<button type="button" class="button fg-toolbar-btn" data-action="regenerate-sizes" title="<?php esc_attr_e( 'Regenerate small and medium images in current folder', 'folder-gallery' ); ?>">
+				<button type="button" class="button fg-toolbar-btn" data-action="regenerate-sizes" title="<?php esc_attr_e( 'Regenerate small and medium images in current folder', 'admiror-folder-gallery' ); ?>">
 					<span class="dashicons dashicons-image-rotate" aria-hidden="true"></span>
-					<span><?php esc_html_e( 'Generate Sizes', 'folder-gallery' ); ?></span>
+					<span><?php esc_html_e( 'Generate Sizes', 'admiror-folder-gallery' ); ?></span>
 				</button>
 
 				<span class="fg-toolbar-separator" aria-hidden="true"></span>
 
 				<button type="button" class="button fg-toolbar-btn fg-btn-danger" data-action="delete" disabled>
 					<span class="dashicons dashicons-trash" aria-hidden="true"></span>
-					<span><?php esc_html_e( 'Delete', 'folder-gallery' ); ?></span>
+					<span><?php esc_html_e( 'Delete', 'admiror-folder-gallery' ); ?></span>
 				</button>
 			</div>
 
@@ -129,18 +129,18 @@ $max_image_mp = FG_Image_Sizes::get_max_image_mp();
 				<div class="fg-pane fg-pane-list" id="fg-pane-list">
 					<?php if ( empty( $folders ) && empty( $images ) ) : ?>
 						<div class="fg-pane-placeholder">
-							<?php esc_html_e( 'This folder is empty.', 'folder-gallery' ); ?>
+							<?php esc_html_e( 'This folder is empty.', 'admiror-folder-gallery' ); ?>
 						</div>
 					<?php else : ?>
 						<table class="fg-list-table">
 							<thead>
 								<tr>
-									<th class="fg-col-name"><?php esc_html_e( 'Name', 'folder-gallery' ); ?></th>
-									<th class="fg-col-date"><?php esc_html_e( 'Date', 'folder-gallery' ); ?></th>
-									<th class="fg-col-type"><?php esc_html_e( 'Type', 'folder-gallery' ); ?></th>
-									<th class="fg-col-size"><?php esc_html_e( 'Size', 'folder-gallery' ); ?></th>
-									<th class="fg-col-variant" title="<?php esc_attr_e( 'Small image variant', 'folder-gallery' ); ?>"><?php esc_html_e( 'S', 'folder-gallery' ); ?></th>
-									<th class="fg-col-variant" title="<?php esc_attr_e( 'Medium image variant', 'folder-gallery' ); ?>"><?php esc_html_e( 'M', 'folder-gallery' ); ?></th>
+									<th class="fg-col-name"><?php esc_html_e( 'Name', 'admiror-folder-gallery' ); ?></th>
+									<th class="fg-col-date"><?php esc_html_e( 'Date', 'admiror-folder-gallery' ); ?></th>
+									<th class="fg-col-type"><?php esc_html_e( 'Type', 'admiror-folder-gallery' ); ?></th>
+									<th class="fg-col-size"><?php esc_html_e( 'Size', 'admiror-folder-gallery' ); ?></th>
+									<th class="fg-col-variant" title="<?php esc_attr_e( 'Small image variant', 'admiror-folder-gallery' ); ?>"><?php esc_html_e( 'S', 'admiror-folder-gallery' ); ?></th>
+									<th class="fg-col-variant" title="<?php esc_attr_e( 'Medium image variant', 'admiror-folder-gallery' ); ?>"><?php esc_html_e( 'M', 'admiror-folder-gallery' ); ?></th>
 								</tr>
 							</thead>
 							<tbody>
@@ -170,7 +170,7 @@ $max_image_mp = FG_Image_Sizes::get_max_image_mp();
 											<?php
 											printf(
 												/* translators: %d: number of images in folder */
-												esc_html( _n( '%d image', '%d images', $folder['image_count'], 'folder-gallery' ) ),
+												esc_html( _n( '%d image', '%d images', $folder['image_count'], 'admiror-folder-gallery' ) ),
 												(int) $folder['image_count']
 											);
 											?>
@@ -210,7 +210,7 @@ $max_image_mp = FG_Image_Sizes::get_max_image_mp();
 													loading="lazy"
 												>
 												<?php if ( $too_large ) : ?>
-													<span class="fg-warning-badge" title="<?php esc_attr_e( 'Image too large', 'folder-gallery' ); ?>" aria-label="<?php esc_attr_e( 'Image too large', 'folder-gallery' ); ?>">
+													<span class="fg-warning-badge" title="<?php esc_attr_e( 'Image too large', 'admiror-folder-gallery' ); ?>" aria-label="<?php esc_attr_e( 'Image too large', 'admiror-folder-gallery' ); ?>">
 														<span class="dashicons dashicons-warning" aria-hidden="true"></span>
 													</span>
 												<?php endif; ?>
@@ -231,7 +231,7 @@ $max_image_mp = FG_Image_Sizes::get_max_image_mp();
 												<img
 													class="fg-variant-thumb"
 													src="<?php echo esc_url( $small_v['url'] ); ?>"
-													alt="<?php esc_attr_e( 'Small', 'folder-gallery' ); ?>"
+													alt="<?php esc_attr_e( 'Small', 'admiror-folder-gallery' ); ?>"
 													title="<?php echo esc_attr( $small_v['width'] . '×' . $small_v['height'] ); ?>"
 													loading="lazy"
 												>
@@ -244,7 +244,7 @@ $max_image_mp = FG_Image_Sizes::get_max_image_mp();
 												<img
 													class="fg-variant-thumb"
 													src="<?php echo esc_url( $medium_v['url'] ); ?>"
-													alt="<?php esc_attr_e( 'Medium', 'folder-gallery' ); ?>"
+													alt="<?php esc_attr_e( 'Medium', 'admiror-folder-gallery' ); ?>"
 													title="<?php echo esc_attr( $medium_v['width'] . '×' . $medium_v['height'] ); ?>"
 													loading="lazy"
 												>
@@ -264,19 +264,19 @@ $max_image_mp = FG_Image_Sizes::get_max_image_mp();
 					id="fg-resizer"
 					role="separator"
 					aria-orientation="vertical"
-					aria-label="<?php esc_attr_e( 'Resize panels', 'folder-gallery' ); ?>"
+					aria-label="<?php esc_attr_e( 'Resize panels', 'admiror-folder-gallery' ); ?>"
 					tabindex="0"
 				></div>
 
 				<div class="fg-pane fg-pane-details" id="fg-pane-details">
 					<div class="fg-pane-placeholder" id="fg-details-placeholder">
-						<?php esc_html_e( 'Select a folder or image to view and edit its details.', 'folder-gallery' ); ?>
+						<?php esc_html_e( 'Select a folder or image to view and edit its details.', 'admiror-folder-gallery' ); ?>
 					</div>
 
 					<form class="fg-details-form" id="fg-details-form" hidden>
 						<div class="fg-details-header">
 							<button type="submit" class="button button-primary" id="fg-details-update-btn" disabled>
-								<?php esc_html_e( 'Update', 'folder-gallery' ); ?>
+								<?php esc_html_e( 'Update', 'admiror-folder-gallery' ); ?>
 							</button>
 							<span class="fg-details-status" id="fg-details-status" aria-live="polite"></span>
 						</div>
@@ -289,38 +289,38 @@ $max_image_mp = FG_Image_Sizes::get_max_image_mp();
 						</div>
 
 						<div class="fg-details-field">
-							<span class="fg-details-meta-label"><?php esc_html_e( 'File / Folder Name', 'folder-gallery' ); ?></span>
+							<span class="fg-details-meta-label"><?php esc_html_e( 'File / Folder Name', 'admiror-folder-gallery' ); ?></span>
 							<div class="fg-details-filename" id="fg-details-filename"></div>
 						</div>
 
 						<div class="fg-details-field" id="fg-details-dimensions-wrap" hidden>
-							<span class="fg-details-meta-label"><?php esc_html_e( 'Dimensions', 'folder-gallery' ); ?></span>
+							<span class="fg-details-meta-label"><?php esc_html_e( 'Dimensions', 'admiror-folder-gallery' ); ?></span>
 							<div class="fg-details-dimensions-row">
 								<span class="fg-details-dimensions" id="fg-details-dimensions"></span>
 								<span class="fg-details-too-large-badge" id="fg-details-too-large-badge" hidden>
 									<span class="dashicons dashicons-warning" aria-hidden="true"></span>
-									<span><?php esc_html_e( 'Image too large', 'folder-gallery' ); ?></span>
+									<span><?php esc_html_e( 'Image too large', 'admiror-folder-gallery' ); ?></span>
 								</span>
 							</div>
 						</div>
 
 						<div id="fg-details-shortcode-wrap" class="fg-details-field fg-details-shortcode-wrap" hidden>
-							<label for="fg-details-shortcode-input"><?php esc_html_e( 'Shortcode', 'folder-gallery' ); ?></label>
+							<label for="fg-details-shortcode-input"><?php esc_html_e( 'Shortcode', 'admiror-folder-gallery' ); ?></label>
 							<div class="fg-details-shortcode-row">
 								<input type="text" id="fg-details-shortcode-input" class="regular-text code" readonly value="" />
 								<button type="button" id="fg-details-copy-shortcode" class="button button-secondary fg-copy-shortcode-btn">
-									<?php esc_html_e( 'Copy', 'folder-gallery' ); ?>
+									<?php esc_html_e( 'Copy', 'admiror-folder-gallery' ); ?>
 								</button>
 							</div>
 						</div>
 
 						<div class="fg-details-field">
-							<label for="fg-details-title"><?php esc_html_e( 'Title', 'folder-gallery' ); ?></label>
+							<label for="fg-details-title"><?php esc_html_e( 'Title', 'admiror-folder-gallery' ); ?></label>
 							<input type="text" id="fg-details-title" class="regular-text" value="">
 						</div>
 
 						<div class="fg-details-field">
-							<label for="fg-details-description"><?php esc_html_e( 'Description', 'folder-gallery' ); ?></label>
+							<label for="fg-details-description"><?php esc_html_e( 'Description', 'admiror-folder-gallery' ); ?></label>
 							<div class="wp-editor-wrap html-active" id="fg-details-editor-wrap">
 								<textarea id="fg-details-description" class="wp-editor-area" rows="8"></textarea>
 							</div>

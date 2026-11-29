@@ -37,7 +37,7 @@ $has_lightbox   = '' !== $lightbox_slug && class_exists( 'FG_Lightbox_Theme_Mana
 	<?php if ( '' !== $lightbox_slug ) : ?>data-fg-lightbox="<?php echo esc_attr( $lightbox_slug ); ?>"<?php endif; ?>
 >
 	<?php if ( ! empty( $breadcrumbs ) ) : ?>
-		<nav class="fg-theme-simple__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'folder-gallery' ); ?>">
+		<nav class="fg-theme-simple__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'admiror-folder-gallery' ); ?>">
 			<ol class="fg-theme-simple__breadcrumb-list">
 				<?php foreach ( $breadcrumbs as $crumb ) : ?>
 					<li class="fg-theme-simple__breadcrumb-item">
@@ -53,22 +53,22 @@ $has_lightbox   = '' !== $lightbox_slug && class_exists( 'FG_Lightbox_Theme_Mana
 	<?php endif; ?>
 
 	<?php if ( empty( $folders ) && empty( $images ) ) : ?>
-		<p class="fg-theme-simple__empty"><?php esc_html_e( 'This gallery folder is empty.', 'folder-gallery' ); ?></p>
+		<p class="fg-theme-simple__empty"><?php esc_html_e( 'This gallery folder is empty.', 'admiror-folder-gallery' ); ?></p>
 	<?php else : ?>
 		<table class="fg-theme-simple__table">
 			<thead>
 				<tr>
-					<th><?php esc_html_e( 'Thumbnail', 'folder-gallery' ); ?></th>
-					<th><?php esc_html_e( 'Name', 'folder-gallery' ); ?></th>
-					<th><?php esc_html_e( 'Title', 'folder-gallery' ); ?></th>
-					<th><?php esc_html_e( 'Description', 'folder-gallery' ); ?></th>
+					<th><?php esc_html_e( 'Thumbnail', 'admiror-folder-gallery' ); ?></th>
+					<th><?php esc_html_e( 'Name', 'admiror-folder-gallery' ); ?></th>
+					<th><?php esc_html_e( 'Title', 'admiror-folder-gallery' ); ?></th>
+					<th><?php esc_html_e( 'Description', 'admiror-folder-gallery' ); ?></th>
 				</tr>
 			</thead>
 			<tbody>
 				<?php foreach ( $folders as $folder ) : ?>
 					<tr>
 						<td>
-							<span class="fg-theme-simple__folder-badge"><?php esc_html_e( 'Folder', 'folder-gallery' ); ?></span>
+							<span class="fg-theme-simple__folder-badge"><?php esc_html_e( 'Folder', 'admiror-folder-gallery' ); ?></span>
 						</td>
 						<td>
 							<a href="<?php echo esc_url( $folder['url'] ); ?>">

@@ -1,9 +1,9 @@
-=== Folder Gallery ===
+=== Admiror Folder Gallery ===
 Contributors: igorkekeljevic, vasiljevski
 Donate link: https://ko-fi.com/K2A82BI2XM
 Tags: gallery, folder gallery, image gallery, lightbox, masonry
 Requires at least: 6.0
-Tested up to: 6.7
+Tested up to: 7.1
 Requires PHP: 7.4
 Stable tag: 0.1.0
 License: GPLv2 or later
@@ -13,7 +13,7 @@ Create responsive WordPress galleries directly from folders of images in your up
 
 == Description ==
 
-**Folder Gallery** lets you organize and publish image galleries directly from folders inside `wp-content/uploads/folder-gallery/` — without duplicating images into the WordPress Media Library or manually building gallery posts one by one.
+**Admiror Folder Gallery** lets you organize and publish image galleries directly from folders inside `wp-content/uploads/folder-gallery/` — without duplicating images into the WordPress Media Library or manually building gallery posts one by one.
 
 Upload images or ZIP archives into folders, edit titles and descriptions per folder or image, and embed any gallery with a simple `[folder_gallery]` shortcode.
 
@@ -36,7 +36,7 @@ Upload images or ZIP archives into folders, edit titles and descriptions per fol
 
 ### Third-Party Libraries
 
-Folder Gallery bundles the following open-source libraries locally (no external CDN requests):
+Admiror Folder Gallery bundles the following open-source libraries locally (no external CDN requests):
 
 * **Masonry** (v4.2.2) by David DeSandro — Licensed under the MIT License (`gallery-themes/masonry/masonry.pkgd.min.js`).
 * **Swiper** by Vladimir Kharlampidi — Licensed under the MIT License (`gallery-themes/swiper/swiper-bundle.min.js`, `gallery-themes/swiper/swiper-bundle.min.css`).
@@ -44,9 +44,9 @@ Folder Gallery bundles the following open-source libraries locally (no external 
 
 == Installation ==
 
-1. Upload the `folder-gallery` folder to `/wp-content/plugins/`, or install the plugin ZIP file through **Plugins → Add New → Upload Plugin**.
-2. Activate **Folder Gallery** through the **Plugins** menu in WordPress.
-3. Open **Folder Gallery → Galleries** in the WordPress admin sidebar to create folders and upload images or ZIP archives.
+1. Upload the `admiror-folder-gallery` folder to `/wp-content/plugins/`, or install the plugin ZIP file through **Plugins → Add New → Upload Plugin**.
+2. Activate **Admiror Folder Gallery** through the **Plugins** menu in WordPress.
+3. Open **Admiror Folder Gallery → Galleries** in the WordPress admin sidebar to create folders and upload images or ZIP archives.
 4. Copy the generated `[folder_gallery]` shortcode and paste it into any page, post, or block.
 
 == Frequently Asked Questions ==
@@ -57,7 +57,7 @@ All galleries are stored inside `wp-content/uploads/folder-gallery/`. Each folde
 
 = Does Folder Gallery clutter the WordPress Media Library? =
 
-No. Folder Gallery manages its own directory structure under `wp-content/uploads/folder-gallery/` independently from the Media Library.
+No. Admiror Folder Gallery manages its own directory structure under `wp-content/uploads/folder-gallery/` independently from the Media Library.
 
 = How does it handle very large high-resolution photos? =
 
@@ -85,4 +85,4 @@ Yes. You can package a custom theme folder containing `theme.json`, `template.ph
 == Upgrade Notice ==
 
 = 0.1.0 =
-Initial release of Folder Gallery.
+Initial release of Admiror Folder Gallery.

@@ -43,7 +43,7 @@ $wrapper_classes = 'fg-gallery fg-theme-swiper' . ( $fg_is_fixed_height ? ' fg-t
 	style="--fg-swiper-height: <?php echo esc_attr( $fg_height ); ?>;"
 >
 	<?php if ( ! empty( $breadcrumbs ) ) : ?>
-		<nav class="fg-theme-swiper__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'folder-gallery' ); ?>">
+		<nav class="fg-theme-swiper__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'admiror-folder-gallery' ); ?>">
 			<ol class="fg-theme-swiper__breadcrumb-list">
 				<?php foreach ( $breadcrumbs as $crumb ) : ?>
 					<li class="fg-theme-swiper__breadcrumb-item">
@@ -123,10 +123,10 @@ $wrapper_classes = 'fg-gallery fg-theme-swiper' . ( $fg_is_fixed_height ? ' fg-t
 				<div class="swiper-pagination"></div>
 			<?php endif; ?>
 
-			<div class="swiper-button-prev" aria-label="<?php esc_attr_e( 'Previous slide', 'folder-gallery' ); ?>"></div>
-			<div class="swiper-button-next" aria-label="<?php esc_attr_e( 'Next slide', 'folder-gallery' ); ?>"></div>
+			<div class="swiper-button-prev" aria-label="<?php esc_attr_e( 'Previous slide', 'admiror-folder-gallery' ); ?>"></div>
+			<div class="swiper-button-next" aria-label="<?php esc_attr_e( 'Next slide', 'admiror-folder-gallery' ); ?>"></div>
 		</div>
 	<?php elseif ( empty( $folders ) ) : ?>
-		<p class="fg-theme-swiper__empty"><?php esc_html_e( 'This folder is empty.', 'folder-gallery' ); ?></p>
+		<p class="fg-theme-swiper__empty"><?php esc_html_e( 'This folder is empty.', 'admiror-folder-gallery' ); ?></p>
 	<?php endif; ?>
 </div>
