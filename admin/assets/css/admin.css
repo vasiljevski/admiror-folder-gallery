@@ -781,3 +781,8 @@
 	height: 14px;
 	line-height: 14px;
 }
+
+#fg-explorer.is-loading,
+#fg-explorer.is-loading * {
+	cursor: progress !important;
+}

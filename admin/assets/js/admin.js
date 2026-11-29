@@ -383,6 +383,28 @@
 			}
 		});
 
+		function setExplorerLoading(state) {
+			isLoading = Boolean(state);
+			if (explorer) {
+				explorer.classList.toggle('is-loading', isLoading);
+			}
+			if (leftPane) {
+				leftPane.classList.toggle('is-loading', isLoading);
+			}
+			syncToolbarState();
+		}
+
+		function setExplorerLoading(state) {
+			isLoading = Boolean(state);
+			if (explorer) {
+				explorer.classList.toggle('is-loading', isLoading);
+			}
+			if (leftPane) {
+				leftPane.classList.toggle('is-loading', isLoading);
+			}
+			syncToolbarState();
+		}
+
 		function buildShortcode(path) {
 			var clean = normalizePath(path);
 			if (!clean) {
@@ -995,6 +1017,15 @@
 					'</thead>' +
 					'<tbody>' + rowsHtml + '</tbody>' +
 				'</table>';
+
+			var firstRow = getOrderedRows()[0];
+			if (firstRow && firstRow.dataset.path) {
+				var firstPath = normalizePath(firstRow.dataset.path);
+				selectedPaths.clear();
+				selectedPaths.add(firstPath);
+				anchorPath = firstPath;
+				applySelectionClasses();
+			}
 		}
 
 		function renderError(message) {
@@ -1014,8 +1045,7 @@
 			}
 
 			var cleanTarget = normalizePath(targetPath);
-			isLoading = true;
-			syncToolbarState();
+			setExplorerLoading(true);
 
 			var formData = new URLSearchParams();
 			formData.append('action', 'fg_scan_folder');
@@ -1050,8 +1080,7 @@
 					renderError(fgAdminConfig.i18n.unknownError);
 				})
 				.finally(function () {
-					isLoading = false;
-					syncToolbarState();
+					setExplorerLoading(false);
 				});
 		}
 
@@ -1433,6 +1462,14 @@
 
 		document.addEventListener('keydown', function (e) {
 			if (isLoading || isEditableTarget(e.target)) {
+				return;
+			}
+
+			if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'Backspace') {
+				if (currentPath !== '') {
+					e.preventDefault();
+					navigateTo(getParentPath(currentPath));
+				}
 				return;
 			}
 
