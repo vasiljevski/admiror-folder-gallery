@@ -302,6 +302,10 @@
 		var detailsShortcodeWrap = document.getElementById('fg-details-shortcode-wrap');
 		var detailsShortcodeInput = document.getElementById('fg-details-shortcode-input');
 		var detailsCopyShortcodeBtn = document.getElementById('fg-details-copy-shortcode');
+		var sortBtn = document.getElementById('fg-sort-btn');
+		var sortMenu = document.getElementById('fg-sort-menu');
+		var sortLabel = document.getElementById('fg-sort-label');
+		var sortIcon = document.getElementById('fg-sort-icon');
 
 		if (!explorer || !leftPane || !backBtn || !breadcrumbList || !deleteBtn || typeof fgAdminConfig === 'undefined') {
 			return;
@@ -321,6 +325,136 @@
 		var isLoading = false;
 		var detailsInitialTitle = '';
 		var detailsInitialDescription = '';
+		var currentSorting = 'custom';
+		var draggedRow = null;
+
+		var sortLabels = {
+			custom: 'Custom',
+			name_asc: 'Name (A–Z)',
+			name_desc: 'Name (Z–A)',
+			date_desc: 'Date (Newest first)',
+			date_asc: 'Date (Oldest first)'
+		};
+
+		var sortIconClasses = {
+			custom: 'dashicons-randomize',
+			name_asc: 'dashicons-arrow-down-alt',
+			name_desc: 'dashicons-arrow-up-alt',
+			date_desc: 'dashicons-arrow-down-alt',
+			date_asc: 'dashicons-arrow-up-alt'
+		};
+
+		function isCustomSortActive() {
+			return currentSorting === 'custom';
+		}
+
+		function syncCustomSortState() {
+			var isCustom = isCustomSortActive();
+			var table = leftPane.querySelector('.fg-list-table');
+
+			if (table) {
+				table.classList.toggle('is-custom-sort', isCustom);
+			}
+
+			leftPane.querySelectorAll('tbody tr.fg-row-image').forEach(function (row) {
+				row.draggable = isCustom;
+				if (!isCustom) {
+					row.classList.remove('is-dragging-row', 'is-drag-over-top', 'is-drag-over-bottom');
+				}
+			});
+		}
+
+		function setSortDropdownOpen(isOpen) {
+			if (!sortBtn || !sortMenu) {
+				return;
+			}
+			sortMenu.hidden = !isOpen;
+			sortBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+		}
+
+		function updateSortIcon(mode) {
+			if (!sortIcon) {
+				return;
+			}
+			Object.keys(sortIconClasses).forEach(function (key) {
+				sortIcon.classList.remove(sortIconClasses[key]);
+			});
+			sortIcon.classList.add(sortIconClasses[mode] || 'dashicons-randomize');
+		}
+
+		function setActiveSortingUI(mode) {
+			var allowed = ['custom', 'name_asc', 'name_desc', 'date_desc', 'date_asc'];
+			currentSorting = allowed.indexOf(mode) !== -1 ? mode : 'custom';
+
+			if (sortLabel) {
+				sortLabel.textContent = sortLabels[currentSorting] || 'Custom';
+			}
+
+			if (sortMenu) {
+				sortMenu.querySelectorAll('.fg-dropdown-item').forEach(function (item) {
+					item.classList.toggle('is-active', item.dataset.value === currentSorting);
+				});
+			}
+
+			updateSortIcon(currentSorting);
+			syncCustomSortState();
+		}
+
+		function parseItemTimestamp(item) {
+			if (item && typeof item.mtime === 'number' && !Number.isNaN(item.mtime)) {
+				return item.mtime;
+			}
+			if (item && item.mtime) {
+				var num = Number(item.mtime);
+				if (!Number.isNaN(num)) {
+					return num;
+				}
+			}
+			if (item && item.date) {
+				var parsed = Date.parse(item.date);
+				if (!Number.isNaN(parsed)) {
+					return Math.floor(parsed / 1000);
+				}
+			}
+			return 0;
+		}
+
+		function sortItemsByMode(items, mode) {
+			var list = Array.isArray(items) ? items.slice() : [];
+			if (mode === 'custom') {
+				return list;
+			}
+
+			list.sort(function (a, b) {
+				var nameA = String((a && a.name) || '');
+				var nameB = String((b && b.name) || '');
+
+				if (mode === 'name_asc') {
+					return nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' });
+				}
+				if (mode === 'name_desc') {
+					return nameB.localeCompare(nameA, undefined, { numeric: true, sensitivity: 'base' });
+				}
+
+				var timeA = parseItemTimestamp(a);
+				var timeB = parseItemTimestamp(b);
+
+				if (mode === 'date_desc') {
+					return timeA === timeB
+						? nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' })
+						: timeB - timeA;
+				}
+				if (mode === 'date_asc') {
+					return timeA === timeB
+						? nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' })
+						: timeA - timeB;
+				}
+
+				return 0;
+			});
+
+			return list;
+		}
 
 		function isDetailsDirty() {
 			if (!detailsTitleInput || !detailsDescInput || selectedPaths.size !== 1) {
@@ -385,17 +519,9 @@
 
 		function setExplorerLoading(state) {
 			isLoading = Boolean(state);
-			if (explorer) {
-				explorer.classList.toggle('is-loading', isLoading);
+			if (isLoading) {
+				setSortDropdownOpen(false);
 			}
-			if (leftPane) {
-				leftPane.classList.toggle('is-loading', isLoading);
-			}
-			syncToolbarState();
-		}
-
-		function setExplorerLoading(state) {
-			isLoading = Boolean(state);
 			if (explorer) {
 				explorer.classList.toggle('is-loading', isLoading);
 			}
@@ -589,6 +715,9 @@
 			}
 			if (regenSizesBtn) {
 				regenSizesBtn.disabled = isLoading;
+			}
+			if (sortBtn) {
+				sortBtn.disabled = isLoading;
 			}
 			syncDetailsDirtyState();
 		}
@@ -919,9 +1048,13 @@
 
 		function renderList(data) {
 			clearSelection();
+			var activeMode = (data && data.sorting) || currentSorting || 'custom';
+			setActiveSortingUI(activeMode);
 
-			var folders = Array.isArray(data.folders) ? data.folders : [];
-			var images = Array.isArray(data.images) ? data.images : [];
+			var rawFolders = Array.isArray(data.folders) ? data.folders : [];
+			var rawImages = Array.isArray(data.images) ? data.images : [];
+			var folders = sortItemsByMode(rawFolders, currentSorting);
+			var images = sortItemsByMode(rawImages, currentSorting);
 
 			if (folders.length === 0 && images.length === 0) {
 				leftPane.innerHTML =
@@ -962,6 +1095,7 @@
 			var smallLabel = (fgAdminConfig.i18n && fgAdminConfig.i18n.smallVariant) || 'Small';
 			var mediumLabel = (fgAdminConfig.i18n && fgAdminConfig.i18n.mediumVariant) || 'Medium';
 			var tooLargeLabel = (fgAdminConfig.i18n && fgAdminConfig.i18n.imageTooLarge) || 'Image too large';
+			var isCustom = isCustomSortActive();
 
 			images.forEach(function (image) {
 				var imageTitle = typeof image.title === 'string' ? image.title : '';
@@ -980,7 +1114,9 @@
 
 				rowsHtml +=
 					'<tr class="fg-row fg-row-image' + (isTooLarge ? ' is-too-large' : '') + '"' +
+						' draggable="' + (isCustom ? 'true' : 'false') + '"' +
 						' data-kind="image"' +
+						' data-name="' + escapeAttr(image.name) + '"' +
 						' data-path="' + escapeAttr(image.path) + '"' +
 						' data-title="' + escapeAttr(imageTitle) + '"' +
 						' data-description="' + escapeAttr(imageDesc) + '"' +
@@ -1004,7 +1140,7 @@
 			});
 
 			leftPane.innerHTML =
-				'<table class="fg-list-table">' +
+				'<table class="fg-list-table' + (isCustom ? ' is-custom-sort' : '') + '">' +
 					'<thead>' +
 						'<tr>' +
 							'<th class="fg-col-name">Name</th>' +
@@ -1018,6 +1154,8 @@
 					'<tbody>' + rowsHtml + '</tbody>' +
 				'</table>';
 
+			syncCustomSortState();
+
 			var firstRow = getOrderedRows()[0];
 			if (firstRow && firstRow.dataset.path) {
 				var firstPath = normalizePath(firstRow.dataset.path);
@@ -1026,6 +1164,113 @@
 				anchorPath = firstPath;
 				applySelectionClasses();
 			}
+		}
+
+		function handleSortSelect(nextSorting) {
+			if (isLoading || !nextSorting) {
+				return;
+			}
+			setSortDropdownOpen(false);
+			setActiveSortingUI(nextSorting);
+			isLoading = true;
+			syncToolbarState();
+
+			var formData = new URLSearchParams();
+			formData.append('action', 'fg_set_sorting');
+			formData.append('nonce', fgAdminConfig.nonce);
+			formData.append('path', currentPath);
+			formData.append('sorting', currentSorting);
+
+			fetch(fgAdminConfig.ajaxUrl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {
+					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+				},
+				body: formData.toString(),
+			})
+				.then(function (response) {
+					return response.json();
+				})
+				.then(function (payload) {
+					if (!payload || !payload.success) {
+						var errMsg = (payload && payload.data && payload.data.message)
+							? payload.data.message
+							: (fgAdminConfig.i18n.unknownError || 'Could not update sorting.');
+						window.alert(errMsg);
+						isLoading = false;
+						syncToolbarState();
+						return;
+					}
+					navigateTo(currentPath, { force: true, skipDirtyPrompt: true });
+				})
+				.catch(function () {
+					window.alert(fgAdminConfig.i18n.unknownError || 'Could not update sorting.');
+					isLoading = false;
+					syncToolbarState();
+				});
+		}
+
+		function getCurrentImageOrderNames() {
+			return Array.from(leftPane.querySelectorAll('tbody tr.fg-row-image'))
+				.map(function (row) {
+					var rawName = row.dataset.name || '';
+					if (rawName) {
+						return rawName;
+					}
+					var p = normalizePath(row.dataset.path);
+					return p ? p.split('/').pop() : '';
+				})
+				.filter(function (name) {
+					return Boolean(name);
+				});
+		}
+
+		function saveCustomOrderFromDom() {
+			if (isLoading || !isCustomSortActive()) {
+				return;
+			}
+			var orderNames = getCurrentImageOrderNames();
+			setActiveSortingUI('custom');
+			isLoading = true;
+			syncToolbarState();
+
+			var formData = new URLSearchParams();
+			formData.append('action', 'fg_save_custom_order');
+			formData.append('nonce', fgAdminConfig.nonce);
+			formData.append('path', currentPath);
+			formData.append('set_custom', '1');
+
+			orderNames.forEach(function (name) {
+				formData.append('order[]', name);
+			});
+
+			fetch(fgAdminConfig.ajaxUrl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {
+					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+				},
+				body: formData.toString(),
+			})
+				.then(function (response) {
+					return response.json();
+				})
+				.then(function (payload) {
+					if (!payload || !payload.success) {
+						var errMsg = (payload && payload.data && payload.data.message)
+							? payload.data.message
+							: (fgAdminConfig.i18n.unknownError || 'Could not save custom order.');
+						window.alert(errMsg);
+					}
+				})
+				.catch(function () {
+					window.alert(fgAdminConfig.i18n.unknownError || 'Could not save custom order.');
+				})
+				.finally(function () {
+					isLoading = false;
+					syncToolbarState();
+				});
 		}
 
 		function renderError(message) {
@@ -1461,6 +1706,12 @@
 		}
 
 		document.addEventListener('keydown', function (e) {
+			if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'Escape' && sortMenu && !sortMenu.hidden) {
+				e.preventDefault();
+				setSortDropdownOpen(false);
+				return;
+			}
+
 			if (isLoading || isEditableTarget(e.target)) {
 				return;
 			}
@@ -1581,6 +1832,113 @@
 			navigateTo(row.dataset.path);
 		});
 
+		if (sortBtn && sortMenu) {
+			sortBtn.addEventListener('click', function (e) {
+				e.stopPropagation();
+				if (isLoading) {
+					return;
+				}
+				setSortDropdownOpen(sortMenu.hidden);
+			});
+
+			sortMenu.addEventListener('click', function (e) {
+				var item = e.target.closest('.fg-dropdown-item');
+				if (!item || !item.dataset.value) {
+					return;
+				}
+				e.stopPropagation();
+				handleSortSelect(item.dataset.value);
+			});
+
+			document.addEventListener('click', function (e) {
+				if (!sortMenu.hidden && !e.target.closest('.fg-dropdown')) {
+					setSortDropdownOpen(false);
+				}
+			});
+		}
+
+		function clearDragIndicators() {
+			leftPane.querySelectorAll('tbody tr.fg-row-image').forEach(function (r) {
+				r.classList.remove('is-dragging-row', 'is-drag-over-top', 'is-drag-over-bottom');
+			});
+		}
+
+		leftPane.addEventListener('dragstart', function (e) {
+			if (isLoading || !isCustomSortActive()) {
+				e.preventDefault();
+				return;
+			}
+			var row = e.target.closest('tbody tr.fg-row-image');
+			if (!row) {
+				return;
+			}
+			draggedRow = row;
+			row.classList.add('is-dragging-row');
+			if (e.dataTransfer) {
+				e.dataTransfer.effectAllowed = 'move';
+				e.dataTransfer.setData('text/plain', row.dataset.name || row.dataset.path || '');
+			}
+		});
+
+		leftPane.addEventListener('dragover', function (e) {
+			if (!draggedRow || isLoading || !isCustomSortActive()) {
+				return;
+			}
+			var targetRow = e.target.closest('tbody tr.fg-row-image');
+			if (!targetRow || targetRow === draggedRow) {
+				return;
+			}
+			e.preventDefault();
+			if (e.dataTransfer) {
+				e.dataTransfer.dropEffect = 'move';
+			}
+
+			var rect = targetRow.getBoundingClientRect();
+			var after = (e.clientY - rect.top) > (rect.height / 2);
+
+			leftPane.querySelectorAll('tbody tr.fg-row-image').forEach(function (r) {
+				r.classList.remove('is-drag-over-top', 'is-drag-over-bottom');
+			});
+
+			targetRow.classList.add(after ? 'is-drag-over-bottom' : 'is-drag-over-top');
+		});
+
+		leftPane.addEventListener('drop', function (e) {
+			if (!draggedRow || isLoading || !isCustomSortActive()) {
+				clearDragIndicators();
+				draggedRow = null;
+				return;
+			}
+			var targetRow = e.target.closest('tbody tr.fg-row-image');
+			if (!targetRow || targetRow === draggedRow) {
+				clearDragIndicators();
+				draggedRow = null;
+				return;
+			}
+			e.preventDefault();
+
+			var rect = targetRow.getBoundingClientRect();
+			var after = (e.clientY - rect.top) > (rect.height / 2);
+			var tbody = targetRow.parentNode;
+
+			if (tbody) {
+				if (after) {
+					tbody.insertBefore(draggedRow, targetRow.nextSibling);
+				} else {
+					tbody.insertBefore(draggedRow, targetRow);
+				}
+			}
+
+			clearDragIndicators();
+			draggedRow = null;
+			saveCustomOrderFromDom();
+		});
+
+		leftPane.addEventListener('dragend', function () {
+			clearDragIndicators();
+			draggedRow = null;
+		});
+
 		deleteBtn.addEventListener('click', deleteSelectedItems);
 
 		backBtn.addEventListener('click', function () {
@@ -1598,6 +1956,7 @@
 			navigateTo(link.dataset.path || '');
 		});
 
+		setActiveSortingUI(currentSorting);
 		updateNavigationUI('');
 	}
 

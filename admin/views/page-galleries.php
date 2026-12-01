@@ -124,6 +124,24 @@ call_user_func(
 						<span class="dashicons dashicons-trash" aria-hidden="true"></span>
 						<span><?php esc_html_e( 'Delete', 'admiror-folder-gallery' ); ?></span>
 					</button>
+
+					<span class="fg-toolbar-separator" aria-hidden="true"></span>
+
+					<div class="fg-toolbar-sort fg-dropdown">
+						<button type="button" class="button fg-toolbar-btn fg-dropdown-toggle" id="fg-sort-btn" aria-expanded="false">
+							<span id="fg-sort-icon" class="dashicons dashicons-randomize" aria-hidden="true"></span>
+							<span id="fg-sort-label">Custom</span>
+							<span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
+						</button>
+						<ul class="fg-dropdown-menu" id="fg-sort-menu" role="menu" hidden>
+							<li><button type="button" class="fg-dropdown-item" data-value="custom">Custom</button></li>
+							<li><button type="button" class="fg-dropdown-item" data-value="name_asc">Name (A–Z)</button></li>
+							<li><button type="button" class="fg-dropdown-item" data-value="name_desc">Name (Z–A)</button></li>
+							<li><button type="button" class="fg-dropdown-item" data-value="date_desc">Date (Newest first)</button></li>
+							<li><button type="button" class="fg-dropdown-item" data-value="date_asc">Date (Oldest first)</button></li>
+						</ul>
+					</div>
+
 				</div>
 
 				<!-- Workspace: Left Listing Pane, Right Details Pane -->
@@ -194,7 +212,9 @@ call_user_func(
 										?>
 										<tr
 											class="fg-row fg-row-image<?php echo $fg_too_large ? ' is-too-large' : ''; ?>"
+											draggable="true"
 											data-kind="image"
+											data-name="<?php echo esc_attr( $fg_image['name'] ); ?>"
 											data-path="<?php echo esc_attr( $fg_image['path'] ); ?>"
 											data-title="<?php echo esc_attr( isset( $fg_image['title'] ) ? $fg_image['title'] : '' ); ?>"
 											data-description="<?php echo esc_attr( isset( $fg_image['description'] ) ? $fg_image['description'] : '' ); ?>"

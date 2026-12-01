@@ -43,6 +43,7 @@ class FG_Frontend_Shortcode {
 				'path'     => '',
 				'gallery'  => '',
 				'lightbox' => '',
+				'sort'     => '',
 			),
 			$atts,
 			'folder_gallery'
@@ -106,10 +107,26 @@ class FG_Frontend_Shortcode {
 
 		$manifest     = class_exists( 'FG_Manifest' )
 			? FG_Manifest::read_raw_manifest( $real_current_dir )
-			: array( 'images' => array() );
+			: array(
+				'sorting'      => 'custom',
+				'custom_order' => array(),
+				'images'       => array(),
+			);
 		$allowed_tags = class_exists( 'FG_Manifest' )
 			? FG_Manifest::get_allowed_description_tags()
 			: wp_kses_allowed_html( 'post' );
+
+		$manifest_sorting = class_exists( 'FG_Manifest' )
+			? FG_Manifest::sanitize_sorting( isset( $manifest['sorting'] ) ? $manifest['sorting'] : 'custom', 'custom' )
+			: 'custom';
+		$custom_order     = isset( $manifest['custom_order'] ) && is_array( $manifest['custom_order'] )
+			? $manifest['custom_order']
+			: array();
+
+		$raw_sort_att      = trim( (string) $atts['sort'] );
+		$effective_sorting = ( '' !== $raw_sort_att && class_exists( 'FG_Manifest' ) )
+			? FG_Manifest::sanitize_sorting( $raw_sort_att, $manifest_sorting )
+			: $manifest_sorting;
 
 		$has_sizes_class = class_exists( 'FG_Image_Sizes' );
 
@@ -132,6 +149,7 @@ class FG_Frontend_Shortcode {
 					? FG_Manifest::read_raw_manifest( $full_path )
 					: array();
 				$folder_rel   = '' === $current_rel ? $item : $current_rel . '/' . $item;
+				$folder_mtime = @filemtime( $full_path );
 
 				$folders[] = array(
 					'name'        => $item,
@@ -139,6 +157,7 @@ class FG_Frontend_Shortcode {
 					'description' => isset( $sub_manifest['description'] ) ? wp_kses( $sub_manifest['description'], $allowed_tags ) : '',
 					'path'        => $folder_rel,
 					'url'         => self::build_folder_url( $query_key, $folder_rel, $root_rel ),
+					'mtime'       => $folder_mtime ? (int) $folder_mtime : 0,
 				);
 			} elseif ( is_file( $full_path ) ) {
 				$ext = strtolower( pathinfo( $item, PATHINFO_EXTENSION ) );
@@ -154,6 +173,8 @@ class FG_Frontend_Shortcode {
 					? FG_Image_Sizes::get_variants_info( $real_current_dir, $current_url, $item )
 					: array();
 
+				$img_mtime = @filemtime( $full_path );
+
 				$images[] = array(
 					'name'        => $item,
 					'title'       => isset( $img_meta['title'] ) ? $img_meta['title'] : '',
@@ -161,24 +182,28 @@ class FG_Frontend_Shortcode {
 					'path'        => '' === $current_rel ? $item : $current_rel . '/' . $item,
 					'url'         => trailingslashit( $current_url ) . rawurlencode( $item ),
 					'ext'         => strtoupper( $ext ),
+					'mtime'       => $img_mtime ? (int) $img_mtime : 0,
 					'variants'    => $variants,
 				);
 			}
 		}
 
-		usort(
-			$folders,
-			function ( $a, $b ) {
-				return strnatcasecmp( $a['name'], $b['name'] );
-			}
-		);
-
-		usort(
-			$images,
-			function ( $a, $b ) {
-				return strnatcasecmp( $a['name'], $b['name'] );
-			}
-		);
+		if ( class_exists( 'FG_Scanner' ) ) {
+			FG_Scanner::sort_items( $folders, $images, $effective_sorting, $custom_order );
+		} else {
+			usort(
+				$folders,
+				function ( $a, $b ) {
+					return strnatcasecmp( $a['name'], $b['name'] );
+				}
+			);
+			usort(
+				$images,
+				function ( $a, $b ) {
+					return strnatcasecmp( $a['name'], $b['name'] );
+				}
+			);
+		}
 
 		$breadcrumbs = self::build_breadcrumbs( $base_dir, $root_rel, $current_rel, $query_key );
 
@@ -187,6 +212,7 @@ class FG_Frontend_Shortcode {
 			'query_key'      => $query_key,
 			'root_path'      => $root_rel,
 			'current_path'   => $current_rel,
+			'sorting'        => $effective_sorting,
 			'current_folder' => array(
 				'name'        => '' === $current_rel ? __( 'Gallery', 'admiror-folder-gallery' ) : basename( $current_rel ),
 				'title'       => isset( $manifest['title'] ) ? $manifest['title'] : '',

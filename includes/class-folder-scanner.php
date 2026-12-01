@@ -189,9 +189,123 @@ class FG_Scanner {
 			}
 		);
 
+		$sorting      = isset( $manifest['sorting'] )
+			? FG_Manifest::sanitize_sorting( $manifest['sorting'], FG_Manifest::DEFAULT_SORTING )
+			: FG_Manifest::DEFAULT_SORTING;
+		$custom_order = isset( $manifest['custom_order'] ) && is_array( $manifest['custom_order'] )
+			? $manifest['custom_order']
+			: array();
+
+		self::sort_items( $folders, $images, $sorting, $custom_order );
+
 		return array(
-			'folders' => $folders,
-			'images'  => $images,
+			'folders'      => $folders,
+			'images'       => $images,
+			'sorting'      => $sorting,
+			'custom_order' => $custom_order,
+		);
+	}
+
+	/**
+	 * Sort folders and images arrays in-place according to the selected mode.
+	 *
+	 * @param array    $folders      Folders array (sorted in-place).
+	 * @param array    $images       Images array (sorted in-place).
+	 * @param string   $sorting      Sorting key: custom, name_asc, name_desc, date_desc, date_asc.
+	 * @param string[] $custom_order Ordered image filenames for custom mode.
+	 * @return void
+	 */
+	public static function sort_items( array &$folders, array &$images, $sorting = 'custom', array $custom_order = array() ) {
+		$mode = class_exists( 'FG_Manifest' )
+			? FG_Manifest::sanitize_sorting( $sorting, FG_Manifest::DEFAULT_SORTING )
+			: 'custom';
+
+		$folder_comparator = static function ( $a, $b ) use ( $mode ) {
+			switch ( $mode ) {
+				case 'name_desc':
+					return -strnatcasecmp( $a['name'], $b['name'] );
+
+				case 'date_desc':
+					$a_time = isset( $a['mtime'] ) ? (int) $a['mtime'] : 0;
+					$b_time = isset( $b['mtime'] ) ? (int) $b['mtime'] : 0;
+					if ( $a_time === $b_time ) {
+						return strnatcasecmp( $a['name'], $b['name'] );
+					}
+					return ( $b_time <=> $a_time );
+
+				case 'date_asc':
+					$a_time = isset( $a['mtime'] ) ? (int) $a['mtime'] : 0;
+					$b_time = isset( $b['mtime'] ) ? (int) $b['mtime'] : 0;
+					if ( $a_time === $b_time ) {
+						return strnatcasecmp( $a['name'], $b['name'] );
+					}
+					return ( $a_time <=> $b_time );
+
+				case 'custom':
+				case 'name_asc':
+				default:
+					return strnatcasecmp( $a['name'], $b['name'] );
+			}
+		};
+
+		usort( $folders, $folder_comparator );
+
+		if ( 'custom' === $mode ) {
+			$rank = array();
+			foreach ( $custom_order as $idx => $filename ) {
+				if ( is_string( $filename ) && '' !== $filename && ! isset( $rank[ $filename ] ) ) {
+					$rank[ $filename ] = (int) $idx;
+				}
+			}
+
+			usort(
+				$images,
+				static function ( $a, $b ) use ( $rank ) {
+					$a_name = isset( $a['name'] ) ? (string) $a['name'] : '';
+					$b_name = isset( $b['name'] ) ? (string) $b['name'] : '';
+					$a_has  = isset( $rank[ $a_name ] );
+					$b_has  = isset( $rank[ $b_name ] );
+
+					if ( $a_has && $b_has ) {
+						return ( $rank[ $a_name ] <=> $rank[ $b_name ] );
+					}
+					if ( $a_has !== $b_has ) {
+						return $a_has ? -1 : 1;
+					}
+					return strnatcasecmp( $a_name, $b_name );
+				}
+			);
+			return;
+		}
+
+		usort(
+			$images,
+			static function ( $a, $b ) use ( $mode ) {
+				switch ( $mode ) {
+					case 'name_desc':
+						return -strnatcasecmp( $a['name'], $b['name'] );
+
+					case 'date_desc':
+						$a_time = isset( $a['mtime'] ) ? (int) $a['mtime'] : 0;
+						$b_time = isset( $b['mtime'] ) ? (int) $b['mtime'] : 0;
+						if ( $a_time === $b_time ) {
+							return strnatcasecmp( $a['name'], $b['name'] );
+						}
+						return ( $b_time <=> $a_time );
+
+					case 'date_asc':
+						$a_time = isset( $a['mtime'] ) ? (int) $a['mtime'] : 0;
+						$b_time = isset( $b['mtime'] ) ? (int) $b['mtime'] : 0;
+						if ( $a_time === $b_time ) {
+							return strnatcasecmp( $a['name'], $b['name'] );
+						}
+						return ( $a_time <=> $b_time );
+
+					case 'name_asc':
+					default:
+						return strnatcasecmp( $a['name'], $b['name'] );
+				}
+			}
 		);
 	}
 
