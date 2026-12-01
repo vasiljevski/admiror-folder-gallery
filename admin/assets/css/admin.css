@@ -821,7 +821,12 @@
 
 #fg-explorer.is-loading,
 #fg-explorer.is-loading * {
-	cursor: progress !important;
+	cursor: wait !important;
+}
+
+.fg-workspace.is-busy,
+.fg-workspace.is-busy * {
+	cursor: wait !important;
 }
 
 /* Drag & Drop Row Reordering (samo u Custom režimu) */
