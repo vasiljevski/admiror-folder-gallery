@@ -6,8 +6,40 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class FG_Manifest {
 
-	const FILENAME = 'manifest.json';
-	const VERSION  = 1;
+	const FILENAME        = 'manifest.json';
+	const VERSION         = 1;
+	const DEFAULT_SORTING = 'custom';
+
+	/**
+	 * Allowed sorting modes.
+	 *
+	 * @return string[]
+	 */
+	public static function get_allowed_sortings() {
+		return array(
+			'custom',
+			'name_asc',
+			'name_desc',
+			'date_desc',
+			'date_asc',
+		);
+	}
+
+	/**
+	 * Normalize a sorting mode string to a supported value.
+	 *
+	 * @param string $sorting  Candidate sorting mode.
+	 * @param string $fallback Fallback mode when invalid or empty.
+	 * @return string
+	 */
+	public static function sanitize_sorting( $sorting, $fallback = self::DEFAULT_SORTING ) {
+		$val     = sanitize_key( (string) $sorting );
+		$allowed = self::get_allowed_sortings();
+		if ( in_array( $val, $allowed, true ) ) {
+			return $val;
+		}
+		return in_array( $fallback, $allowed, true ) ? $fallback : self::DEFAULT_SORTING;
+	}
 
 	/**
 	 * Check whether a filename is an allowed gallery image.
@@ -65,20 +97,51 @@ class FG_Manifest {
 	}
 
 	/**
+	 * Sanitize a list of image filenames for custom_order.
+	 *
+	 * @param mixed $raw_order Raw custom order array.
+	 * @return string[]
+	 */
+	public static function sanitize_custom_order( $raw_order ) {
+		if ( ! is_array( $raw_order ) ) {
+			return array();
+		}
+
+		$clean = array();
+		$seen  = array();
+
+		foreach ( $raw_order as $entry ) {
+			if ( ! is_string( $entry ) || '' === $entry ) {
+				continue;
+			}
+			$key = basename( $entry );
+			if ( ! self::is_supported_image_file( $key ) || isset( $seen[ $key ] ) ) {
+				continue;
+			}
+			$seen[ $key ] = true;
+			$clean[]      = $key;
+		}
+
+		return $clean;
+	}
+
+	/**
 	 * Build default manifest array for a folder.
 	 *
 	 * @return array
 	 */
 	public static function default_manifest() {
 		return array(
-			'version'     => self::VERSION,
-			'title'       => '',
-			'description' => '',
-			'sizes_meta'  => array(
+			'version'      => self::VERSION,
+			'title'        => '',
+			'description'  => '',
+			'sorting'      => self::DEFAULT_SORTING,
+			'custom_order' => array(),
+			'sizes_meta'   => array(
 				'small_height'  => 0,
 				'medium_height' => 0,
 			),
-			'images'      => array(),
+			'images'       => array(),
 		);
 	}
 
@@ -102,6 +165,12 @@ class FG_Manifest {
 					}
 					if ( isset( $decoded['description'] ) && is_string( $decoded['description'] ) ) {
 						$manifest['description'] = self::sanitize_description( $decoded['description'] );
+					}
+					if ( isset( $decoded['sorting'] ) ) {
+						$manifest['sorting'] = self::sanitize_sorting( $decoded['sorting'], self::DEFAULT_SORTING );
+					}
+					if ( isset( $decoded['custom_order'] ) ) {
+						$manifest['custom_order'] = self::sanitize_custom_order( $decoded['custom_order'] );
 					}
 					if ( isset( $decoded['sizes_meta'] ) && is_array( $decoded['sizes_meta'] ) ) {
 						$manifest['sizes_meta'] = array(
@@ -171,6 +240,29 @@ class FG_Manifest {
 			}
 		}
 
+		// Sync custom_order: keep existing disk images in their current order, append new ones at the end.
+		$synced_order = array();
+		$seen_order   = array();
+
+		foreach ( $manifest['custom_order'] as $ordered_name ) {
+			if ( isset( $disk_set[ $ordered_name ] ) && ! isset( $seen_order[ $ordered_name ] ) ) {
+				$seen_order[ $ordered_name ] = true;
+				$synced_order[]              = $ordered_name;
+			} else {
+				$changed = true;
+			}
+		}
+
+		foreach ( $valid_disk_images as $disk_img ) {
+			if ( ! isset( $seen_order[ $disk_img ] ) ) {
+				$seen_order[ $disk_img ] = true;
+				$synced_order[]          = $disk_img;
+				$changed                 = true;
+			}
+		}
+
+		$manifest['custom_order'] = $synced_order;
+
 		if ( $write_if_changed && $changed ) {
 			self::write( $dir_path, $manifest );
 		}
@@ -193,6 +285,35 @@ class FG_Manifest {
 			'medium_height' => (int) $medium_height,
 		);
 		return self::write( $dir_path, $manifest );
+	}
+
+	/**
+	 * Update folder sorting mode and optionally custom_order in manifest.json.
+	 *
+	 * @param string     $dir_path     Real directory path on disk.
+	 * @param string     $sorting      New sorting mode.
+	 * @param string[]|null $custom_order Optional custom order list to save.
+	 * @return array|WP_Error
+	 */
+	public static function update_sorting( $dir_path, $sorting, $custom_order = null ) {
+		$manifest            = self::read_raw_manifest( $dir_path );
+		$manifest['sorting'] = self::sanitize_sorting( $sorting, self::DEFAULT_SORTING );
+
+		if ( null !== $custom_order ) {
+			$manifest['custom_order'] = self::sanitize_custom_order( $custom_order );
+		}
+
+		if ( ! self::write( $dir_path, $manifest ) ) {
+			return new WP_Error(
+				'folder_gallery_sorting_write_failed',
+				__( 'Could not save sorting settings to manifest.json.', 'admiror-folder-gallery' )
+			);
+		}
+
+		return array(
+			'sorting'      => $manifest['sorting'],
+			'custom_order' => $manifest['custom_order'],
+		);
 	}
 
 	/**
@@ -255,15 +376,21 @@ class FG_Manifest {
 			? $manifest['sizes_meta']
 			: array();
 
+		$custom_order = isset( $manifest['custom_order'] )
+			? self::sanitize_custom_order( $manifest['custom_order'] )
+			: array_keys( $clean_images );
+
 		$payload = array(
-			'version'     => self::VERSION,
-			'title'       => isset( $manifest['title'] ) ? sanitize_text_field( (string) $manifest['title'] ) : '',
-			'description' => isset( $manifest['description'] ) ? self::sanitize_description( (string) $manifest['description'] ) : '',
-			'sizes_meta'  => array(
+			'version'      => self::VERSION,
+			'title'        => isset( $manifest['title'] ) ? sanitize_text_field( (string) $manifest['title'] ) : '',
+			'description'  => isset( $manifest['description'] ) ? self::sanitize_description( (string) $manifest['description'] ) : '',
+			'sorting'      => isset( $manifest['sorting'] ) ? self::sanitize_sorting( $manifest['sorting'], self::DEFAULT_SORTING ) : self::DEFAULT_SORTING,
+			'custom_order' => $custom_order,
+			'sizes_meta'   => array(
 				'small_height'  => isset( $sizes_meta['small_height'] ) ? (int) $sizes_meta['small_height'] : 0,
 				'medium_height' => isset( $sizes_meta['medium_height'] ) ? (int) $sizes_meta['medium_height'] : 0,
 			),
-			'images'      => $clean_images,
+			'images'       => $clean_images,
 		);
 
 		$json = wp_json_encode( $payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
@@ -363,6 +490,25 @@ class FG_Manifest {
 			);
 		}
 
+		if ( ! empty( $manifest['custom_order'] ) ) {
+			$updated_order = array();
+			$replaced      = false;
+			foreach ( $manifest['custom_order'] as $entry ) {
+				if ( $entry === $old_key ) {
+					if ( ! $replaced ) {
+						$updated_order[] = $new_key;
+						$replaced        = true;
+					}
+				} elseif ( $entry !== $new_key ) {
+					$updated_order[] = $entry;
+				}
+			}
+			if ( ! $replaced ) {
+				$updated_order[] = $new_key;
+			}
+			$manifest['custom_order'] = $updated_order;
+		}
+
 		self::write( $parent_dir, $manifest );
 	}
 
@@ -375,9 +521,29 @@ class FG_Manifest {
 	public static function handle_image_delete( $parent_dir, $file_name ) {
 		$key      = basename( (string) $file_name );
 		$manifest = self::read_raw_manifest( $parent_dir );
+		$changed  = false;
 
 		if ( isset( $manifest['images'][ $key ] ) ) {
 			unset( $manifest['images'][ $key ] );
+			$changed = true;
+		}
+
+		if ( ! empty( $manifest['custom_order'] ) ) {
+			$filtered = array_values(
+				array_filter(
+					$manifest['custom_order'],
+					function ( $entry ) use ( $key ) {
+						return $entry !== $key;
+					}
+				)
+			);
+			if ( count( $filtered ) !== count( $manifest['custom_order'] ) ) {
+				$manifest['custom_order'] = $filtered;
+				$changed                  = true;
+			}
+		}
+
+		if ( $changed ) {
 			self::write( $parent_dir, $manifest );
 		}
 	}
@@ -404,6 +570,9 @@ class FG_Manifest {
 
 		$dst_manifest                       = self::read_raw_manifest( $dst_dir );
 		$dst_manifest['images'][ $dst_key ] = $meta;
+		if ( ! in_array( $dst_key, $dst_manifest['custom_order'], true ) ) {
+			$dst_manifest['custom_order'][] = $dst_key;
+		}
 		self::write( $dst_dir, $dst_manifest );
 	}
 }

@@ -6,7 +6,6 @@
 	border: 1px solid #c3c4c7;
 	border-radius: 4px;
 	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
-	overflow: hidden;
 }
 
 /* Toolbar */
@@ -92,6 +91,51 @@
 	border-color: #b32d2e;
 }
 
+/* Sort Dropdown */
+.fg-toolbar-sort.fg-dropdown {
+	position: relative;
+	display: inline-block;
+}
+
+.fg-dropdown-toggle.button {
+	gap: 6px;
+}
+
+.fg-dropdown-menu {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	min-width: 100%;
+	margin: 2px 0 0;
+	padding: 4px 0;
+	list-style: none;
+	background: #fff;
+	border: 1px solid #8c8f94;
+	border-radius: 3px;
+	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+	z-index: 100;
+}
+
+.fg-dropdown-item {
+	display: block;
+	width: 100%;
+	padding: 6px 12px;
+	border: 0;
+	background: transparent;
+	text-align: left;
+	font-size: 13px;
+	line-height: 1.4;
+	color: #2c3338;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.fg-dropdown-item:hover,
+.fg-dropdown-item.is-active {
+	background: #2271b1;
+	color: #fff;
+}
+
 /* Navigaciona traka */
 .fg-nav-bar {
 	display: flex;
@@ -167,12 +211,15 @@
 .fg-pane-list {
 	flex: 0 0 68%;
 	min-width: 240px;
+	padding: 0;
 }
 
 .fg-pane-details {
 	flex: 1 1 auto;
 	min-width: 220px;
 	background: #fbfbfc;
+	padding: 16px;
+	overflow-y: auto;
 }
 
 /* Klizni razdelnik */
@@ -244,10 +291,6 @@
 }
 
 /* Listing Table in Left Pane */
-.fg-pane-list {
-	padding: 0;
-}
-
 .fg-pane-list .fg-pane-placeholder {
 	margin: 16px;
 	height: calc(100% - 32px);
@@ -378,11 +421,6 @@
 }
 
 /* Details Panel */
-.fg-pane-details {
-	padding: 16px;
-	overflow-y: auto;
-}
-
 .fg-details-form {
 	display: flex;
 	flex-direction: column;
@@ -525,8 +563,7 @@
 	font-size: 12px;
 }
 
-/* SMALL & MEDIUM PREVIEW */
-
+/* Small & Medium Preview */
 .fg-list-table th.fg-col-variant,
 .fg-list-table td.fg-col-variant {
 	width: 56px;
@@ -557,7 +594,7 @@
 	color: #8c8f94;
 }
 
-/* Shared Workspace Helpers (Galleries, Gallery Themes, Lightbox Themes) */
+/* Shared Workspace Helpers */
 .fg-dirty-badge {
 	display: none;
 	font-size: 12px;
@@ -785,4 +822,25 @@
 #fg-explorer.is-loading,
 #fg-explorer.is-loading * {
 	cursor: progress !important;
+}
+
+/* Drag & Drop Row Reordering (samo u Custom režimu) */
+.fg-list-table.is-custom-sort tbody tr.fg-row-image {
+	cursor: grab;
+}
+
+.fg-list-table.is-custom-sort tbody tr.fg-row-image:active {
+	cursor: grabbing;
+}
+
+.fg-list-table tbody tr.is-dragging-row {
+	opacity: 0.45;
+}
+
+.fg-list-table tbody tr.is-drag-over-top td {
+	box-shadow: inset 0 2px 0 #2271b1;
+}
+
+.fg-list-table tbody tr.is-drag-over-bottom td {
+	box-shadow: inset 0 -2px 0 #2271b1;
 }
