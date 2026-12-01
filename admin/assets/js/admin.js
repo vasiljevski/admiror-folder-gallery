@@ -272,6 +272,7 @@
 	 * ========================================================================= */
 	function initFolderExplorer() {
 		var explorer = document.getElementById('fg-explorer');
+		var workspace = document.getElementById('fg-workspace');
 		var leftPane = document.getElementById('fg-pane-list');
 		var backBtn = document.getElementById('fg-nav-back');
 		var breadcrumbList = document.getElementById('fg-breadcrumb-list');
@@ -524,6 +525,11 @@
 			}
 			if (explorer) {
 				explorer.classList.toggle('is-loading', isLoading);
+				explorer.classList.toggle('is-busy', isLoading);
+			}
+			if (workspace) {
+				workspace.classList.toggle('is-loading', isLoading);
+				workspace.classList.toggle('is-busy', isLoading);
 			}
 			if (leftPane) {
 				leftPane.classList.toggle('is-loading', isLoading);
@@ -727,8 +733,7 @@
 				return;
 			}
 
-			isLoading = true;
-			syncToolbarState();
+			setExplorerLoading(true);
 
 			var formData = new URLSearchParams();
 			formData.append('action', 'fg_regenerate_sizes');
@@ -752,8 +757,7 @@
 							? payload.data.message
 							: (fgAdminConfig.i18n.regenError || 'Could not regenerate image sizes for this folder.');
 						window.alert(errMsg);
-						isLoading = false;
-						syncToolbarState();
+						setExplorerLoading(false);
 						return;
 					}
 
@@ -761,8 +765,7 @@
 				})
 				.catch(function () {
 					window.alert(fgAdminConfig.i18n.regenError || 'Could not regenerate image sizes for this folder.');
-					isLoading = false;
-					syncToolbarState();
+					setExplorerLoading(false);
 				});
 		}
 
@@ -787,8 +790,7 @@
 				return;
 			}
 
-			isLoading = true;
-			syncToolbarState();
+			setExplorerLoading(true);
 
 			var formData = new URLSearchParams();
 			formData.append('action', 'fg_rename_item');
@@ -813,8 +815,7 @@
 							? payload.data.message
 							: fgAdminConfig.i18n.renameError;
 						window.alert(errMsg);
-						isLoading = false;
-						syncToolbarState();
+						setExplorerLoading(false);
 						return;
 					}
 
@@ -833,8 +834,7 @@
 				})
 				.catch(function () {
 					window.alert(fgAdminConfig.i18n.renameError);
-					isLoading = false;
-					syncToolbarState();
+					setExplorerLoading(false);
 				});
 		}
 
@@ -944,8 +944,7 @@
 				return;
 			}
 
-			isLoading = true;
-			syncToolbarState();
+			setExplorerLoading(true);
 
 			var formData = new URLSearchParams();
 			formData.append('action', 'fg_paste_item');
@@ -973,8 +972,7 @@
 							? payload.data.message
 							: fgAdminConfig.i18n.pasteError;
 						window.alert(errMsg);
-						isLoading = false;
-						syncToolbarState();
+						setExplorerLoading(false);
 						return;
 					}
 
@@ -986,8 +984,7 @@
 				})
 				.catch(function () {
 					window.alert(fgAdminConfig.i18n.pasteError);
-					isLoading = false;
-					syncToolbarState();
+					setExplorerLoading(false);
 				});
 		}
 
@@ -1172,8 +1169,7 @@
 			}
 			setSortDropdownOpen(false);
 			setActiveSortingUI(nextSorting);
-			isLoading = true;
-			syncToolbarState();
+			setExplorerLoading(true);
 
 			var formData = new URLSearchParams();
 			formData.append('action', 'fg_set_sorting');
@@ -1198,16 +1194,14 @@
 							? payload.data.message
 							: (fgAdminConfig.i18n.unknownError || 'Could not update sorting.');
 						window.alert(errMsg);
-						isLoading = false;
-						syncToolbarState();
+						setExplorerLoading(false);
 						return;
 					}
 					navigateTo(currentPath, { force: true, skipDirtyPrompt: true });
 				})
 				.catch(function () {
 					window.alert(fgAdminConfig.i18n.unknownError || 'Could not update sorting.');
-					isLoading = false;
-					syncToolbarState();
+					setExplorerLoading(false);
 				});
 		}
 
@@ -1232,8 +1226,7 @@
 			}
 			var orderNames = getCurrentImageOrderNames();
 			setActiveSortingUI('custom');
-			isLoading = true;
-			syncToolbarState();
+			setExplorerLoading(true);
 
 			var formData = new URLSearchParams();
 			formData.append('action', 'fg_save_custom_order');
@@ -1268,8 +1261,7 @@
 					window.alert(fgAdminConfig.i18n.unknownError || 'Could not save custom order.');
 				})
 				.finally(function () {
-					isLoading = false;
-					syncToolbarState();
+					setExplorerLoading(false);
 				});
 		}
 
@@ -1344,8 +1336,7 @@
 				return;
 			}
 
-			isLoading = true;
-			syncToolbarState();
+			setExplorerLoading(true);
 
 			var formData = new URLSearchParams();
 			formData.append('action', 'fg_create_folder');
@@ -1370,8 +1361,7 @@
 							? payload.data.message
 							: fgAdminConfig.i18n.createFolderErr;
 						window.alert(errMsg);
-						isLoading = false;
-						syncToolbarState();
+						setExplorerLoading(false);
 						return;
 					}
 
@@ -1379,8 +1369,7 @@
 				})
 				.catch(function () {
 					window.alert(fgAdminConfig.i18n.createFolderErr);
-					isLoading = false;
-					syncToolbarState();
+					setExplorerLoading(false);
 				});
 		}
 
@@ -1410,8 +1399,7 @@
 				return;
 			}
 
-			isLoading = true;
-			syncToolbarState();
+			setExplorerLoading(true);
 
 			var formData = new FormData();
 			formData.append('action', 'fg_upload_images');
@@ -1437,8 +1425,7 @@
 							: fgAdminConfig.i18n.uploadError;
 						var combined = oversizeMessages.concat([errMsg]);
 						window.alert(combined.join('\n'));
-						isLoading = false;
-						syncToolbarState();
+						setExplorerLoading(false);
 						return;
 					}
 
@@ -1453,8 +1440,7 @@
 				.catch(function () {
 					var combined = oversizeMessages.concat([fgAdminConfig.i18n.uploadError]);
 					window.alert(combined.join('\n'));
-					isLoading = false;
-					syncToolbarState();
+					setExplorerLoading(false);
 				})
 				.finally(function () {
 					if (imageInput) {
@@ -1476,8 +1462,7 @@
 				return;
 			}
 
-			isLoading = true;
-			syncToolbarState();
+			setExplorerLoading(true);
 
 			var formData = new FormData();
 			formData.append('action', 'fg_upload_zip');
@@ -1499,8 +1484,7 @@
 							? payload.data.message
 							: fgAdminConfig.i18n.zipError;
 						window.alert(errMsg);
-						isLoading = false;
-						syncToolbarState();
+						setExplorerLoading(false);
 						return;
 					}
 
@@ -1508,8 +1492,7 @@
 				})
 				.catch(function () {
 					window.alert(fgAdminConfig.i18n.zipError);
-					isLoading = false;
-					syncToolbarState();
+					setExplorerLoading(false);
 				})
 				.finally(function () {
 					if (zipInput) {
@@ -1539,8 +1522,7 @@
 				return;
 			}
 
-			isLoading = true;
-			syncToolbarState();
+			setExplorerLoading(true);
 
 			var formData = new URLSearchParams();
 			formData.append('action', 'fg_delete_item');
@@ -1567,8 +1549,7 @@
 							? payload.data.message
 							: fgAdminConfig.i18n.deleteError;
 						window.alert(errMsg);
-						isLoading = false;
-						syncToolbarState();
+						setExplorerLoading(false);
 						return;
 					}
 
@@ -1584,8 +1565,7 @@
 				})
 				.catch(function () {
 					window.alert(fgAdminConfig.i18n.deleteError);
-					isLoading = false;
-					syncToolbarState();
+					setExplorerLoading(false);
 				});
 		}
 
@@ -1633,8 +1613,7 @@
 				var newTitle = detailsTitleInput ? detailsTitleInput.value : '';
 				var newDesc = detailsDescInput ? detailsDescInput.value : '';
 
-				isLoading = true;
-				syncToolbarState();
+				setExplorerLoading(true);
 				if (detailsStatus) {
 					detailsStatus.textContent = '';
 				}
@@ -1699,8 +1678,7 @@
 						window.alert(fgAdminConfig.i18n.updateError);
 					})
 					.finally(function () {
-						isLoading = false;
-						syncToolbarState();
+						setExplorerLoading(false);
 					});
 			});
 		}
@@ -1968,6 +1946,7 @@
 		var p = o.prefix;
 		var config = o.config;
 		var explorer = document.getElementById(p + '-explorer');
+		var workspace = document.getElementById(p + '-workspace');
 		var dataEl = document.getElementById(p + '-initial-data');
 
 		if (!p || !explorer || !dataEl || !config) {
@@ -2107,6 +2086,19 @@
 			} else if (updateBtn) {
 				updateBtn.disabled = isBusy || !areSettingsDirty();
 			}
+		}
+
+		function setWorkspaceBusy(stateBusy) {
+			isBusy = Boolean(stateBusy);
+			if (explorer) {
+				explorer.classList.toggle('is-loading', isBusy);
+				explorer.classList.toggle('is-busy', isBusy);
+			}
+			if (workspace) {
+				workspace.classList.toggle('is-loading', isBusy);
+				workspace.classList.toggle('is-busy', isBusy);
+			}
+			syncControls();
 		}
 
 		function syncListSelectionUI() {
@@ -2290,8 +2282,7 @@
 				return;
 			}
 
-			isBusy = true;
-			syncControls();
+			setWorkspaceBusy(true);
 
 			var body = new URLSearchParams();
 			body.append('action', o.actions.activate);
@@ -2330,9 +2321,8 @@
 					window.alert(config.i18n.activateError);
 				})
 				.finally(function () {
-					isBusy = false;
+					setWorkspaceBusy(false);
 					syncListSelectionUI();
-					syncControls();
 				});
 		}
 
@@ -2343,8 +2333,7 @@
 			}
 
 			var currentValues = readCurrentFormSettings(theme);
-			isBusy = true;
-			syncControls();
+			setWorkspaceBusy(true);
 			if (statusEl) {
 				statusEl.textContent = '';
 			}
@@ -2393,8 +2382,7 @@
 					window.alert(config.i18n.saveError);
 				})
 				.finally(function () {
-					isBusy = false;
-					syncControls();
+					setWorkspaceBusy(false);
 				});
 		}
 
@@ -2422,8 +2410,7 @@
 				return;
 			}
 
-			isBusy = true;
-			syncControls();
+			setWorkspaceBusy(true);
 
 			var formData = new FormData();
 			formData.append('action', o.actions.installZip);
@@ -2444,8 +2431,7 @@
 							? payload.data.message
 							: config.i18n.installError;
 						window.alert(errMsg);
-						isBusy = false;
-						syncControls();
+						setWorkspaceBusy(false);
 						return;
 					}
 
@@ -2459,8 +2445,7 @@
 				})
 				.catch(function () {
 					window.alert(config.i18n.installError);
-					isBusy = false;
-					syncControls();
+					setWorkspaceBusy(false);
 				})
 				.finally(function () {
 					if (zipInput) {
@@ -2485,8 +2470,7 @@
 				return;
 			}
 
-			isBusy = true;
-			syncControls();
+			setWorkspaceBusy(true);
 
 			var body = new URLSearchParams();
 			body.append('action', o.actions.deleteTheme);
@@ -2510,8 +2494,7 @@
 							? payload.data.message
 							: config.i18n.deleteError;
 						window.alert(errMsg);
-						isBusy = false;
-						syncControls();
+						setWorkspaceBusy(false);
 						return;
 					}
 
@@ -2522,8 +2505,7 @@
 				})
 				.catch(function () {
 					window.alert(config.i18n.deleteError);
-					isBusy = false;
-					syncControls();
+					setWorkspaceBusy(false);
 				});
 		}
 
