@@ -1,6 +1,6 @@
 {
 	"name": "Swiper Carousel",
-	"description": "Full-width single-slide carousel powered by Swiper with optional height, title, description, dots, and autoplay.",
+	"description": "Full-width single-slide carousel powered by Swiper with optional height, title, description, dots, autoplay, and text alignment.",
 	"version": "1.0.0",
 	"author": "Admiror Folder Gallery",
 	"template": "template.php",
@@ -30,6 +30,18 @@
 			"label": "Show description",
 			"description": "Display image description on slides.",
 			"default": true
+		},
+		"textAlign": {
+			"type": "select",
+			"label": "Text alignment",
+			"description": "Horizontal alignment for image title and description.",
+			"options": [
+				"left",
+				"center",
+				"right",
+				"justify"
+			],
+			"default": "left"
 		},
 		"dots": {
 			"type": "boolean",
