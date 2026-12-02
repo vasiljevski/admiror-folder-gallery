@@ -40,14 +40,32 @@ class FG_Frontend_Shortcode {
 
 		$atts = shortcode_atts(
 			array(
-				'path'     => '',
-				'gallery'  => '',
-				'lightbox' => '',
-				'sort'     => '',
+				'path'       => '',
+				'gallery'    => '',
+				'lightbox'   => '',
+				'sort'       => '',
+				'breadcrumb' => '',
 			),
 			$atts,
 			'folder_gallery'
 		);
+
+		$default_breadcrumb = class_exists( 'FG_Settings' )
+			? FG_Settings::get_show_breadcrumb()
+			: (bool) get_option( 'fg_show_breadcrumb', 1 );
+
+		if ( class_exists( 'FG_Settings' ) ) {
+			$show_breadcrumb = FG_Settings::parse_bool_flag( $atts['breadcrumb'], $default_breadcrumb );
+		} else {
+			$raw_breadcrumb_att = strtolower( trim( (string) $atts['breadcrumb'] ) );
+			if ( in_array( $raw_breadcrumb_att, array( 'true', '1', 'yes', 'on' ), true ) ) {
+				$show_breadcrumb = true;
+			} elseif ( in_array( $raw_breadcrumb_att, array( 'false', '0', 'no', 'off' ), true ) ) {
+				$show_breadcrumb = false;
+			} else {
+				$show_breadcrumb = $default_breadcrumb;
+			}
+		}
 
 		$base_dir = FG_Storage::get_base_dir();
 		$base_url = FG_Storage::get_base_url();
@@ -205,23 +223,26 @@ class FG_Frontend_Shortcode {
 			);
 		}
 
-		$breadcrumbs = self::build_breadcrumbs( $base_dir, $root_rel, $current_rel, $query_key );
+		$breadcrumbs = $show_breadcrumb
+			? self::build_breadcrumbs( $base_dir, $root_rel, $current_rel, $query_key )
+			: array();
 
 		$gallery_data = array(
-			'instance_id'    => $instance_id,
-			'query_key'      => $query_key,
-			'root_path'      => $root_rel,
-			'current_path'   => $current_rel,
-			'sorting'        => $effective_sorting,
-			'current_folder' => array(
+			'instance_id'     => $instance_id,
+			'query_key'       => $query_key,
+			'root_path'       => $root_rel,
+			'current_path'    => $current_rel,
+			'sorting'         => $effective_sorting,
+			'show_breadcrumb' => $show_breadcrumb,
+			'current_folder'  => array(
 				'name'        => '' === $current_rel ? __( 'Gallery', 'admiror-folder-gallery' ) : basename( $current_rel ),
 				'title'       => isset( $manifest['title'] ) ? $manifest['title'] : '',
 				'description' => isset( $manifest['description'] ) ? wp_kses( $manifest['description'], $allowed_tags ) : '',
 				'path'        => $current_rel,
 			),
-			'breadcrumbs'    => $breadcrumbs,
-			'folders'        => $folders,
-			'images'         => $images,
+			'breadcrumbs'     => $breadcrumbs,
+			'folders'         => $folders,
+			'images'          => $images,
 		);
 
 		$gallery_data['group_id']           = 'fg-group-' . $instance_id . '-' . substr( md5( $current_rel ), 0, 8 );

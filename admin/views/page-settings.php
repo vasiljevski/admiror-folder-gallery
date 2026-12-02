@@ -10,8 +10,14 @@ call_user_func(
 	$medium_height = FG_Image_Sizes::get_medium_height();
 	$max_image_mp  = FG_Image_Sizes::get_max_image_mp();
 	$mp_options    = FG_Image_Sizes::get_allowed_max_mp_options();
+
+	$show_breadcrumb = class_exists( 'FG_Settings' )
+		? FG_Settings::get_show_breadcrumb()
+		: (bool) get_option( 'fg_show_breadcrumb', 1 );
+
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status notice query parameter after redirect.
 	$message       = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET['fg_message'] ) ) : '';
+	
 	?>
 	<div class="wrap fg-wrap">
 		<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
@@ -111,6 +117,34 @@ call_user_func(
 									(int) FG_Image_Sizes::DEFAULT_MAX_IMAGE_MP
 								);
 								?>
+							</p>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<h2 class="title"><?php esc_html_e( 'Gallery Display', 'admiror-folder-gallery' ); ?></h2>
+			<p class="description">
+				<?php esc_html_e( 'Configure default frontend display options. Individual shortcodes can override these defaults using attributes such as breadcrumb="true" or breadcrumb="false".', 'admiror-folder-gallery' ); ?>
+			</p>
+
+			<table class="form-table" role="presentation">
+				<tbody>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Breadcrumb Navigation', 'admiror-folder-gallery' ); ?></th>
+						<td>
+							<label for="fg-show-breadcrumb">
+								<input
+									type="checkbox"
+									id="fg-show-breadcrumb"
+									name="show_breadcrumb"
+									value="1"
+									<?php checked( $show_breadcrumb ); ?>
+								>
+								<?php esc_html_e( 'Show breadcrumb trail by default', 'admiror-folder-gallery' ); ?>
+							</label>
+							<p class="description">
+								<?php esc_html_e( 'Displays the folder navigation path above galleries when not overridden in the shortcode.', 'admiror-folder-gallery' ); ?>
 							</p>
 						</td>
 					</tr>

@@ -1440,9 +1440,17 @@ class FG_Admin_Menu {
 			? $raw_max_mp
 			: FG_Image_Sizes::DEFAULT_MAX_IMAGE_MP;
 
+		$show_breadcrumb = ! empty( $_POST['show_breadcrumb'] ) ? 1 : 0;
+
 		update_option( FG_Image_Sizes::OPTION_SMALL_HEIGHT, $small_height );
 		update_option( FG_Image_Sizes::OPTION_MEDIUM_HEIGHT, $medium_height );
 		update_option( FG_Image_Sizes::OPTION_MAX_IMAGE_MP, $max_image_mp );
+
+		if ( class_exists( 'FG_Settings' ) ) {
+			FG_Settings::set_show_breadcrumb( (bool) $show_breadcrumb );
+		} else {
+			update_option( 'fg_show_breadcrumb', $show_breadcrumb );
+		}
 
 		wp_safe_redirect(
 			add_query_arg(
