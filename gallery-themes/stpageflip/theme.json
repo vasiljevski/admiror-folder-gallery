@@ -1,0 +1,64 @@
+{
+	"name": "StPageFlip Flipbook",
+	"description": "Interactive page-flip book gallery powered by StPageFlip with responsive sizing, hard covers, optional title, description, page numbers, and text alignment.",
+	"version": "1.0.0",
+	"author": "Igor Kekeljevic",
+	"template": "template.php",
+	"styles": [
+		"style.css"
+	],
+	"scripts": [
+		"page-flip.browser.js",
+		"script.js"
+	],
+	"settings": {
+		"useCover": {
+			"type": "boolean",
+			"label": "Hard cover",
+			"description": "Treat the first and last pages as hard covers.",
+			"default": false
+		},
+		"showTitle": {
+			"type": "boolean",
+			"label": "Show title",
+			"description": "Display image title below the image.",
+			"default": true
+		},
+		"showDescription": {
+			"type": "boolean",
+			"label": "Show description",
+			"description": "Display image description below the image.",
+			"default": true
+		},
+		"showPageNumber": {
+			"type": "boolean",
+			"label": "Show page number",
+			"description": "Display page number at the bottom of each page.",
+			"default": true
+		},
+		"textAlign": {
+			"type": "select",
+			"label": "Text alignment",
+			"description": "Horizontal alignment for image title and description.",
+			"options": [
+				"left",
+				"center",
+				"right",
+				"justify"
+			],
+			"default": "left"
+		},
+        "showNavigation": {
+			"type": "boolean",
+			"label": "Show bottom navigation",
+			"description": "Display previous/next buttons and page counter below the flipbook.",
+			"default": true
+		},
+        "pagePadding": {
+			"type": "string",
+			"label": "Page padding",
+			"description": "Inner padding around the page content (e.g. 16, 16px, 1rem, or 0).",
+			"default": "16px"
+		}
+	}
+}
