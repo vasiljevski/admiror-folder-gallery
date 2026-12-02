@@ -1321,6 +1321,29 @@
 				});
 		}
 
+		function parseJsonResponse(response) {
+			return response.text().then(function (rawText) {
+				var parsed = null;
+				if (rawText) {
+					try {
+						parsed = JSON.parse(rawText);
+					} catch (e) {
+						parsed = null;
+					}
+				}
+				if (!response.ok) {
+					var serverMsg = (parsed && parsed.data && parsed.data.message)
+						? parsed.data.message
+						: ('HTTP ' + response.status + (rawText ? ': ' + rawText.slice(0, 240) : ''));
+					throw new Error(serverMsg);
+				}
+				if (!parsed) {
+					throw new Error('Invalid JSON response from server.');
+				}
+				return parsed;
+			});
+		}
+
 		function createNewFolder() {
 			if (isLoading) {
 				return;
@@ -1415,9 +1438,7 @@
 				credentials: 'same-origin',
 				body: formData,
 			})
-				.then(function (response) {
-					return response.json();
-				})
+				.then(parseJsonResponse)
 				.then(function (payload) {
 					if (!payload || !payload.success) {
 						var errMsg = (payload && payload.data && payload.data.message)
@@ -1437,9 +1458,13 @@
 
 					navigateTo(currentPath, { force: true, skipDirtyPrompt: true });
 				})
-				.catch(function () {
-					var combined = oversizeMessages.concat([fgAdminConfig.i18n.uploadError]);
-					window.alert(combined.join('\n'));
+				.catch(function (err) {
+					var detail = (err && err.message) ? err.message : '';
+					var lines = oversizeMessages.concat([fgAdminConfig.i18n.uploadError]);
+					if (detail) {
+						lines.push(detail);
+					}
+					window.alert(lines.join('\n'));
 					setExplorerLoading(false);
 				})
 				.finally(function () {
@@ -1475,9 +1500,7 @@
 				credentials: 'same-origin',
 				body: formData,
 			})
-				.then(function (response) {
-					return response.json();
-				})
+				.then(parseJsonResponse)
 				.then(function (payload) {
 					if (!payload || !payload.success) {
 						var errMsg = (payload && payload.data && payload.data.message)
@@ -1488,10 +1511,20 @@
 						return;
 					}
 
+					if (payload.data && typeof payload.data.skipped_files === 'number' && payload.data.skipped_files > 0) {
+						window.alert(
+							'Imported ' + (payload.data.images_imported || 0) +
+							' image(s) and ' + (payload.data.folders_created || 0) +
+							' folder(s). Skipped files: ' + payload.data.skipped_files
+						);
+					}
+
 					navigateTo(currentPath, { force: true, skipDirtyPrompt: true });
 				})
-				.catch(function () {
-					window.alert(fgAdminConfig.i18n.zipError);
+				.catch(function (err) {
+					var detail = (err && err.message) ? err.message : '';
+					var msg = detail ? (fgAdminConfig.i18n.zipError + '\n' + detail) : fgAdminConfig.i18n.zipError;
+					window.alert(msg);
 					setExplorerLoading(false);
 				})
 				.finally(function () {
