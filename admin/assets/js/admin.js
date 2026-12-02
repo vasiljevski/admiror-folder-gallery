@@ -305,6 +305,7 @@
 		var pasteBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="paste"]');
 		var imageInput = document.getElementById('fg-image-input');
 		var uploadZipBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="upload-zip"]');
+		var downloadZipBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="download-zip"]');
 		var zipInput = document.getElementById('fg-zip-input');
 		var renameBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="rename"]');
 		var regenSizesBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="regenerate-sizes"]');
@@ -738,6 +739,9 @@
 			if (uploadZipBtn) {
 				uploadZipBtn.disabled = isLoading;
 			}
+			if (downloadZipBtn) {
+				downloadZipBtn.disabled = isLoading;
+			}
 			if (renameBtn) {
 				renameBtn.disabled = isLoading || selectedPaths.size !== 1;
 			}
@@ -748,6 +752,104 @@
 				sortBtn.disabled = isLoading;
 			}
 			syncDetailsDirtyState();
+		}
+
+		function getZipFilenameFromDisposition(disposition, fallbackPath) {
+			if (disposition) {
+				var utf8Match = disposition.match(/filename\*=UTF-8''([^;\r\n]+)/i);
+				if (utf8Match && utf8Match[1]) {
+					try {
+						return decodeURIComponent(utf8Match[1]).replace(/["']/g, '').trim();
+					} catch (e) {
+						// Fallback below.
+					}
+				}
+				var plainMatch = disposition.match(/filename="?([^";\r\n]+)"?/i);
+				if (plainMatch && plainMatch[1]) {
+					return plainMatch[1].trim();
+				}
+			}
+
+			var clean = normalizePath(fallbackPath);
+			if (!clean) {
+				return 'folder-gallery.zip';
+			}
+			var parts = clean.split('/');
+			var lastSeg = parts[parts.length - 1] || 'folder-gallery';
+			return lastSeg + '.zip';
+		}
+
+		function downloadCurrentFolderZip() {
+			if (isLoading) {
+				return;
+			}
+
+			var fallbackErr = (fgAdminConfig.i18n && fgAdminConfig.i18n.downloadError)
+				|| 'Could not download the ZIP archive.';
+
+			setExplorerLoading(true);
+
+			var formData = new URLSearchParams();
+			formData.append('action', 'fg_download_zip');
+			formData.append('nonce', fgAdminConfig.nonce);
+			formData.append('path', currentPath);
+
+			fetch(fgAdminConfig.ajaxUrl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {
+					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+				},
+				body: formData.toString(),
+			})
+				.then(function (response) {
+					var contentType = response.headers.get('content-type') || '';
+					if (!response.ok || contentType.indexOf('application/json') !== -1) {
+						return response.text().then(function (rawText) {
+							var parsed = null;
+							if (rawText) {
+								try {
+									parsed = JSON.parse(rawText);
+								} catch (e) {
+									parsed = null;
+								}
+							}
+							var msg = (parsed && parsed.data && parsed.data.message)
+								? parsed.data.message
+								: fallbackErr;
+							throw new Error(msg);
+						});
+					}
+
+					var disposition = response.headers.get('content-disposition') || '';
+					var filename = getZipFilenameFromDisposition(disposition, currentPath);
+					return response.blob().then(function (blob) {
+						return { blob: blob, filename: filename };
+					});
+				})
+				.then(function (result) {
+					if (!result || !result.blob) {
+						throw new Error(fallbackErr);
+					}
+					var url = window.URL.createObjectURL(result.blob);
+					var link = document.createElement('a');
+					link.href = url;
+					link.download = result.filename;
+					link.style.display = 'none';
+					document.body.appendChild(link);
+					link.click();
+					document.body.removeChild(link);
+					window.setTimeout(function () {
+						window.URL.revokeObjectURL(url);
+					}, 1000);
+				})
+				.catch(function (err) {
+					var msg = (err && err.message) ? err.message : fallbackErr;
+					window.alert(msg);
+				})
+				.finally(function () {
+					setExplorerLoading(false);
+				});
 		}
 
 		function regenerateCurrentFolderSizes() {
@@ -1629,6 +1731,9 @@
 		}
 		if (pasteBtn) {
 			pasteBtn.addEventListener('click', pasteClipboardItems);
+		}
+		if (downloadZipBtn) {
+			downloadZipBtn.addEventListener('click', downloadCurrentFolderZip);
 		}
 		if (renameBtn) {
 			renameBtn.addEventListener('click', renameSelectedItem);
