@@ -3,7 +3,7 @@
  * Plugin Name:       Admiror Folder Gallery
  * Plugin URI:        https://wordpress-folder-gallery.com
  * Description:       Create responsive WordPress galleries directly from folders of images in uploads, with subfolder navigation, automatic image variants, and themes.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            Igor Kekeljevic, Nikola Vasiljevski

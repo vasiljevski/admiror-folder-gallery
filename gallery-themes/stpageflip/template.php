@@ -163,11 +163,31 @@ call_user_func(
 							$img_url   = isset( $image['url'] ) ? trim( (string) $image['url'] ) : '';
 							$img_name  = isset( $image['name'] ) ? trim( (string) $image['name'] ) : '';
 
-							$is_url_or_file = static function ( string $val ) use ( $img_url, $img_name ): bool {
+							$medium_url = '';
+							foreach ( array( 'medium_url', 'mediumUrl', 'medium', 'thumb_medium', 'thumbnail_medium' ) as $m_key ) {
+								if ( ! empty( $image[ $m_key ] ) && is_string( $image[ $m_key ] ) ) {
+									$medium_url = trim( $image[ $m_key ] );
+									break;
+								}
+							}
+							if ( '' === $medium_url && isset( $image['sizes'] ) && is_array( $image['sizes'] ) ) {
+								foreach ( array( 'medium', 'medium_large' ) as $s_key ) {
+									if ( ! empty( $image['sizes'][ $s_key ] ) && is_string( $image['sizes'][ $s_key ] ) ) {
+										$medium_url = trim( $image['sizes'][ $s_key ] );
+										break;
+									}
+								}
+							}
+							$display_img_url = '' !== $medium_url ? $medium_url : $img_url;
+
+							$is_url_or_file = static function ( string $val ) use ( $img_url, $display_img_url, $img_name ): bool {
 								if ( '' === $val ) {
 									return true;
 								}
 								if ( '' !== $img_url && 0 === strcasecmp( $val, $img_url ) ) {
+									return true;
+								}
+								if ( '' !== $display_img_url && 0 === strcasecmp( $val, $display_img_url ) ) {
 									return true;
 								}
 								if ( '' !== $img_name && 0 === strcasecmp( $val, $img_name ) ) {
@@ -197,7 +217,7 @@ call_user_func(
 									<div class="fg-theme-flipbook__media">
 										<img
 											class="fg-theme-flipbook__img"
-											src="<?php echo esc_url( $img_url ); ?>"
+											src="<?php echo esc_url( $display_img_url ); ?>"
 											alt="<?php echo esc_attr( $img_alt ); ?>"
 											<?php echo $index < 2 ? '' : 'loading="lazy"'; ?>
 										/>
@@ -211,7 +231,6 @@ call_user_func(
 											<?php if ( $has_desc ) : ?>
 												<div class="fg-theme-flipbook__item-desc"><?php echo wp_kses_post( $img_desc ); ?></div>
 											<?php endif; ?>
-                                            <p> </p>
 										</div>
 									<?php endif; ?>
 
