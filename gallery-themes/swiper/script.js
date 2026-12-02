@@ -50,13 +50,16 @@
 		var swiperInstance = new window.Swiper(el, options);
 		el.dataset.fgSwiperReady = '1';
 
-		if (options.autoHeight && swiperInstance && typeof swiperInstance.updateAutoHeight === 'function') {
+		if (options.autoHeight && swiperInstance) {
 			el.querySelectorAll('img').forEach(function (img) {
 				if (img.complete) {
 					return;
 				}
 				img.addEventListener('load', function () {
-					swiperInstance.updateAutoHeight();
+					swiperInstance.update();
+					if (typeof swiperInstance.updateAutoHeight === 'function') {
+						swiperInstance.updateAutoHeight();
+					}
 				}, { once: true });
 			});
 		}
