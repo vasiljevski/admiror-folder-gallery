@@ -45,6 +45,7 @@ class FG_Frontend_Shortcode {
 				'lightbox'   => '',
 				'sort'       => '',
 				'breadcrumb' => '',
+				'subfolders' => '',
 			),
 			$atts,
 			'folder_gallery'
@@ -54,8 +55,13 @@ class FG_Frontend_Shortcode {
 			? FG_Settings::get_show_breadcrumb()
 			: (bool) get_option( 'fg_show_breadcrumb', 1 );
 
+		$default_subfolders = class_exists( 'FG_Settings' )
+			? FG_Settings::get_show_subfolders()
+			: (bool) get_option( 'fg_show_subfolders', 1 );
+
 		if ( class_exists( 'FG_Settings' ) ) {
 			$show_breadcrumb = FG_Settings::parse_bool_flag( $atts['breadcrumb'], $default_breadcrumb );
+			$show_subfolders = FG_Settings::parse_bool_flag( $atts['subfolders'], $default_subfolders );
 		} else {
 			$raw_breadcrumb_att = strtolower( trim( (string) $atts['breadcrumb'] ) );
 			if ( in_array( $raw_breadcrumb_att, array( 'true', '1', 'yes', 'on' ), true ) ) {
@@ -64,6 +70,15 @@ class FG_Frontend_Shortcode {
 				$show_breadcrumb = false;
 			} else {
 				$show_breadcrumb = $default_breadcrumb;
+			}
+
+			$raw_subfolders_att = strtolower( trim( (string) $atts['subfolders'] ) );
+			if ( in_array( $raw_subfolders_att, array( 'true', '1', 'yes', 'on' ), true ) ) {
+				$show_subfolders = true;
+			} elseif ( in_array( $raw_subfolders_att, array( 'false', '0', 'no', 'off' ), true ) ) {
+				$show_subfolders = false;
+			} else {
+				$show_subfolders = $default_subfolders;
 			}
 		}
 
@@ -163,6 +178,10 @@ class FG_Frontend_Shortcode {
 			$full_path = $real_current_dir . DIRECTORY_SEPARATOR . $item;
 
 			if ( is_dir( $full_path ) ) {
+				if ( ! $show_subfolders ) {
+					continue;
+				}
+
 				$sub_manifest = class_exists( 'FG_Manifest' )
 					? FG_Manifest::read_raw_manifest( $full_path )
 					: array();
@@ -234,6 +253,7 @@ class FG_Frontend_Shortcode {
 			'current_path'    => $current_rel,
 			'sorting'         => $effective_sorting,
 			'show_breadcrumb' => $show_breadcrumb,
+			'show_subfolders' => $show_subfolders,
 			'current_folder'  => array(
 				'name'        => '' === $current_rel ? __( 'Gallery', 'admiror-folder-gallery' ) : basename( $current_rel ),
 				'title'       => isset( $manifest['title'] ) ? $manifest['title'] : '',

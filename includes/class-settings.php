@@ -7,6 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class FG_Settings {
 
 	const OPTION_SHOW_BREADCRUMB = 'fg_show_breadcrumb';
+	const OPTION_SHOW_SUBFOLDERS = 'fg_show_subfolders';
 
 	/**
 	 * Whether breadcrumbs are shown by default on the frontend.
@@ -26,6 +27,26 @@ class FG_Settings {
 	 */
 	public static function set_show_breadcrumb( $show ) {
 		return update_option( self::OPTION_SHOW_BREADCRUMB, $show ? 1 : 0 );
+	}
+
+	/**
+	 * Whether subfolders are shown by default on the frontend.
+	 *
+	 * @return bool
+	 */
+	public static function get_show_subfolders() {
+		$raw = get_option( self::OPTION_SHOW_SUBFOLDERS, 1 );
+		return (bool) self::parse_bool_flag( $raw, true );
+	}
+
+	/**
+	 * Persist the default subfolder visibility option.
+	 *
+	 * @param bool $show Whether to show subfolders by default.
+	 * @return bool
+	 */
+	public static function set_show_subfolders( $show ) {
+		return update_option( self::OPTION_SHOW_SUBFOLDERS, $show ? 1 : 0 );
 	}
 
 	/**

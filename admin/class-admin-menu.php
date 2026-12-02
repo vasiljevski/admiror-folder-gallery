@@ -269,6 +269,35 @@ class FG_Admin_Menu {
 			return;
 		}
 
+		if ( false !== strpos( (string) $hook_suffix, '_page_folder-gallery-settings' ) ) {
+			wp_enqueue_style(
+				'folder-gallery-admin',
+				FOLDER_GALLERY_URL . 'admin/assets/css/admin.css',
+				array(),
+				FOLDER_GALLERY_VERSION
+			);
+
+			wp_enqueue_script(
+				'folder-gallery-admin',
+				FOLDER_GALLERY_URL . 'admin/assets/js/admin.js',
+				array(),
+				FOLDER_GALLERY_VERSION,
+				true
+			);
+
+			wp_localize_script(
+				'folder-gallery-admin',
+				'fgSettingsConfig',
+				array(
+					'i18n' => array(
+						'copyShortcode'   => __( 'Copy', 'admiror-folder-gallery' ),
+						'copiedShortcode' => __( 'Copied!', 'admiror-folder-gallery' ),
+					),
+				)
+			);
+			return;
+		}
+
 		// Load explorer assets only on the main Galleries screen.
 		if ( 'toplevel_page_folder-gallery' !== $hook_suffix ) {
 			return;
@@ -1441,6 +1470,7 @@ class FG_Admin_Menu {
 			: FG_Image_Sizes::DEFAULT_MAX_IMAGE_MP;
 
 		$show_breadcrumb = ! empty( $_POST['show_breadcrumb'] ) ? 1 : 0;
+		$show_subfolders = ! empty( $_POST['show_subfolders'] ) ? 1 : 0;
 
 		update_option( FG_Image_Sizes::OPTION_SMALL_HEIGHT, $small_height );
 		update_option( FG_Image_Sizes::OPTION_MEDIUM_HEIGHT, $medium_height );
@@ -1448,8 +1478,10 @@ class FG_Admin_Menu {
 
 		if ( class_exists( 'FG_Settings' ) ) {
 			FG_Settings::set_show_breadcrumb( (bool) $show_breadcrumb );
+			FG_Settings::set_show_subfolders( (bool) $show_subfolders );
 		} else {
 			update_option( 'fg_show_breadcrumb', $show_breadcrumb );
+			update_option( 'fg_show_subfolders', $show_subfolders );
 		}
 
 		wp_safe_redirect(
