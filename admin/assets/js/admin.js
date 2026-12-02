@@ -221,6 +221,7 @@
 	document.addEventListener('DOMContentLoaded', function () {
 		initDetailsEditor();
 		initFolderExplorer();
+		initSettingsShortcodeCopy();
 		initThemeManagerWorkspace({
 			prefix: 'fg-gt',
 			config: typeof fgGalleryThemesConfig !== 'undefined' ? fgGalleryThemesConfig : null,
@@ -250,6 +251,27 @@
 			}
 		});
 	});
+
+	function initSettingsShortcodeCopy() {
+		var buttons = document.querySelectorAll('.fg-copy-shortcode-btn[data-shortcode]');
+		if (!buttons.length) {
+			return;
+		}
+
+		var i18n = (typeof fgSettingsConfig !== 'undefined' && fgSettingsConfig.i18n)
+			? fgSettingsConfig.i18n
+			: {
+				copyShortcode: 'Copy',
+				copiedShortcode: 'Copied!'
+			};
+
+		buttons.forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var snippet = btn.getAttribute('data-shortcode') || '';
+				copyTextWithFeedback(snippet, btn, i18n);
+			});
+		});
+	}
 
 	function initDetailsEditor() {
 		var textarea = document.getElementById('fg-details-description');
