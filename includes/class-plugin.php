@@ -29,6 +29,7 @@ class FG_Plugin {
 		require_once FOLDER_GALLERY_PATH . 'includes/class-theme-workspace-helper.php';
 		require_once FOLDER_GALLERY_PATH . 'includes/class-gallery-theme-manager.php';
 		require_once FOLDER_GALLERY_PATH . 'includes/class-lightbox-theme-manager.php';
+		require_once FOLDER_GALLERY_PATH . 'includes/class-settings.php';
 		require_once FOLDER_GALLERY_PATH . 'includes/class-frontend-shortcode.php';
 		require_once FOLDER_GALLERY_PATH . 'includes/class-uploader.php';
 		require_once FOLDER_GALLERY_PATH . 'admin/class-admin-menu.php';
