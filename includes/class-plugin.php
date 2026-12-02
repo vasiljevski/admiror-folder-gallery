@@ -12,6 +12,9 @@ class FG_Plugin {
 		if ( is_admin() ) {
 			$admin_menu = new FG_Admin_Menu();
 			$admin_menu->init();
+			
+			$uploader = new FG_Uploader();
+			$uploader->init();
 		}
 
 		$frontend_shortcode = new FG_Frontend_Shortcode();
@@ -27,6 +30,7 @@ class FG_Plugin {
 		require_once FOLDER_GALLERY_PATH . 'includes/class-gallery-theme-manager.php';
 		require_once FOLDER_GALLERY_PATH . 'includes/class-lightbox-theme-manager.php';
 		require_once FOLDER_GALLERY_PATH . 'includes/class-frontend-shortcode.php';
+		require_once FOLDER_GALLERY_PATH . 'includes/class-uploader.php';
 		require_once FOLDER_GALLERY_PATH . 'admin/class-admin-menu.php';
 	}
 }

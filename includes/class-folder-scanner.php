@@ -487,7 +487,39 @@ class FG_Scanner {
 	}
 
 	/**
-	 * Upload one or more image files into the target relative directory.
+	 * Move or copy a file using WP_Filesystem when available, with safe PHP fallback.
+	 *
+	 * @param string $source      Source file path.
+	 * @param string $destination Destination file path.
+	 * @param bool   $delete_src  Whether to remove source after copy fallback.
+	 * @return bool
+	 */
+	private static function transfer_file_safe( $source, $destination, $delete_src = false ) {
+		if ( ! file_exists( $source ) ) {
+			return false;
+		}
+
+		$wp_filesystem = self::get_filesystem();
+		if ( null !== $wp_filesystem && $wp_filesystem->move( $source, $destination, true ) ) {
+			return file_exists( $destination );
+		}
+
+		if ( @rename( $source, $destination ) ) {
+			return file_exists( $destination );
+		}
+
+		if ( @copy( $source, $destination ) ) {
+			if ( $delete_src ) {
+				wp_delete_file( $source );
+			}
+			return file_exists( $destination );
+		}
+
+		return false;
+	}
+
+	/**
+	 * Upload one or more image files into the target relative directory without adding Media attachments.
 	 *
 	 * @param string $relative_path Relative path inside folder-gallery (empty for root).
 	 * @param array  $files         Normalized array of uploaded file entries from $_FILES.
@@ -524,21 +556,21 @@ class FG_Scanner {
 			'gif'          => 'image/gif',
 		);
 
-		$wp_filesystem = self::get_filesystem();
-		$uploaded      = 0;
-		$errors        = array();
+		$uploaded       = 0;
+		$errors         = array();
 		$uploaded_names = array();
 
 		foreach ( $files as $file ) {
 			$original_name = isset( $file['name'] ) ? $file['name'] : '';
+			$upload_error  = isset( $file['error'] ) ? (int) $file['error'] : UPLOAD_ERR_NO_FILE;
+			$tmp_name      = isset( $file['tmp_name'] ) ? (string) $file['tmp_name'] : '';
 
-			$upload_error = isset( $file['error'] ) ? (int) $file['error'] : UPLOAD_ERR_NO_FILE;
-			if ( UPLOAD_ERR_OK !== $upload_error || empty( $file['tmp_name'] ) ) {
+			if ( UPLOAD_ERR_OK !== $upload_error || '' === $tmp_name ) {
 				$errors[] = self::format_upload_error( $upload_error, $original_name );
 				continue;
 			}
 
-			if ( ! is_uploaded_file( $file['tmp_name'] ) ) {
+			if ( ! is_uploaded_file( $tmp_name ) ) {
 				$errors[] = sprintf(
 					/* translators: %s: file name */
 					__( 'Invalid uploaded file: %s', 'admiror-folder-gallery' ),
@@ -552,28 +584,18 @@ class FG_Scanner {
 				$clean_name = 'image';
 			}
 
-			$checked = wp_check_filetype_and_ext( $file['tmp_name'], $clean_name, $allowed_mimes );
-			if ( empty( $checked['ext'] ) || empty( $checked['type'] ) ) {
-				$errors[] = sprintf(
-					/* translators: %s: file name */
-					__( 'Unsupported image format: %s', 'admiror-folder-gallery' ),
-					$original_name
-				);
-				continue;
-			}
-
 			$unique_name = wp_unique_filename( $real_target, $clean_name );
 			$destination = $real_target . DIRECTORY_SEPARATOR . $unique_name;
 
 			$single_file = array(
 				'name'     => $unique_name,
-				'type'     => $checked['type'],
-				'tmp_name' => $file['tmp_name'],
+				'type'     => isset( $file['type'] ) ? $file['type'] : '',
+				'tmp_name' => $tmp_name,
 				'error'    => $upload_error,
 				'size'     => isset( $file['size'] ) ? (int) $file['size'] : 0,
 			);
 
-			$filter_dir = function ( $dirs ) use ( $real_target ) {
+			$filter_dir = static function ( $dirs ) use ( $real_target ) {
 				$dirs['path']   = $real_target;
 				$dirs['subdir'] = '';
 				return $dirs;
@@ -590,6 +612,23 @@ class FG_Scanner {
 			remove_filter( 'upload_dir', $filter_dir, 999 );
 
 			if ( ! is_array( $handled ) || ! empty( $handled['error'] ) || empty( $handled['file'] ) ) {
+				$wp_err   = ( is_array( $handled ) && ! empty( $handled['error'] ) ) ? wp_strip_all_tags( $handled['error'] ) : '';
+				$errors[] = $wp_err
+					? sprintf( '%1$s (%2$s)', $original_name, $wp_err )
+					: sprintf(
+						/* translators: %s: file name */
+						__( 'Could not save file: %s', 'admiror-folder-gallery' ),
+						$original_name
+					);
+				continue;
+			}
+
+			$saved_file = $handled['file'];
+			if ( ! file_exists( $saved_file ) && file_exists( $destination ) ) {
+				$saved_file = $destination;
+			}
+
+			if ( ! file_exists( $saved_file ) ) {
 				$errors[] = sprintf(
 					/* translators: %s: file name */
 					__( 'Could not save file: %s', 'admiror-folder-gallery' ),
@@ -598,22 +637,8 @@ class FG_Scanner {
 				continue;
 			}
 
-			if ( $handled['file'] !== $destination ) {
-				if ( null !== $wp_filesystem ) {
-					$wp_filesystem->move( $handled['file'], $destination, true );
-				} else {
-					wp_delete_file( $handled['file'] );
-				}
-			}
-
-			if ( ! file_exists( $destination ) ) {
-				$errors[] = sprintf(
-					/* translators: %s: file name */
-					__( 'Could not save file: %s', 'admiror-folder-gallery' ),
-					$original_name
-				);
-				continue;
-			}
+			$destination = $saved_file;
+			$unique_name = basename( $destination );
 
 			FG_Image_Sizes::generate_for_image( $destination, true );
 			$uploaded++;
@@ -641,6 +666,118 @@ class FG_Scanner {
 			'uploaded' => $uploaded,
 			'errors'   => $errors,
 		);
+	}
+
+	/**
+	 * Extract and import allowed folders and images from a ZIP archive using WordPress ZIP/filesystem APIs.
+	 *
+	 * @param string $relative_path Relative path inside folder-gallery (empty for root).
+	 * @param array  $file          Uploaded file entry from $_FILES.
+	 * @return array|WP_Error
+	 */
+	public static function upload_zip( $relative_path, $file ) {
+		$base_dir = FG_Storage::get_base_dir();
+		if ( is_wp_error( $base_dir ) ) {
+			return $base_dir;
+		}
+
+		$relative_path = trim( str_replace( '\\', '/', $relative_path ), '/' );
+		$target_dir    = '' === $relative_path ? $base_dir : trailingslashit( $base_dir ) . $relative_path;
+
+		$real_base   = realpath( $base_dir );
+		$real_target = realpath( $target_dir );
+
+		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) || ! is_dir( $real_target ) ) {
+			return new WP_Error(
+				'folder_gallery_invalid_zip_target',
+				__( 'Invalid target folder for ZIP upload.', 'admiror-folder-gallery' )
+			);
+		}
+
+		$original_name = isset( $file['name'] ) ? $file['name'] : 'archive.zip';
+		$upload_error  = isset( $file['error'] ) ? (int) $file['error'] : UPLOAD_ERR_NO_FILE;
+		$tmp_name      = isset( $file['tmp_name'] ) ? (string) $file['tmp_name'] : '';
+
+		if ( UPLOAD_ERR_OK !== $upload_error ) {
+			return new WP_Error(
+				'folder_gallery_zip_upload_error',
+				self::format_upload_error( $upload_error, $original_name )
+			);
+		}
+
+		if ( '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
+			return new WP_Error(
+				'folder_gallery_zip_missing_tmp',
+				sprintf(
+					/* translators: %s: archive file name */
+					__( 'Temporary uploaded file is missing for ZIP archive: %s', 'admiror-folder-gallery' ),
+					$original_name
+				)
+			);
+		}
+
+		$ext = strtolower( pathinfo( $original_name, PATHINFO_EXTENSION ) );
+		if ( 'zip' !== $ext ) {
+			return new WP_Error(
+				'folder_gallery_not_a_zip',
+				__( 'Please select a valid .zip file.', 'admiror-folder-gallery' )
+			);
+		}
+
+		if ( ! function_exists( 'unzip_file' ) || ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		$wp_filesystem = self::get_filesystem();
+		if ( null === $wp_filesystem ) {
+			return new WP_Error(
+				'folder_gallery_fs_unavailable',
+				__( 'WordPress filesystem API is not available for ZIP extraction.', 'admiror-folder-gallery' )
+			);
+		}
+
+		// Stage the uploaded archive via WordPress temp file helper before unzip_file().
+		$staged_zip = wp_tempnam( $original_name );
+		if ( ! $staged_zip || ! self::transfer_file_safe( $tmp_name, $staged_zip, false ) ) {
+			if ( $staged_zip && file_exists( $staged_zip ) ) {
+				wp_delete_file( $staged_zip );
+			}
+			return new WP_Error(
+				'folder_gallery_zip_stage_failed',
+				__( 'Could not prepare temporary ZIP archive.', 'admiror-folder-gallery' )
+			);
+		}
+
+		$temp_root = trailingslashit( get_temp_dir() ) . 'fg-zip-' . wp_generate_password( 12, false );
+		if ( ! wp_mkdir_p( $temp_root ) ) {
+			wp_delete_file( $staged_zip );
+			return new WP_Error(
+				'folder_gallery_temp_dir_failed',
+				__( 'Could not prepare temporary directory for ZIP extraction.', 'admiror-folder-gallery' )
+			);
+		}
+
+		$unzipped = unzip_file( $staged_zip, $temp_root );
+		wp_delete_file( $staged_zip );
+
+		if ( is_wp_error( $unzipped ) ) {
+			self::delete_directory_recursive( $temp_root );
+			return new WP_Error(
+				'folder_gallery_zip_extract_failed',
+				$unzipped->get_error_message()
+			);
+		}
+
+		$stats = array(
+			'images_imported' => 0,
+			'folders_created' => 0,
+			'skipped_files'   => 0,
+		);
+
+		self::import_extracted_directory( $temp_root, $real_target, $stats );
+		self::delete_directory_recursive( $temp_root );
+
+		return $stats;
 	}
 
 	/**
@@ -962,132 +1099,6 @@ class FG_Scanner {
 			'deleted' => $deleted,
 			'errors'  => $errors,
 		);
-	}
-
-	/**
-	 * Extract and import allowed folders and images from a ZIP archive into the target directory.
-	 *
-	 * @param string $relative_path Relative path inside folder-gallery (empty for root).
-	 * @param array  $file          Uploaded file entry from $_FILES.
-	 * @return array|WP_Error
-	 */
-	public static function upload_zip( $relative_path, $file ) {
-		if ( ! class_exists( 'ZipArchive' ) ) {
-			return new WP_Error(
-				'folder_gallery_zip_not_supported',
-				__( 'ZIP archive support (ZipArchive) is not available on this server.', 'admiror-folder-gallery' )
-			);
-		}
-
-		$base_dir = FG_Storage::get_base_dir();
-		if ( is_wp_error( $base_dir ) ) {
-			return $base_dir;
-		}
-
-		$relative_path = trim( str_replace( '\\', '/', $relative_path ), '/' );
-		$target_dir    = '' === $relative_path ? $base_dir : trailingslashit( $base_dir ) . $relative_path;
-
-		$real_base   = realpath( $base_dir );
-		$real_target = realpath( $target_dir );
-
-		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) || ! is_dir( $real_target ) ) {
-			return new WP_Error(
-				'folder_gallery_invalid_zip_target',
-				__( 'Invalid target folder for ZIP upload.', 'admiror-folder-gallery' )
-			);
-		}
-
-		$original_name = isset( $file['name'] ) ? $file['name'] : 'archive.zip';
-		$upload_error  = isset( $file['error'] ) ? (int) $file['error'] : UPLOAD_ERR_NO_FILE;
-		$tmp_name      = isset( $file['tmp_name'] ) ? (string) $file['tmp_name'] : '';
-
-		if ( UPLOAD_ERR_OK !== $upload_error ) {
-			return new WP_Error(
-				'folder_gallery_zip_upload_error',
-				self::format_upload_error( $upload_error, $original_name )
-			);
-		}
-
-		if ( '' === $tmp_name || ! file_exists( $tmp_name ) ) {
-			return new WP_Error(
-				'folder_gallery_zip_missing_tmp',
-				sprintf(
-					/* translators: %s: archive file name */
-					__( 'Temporary uploaded file is missing for ZIP archive: %s', 'admiror-folder-gallery' ),
-					$original_name
-				)
-			);
-		}
-
-		$ext = strtolower( pathinfo( $original_name, PATHINFO_EXTENSION ) );
-		if ( 'zip' !== $ext ) {
-			return new WP_Error(
-				'folder_gallery_not_a_zip',
-				__( 'Please select a valid .zip file.', 'admiror-folder-gallery' )
-			);
-		}
-
-		// Create a temporary extraction directory outside the public gallery folder.
-		$temp_root = trailingslashit( get_temp_dir() ) . 'fg-zip-' . wp_generate_password( 12, false );
-		if ( ! wp_mkdir_p( $temp_root ) ) {
-			return new WP_Error(
-				'folder_gallery_temp_dir_failed',
-				__( 'Could not prepare temporary directory for ZIP extraction.', 'admiror-folder-gallery' )
-			);
-		}
-
-		$zip = new ZipArchive();
-		if ( true !== $zip->open( $file['tmp_name'] ) ) {
-			self::delete_directory_recursive( $temp_root );
-			return new WP_Error(
-				'folder_gallery_zip_open_failed',
-				__( 'Could not open the ZIP archive.', 'admiror-folder-gallery' )
-			);
-		}
-
-		// Guard against Zip Slip by validating every entry path before extraction.
-		for ( $i = 0; $i < $zip->numFiles; $i++ ) {
-			$entry_name = $zip->getNameIndex( $i );
-			if ( false === $entry_name ) {
-				continue;
-			}
-
-			$normalized_entry = str_replace( '\\', '/', $entry_name );
-			if (
-				0 === strpos( $normalized_entry, '/' ) ||
-				preg_match( '/^[a-zA-Z]:/', $normalized_entry ) ||
-				in_array( '..', explode( '/', $normalized_entry ), true )
-			) {
-				$zip->close();
-				self::delete_directory_recursive( $temp_root );
-				return new WP_Error(
-					'folder_gallery_zip_unsafe_path',
-					__( 'ZIP archive contains unsafe file paths.', 'admiror-folder-gallery' )
-				);
-			}
-		}
-
-		if ( ! $zip->extractTo( $temp_root ) ) {
-			$zip->close();
-			self::delete_directory_recursive( $temp_root );
-			return new WP_Error(
-				'folder_gallery_zip_extract_failed',
-				__( 'Could not extract the ZIP archive.', 'admiror-folder-gallery' )
-			);
-		}
-
-		$zip->close();
-
-		$stats = array(
-			'images_imported' => 0,
-			'folders_created' => 0,
-			'skipped_files'   => 0,
-		);
-
-		self::import_extracted_directory( $temp_root, $real_target, $stats );
-		self::delete_directory_recursive( $temp_root );
-
-		return $stats;
 	}
 
 	/**
