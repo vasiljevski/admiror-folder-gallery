@@ -2273,7 +2273,7 @@
 			}
 			if (shortcodeInput) {
 				var attrName = o.shortcodeAttr || 'gallery';
-				shortcodeInput.value = '[folder_gallery ' + attrName + '="' + theme.slug + '"]';
+				shortcodeInput.value = attrName + '="' + theme.slug + '"';
 			}
 
 			renderSettingsFields(theme);

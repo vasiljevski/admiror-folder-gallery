@@ -243,14 +243,14 @@ call_user_func(
 							</div>
 
 							<div class="fg-details-field fg-details-shortcode-wrap">
-								<label for="fg-lt-shortcode-input"><?php esc_html_e( 'Shortcode Override', 'admiror-folder-gallery' ); ?></label>
+								<label for="fg-lt-shortcode-input"><?php esc_html_e( 'Shortcode Attribute Override', 'admiror-folder-gallery' ); ?></label>
 								<div class="fg-details-shortcode-row">
 									<input
 										type="text"
 										id="fg-lt-shortcode-input"
 										class="regular-text code"
 										readonly
-										value="<?php echo esc_attr( $selected_theme ? '[folder_gallery lightbox="' . $selected_theme['slug'] . '"]' : '' ); ?>"
+										value="<?php echo esc_attr( $selected_theme ? 'lightbox="' . $selected_theme['slug'] . '"' : '' ); ?>"
 									>
 									<button type="button" id="fg-lt-copy-shortcode" class="button button-secondary fg-copy-shortcode-btn">
 										<?php esc_html_e( 'Copy', 'admiror-folder-gallery' ); ?>
