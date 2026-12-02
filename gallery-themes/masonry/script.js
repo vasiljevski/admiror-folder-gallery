@@ -70,6 +70,8 @@
 			ro.observe(grid);
 		}
 
+		window.addEventListener('resize', relayout);
+
 		window.addEventListener('load', function () {
 			relayout();
 			window.setTimeout(relayout, 120);
