@@ -18,6 +18,7 @@ class FG_Admin_Menu {
 		add_action( 'wp_ajax_fg_regenerate_sizes', array( $this, 'ajax_regenerate_sizes' ) );
 		add_action( 'wp_ajax_fg_set_sorting', array( $this, 'ajax_set_sorting' ) );
 		add_action( 'wp_ajax_fg_save_custom_order', array( $this, 'ajax_save_custom_order' ) );
+		add_action( 'wp_ajax_fg_download_zip', array( $this, 'ajax_download_zip' ) );
 
 		// Gallery Themes actions (AJAX + POST fallback).
 		add_action( 'wp_ajax_fg_activate_gallery_theme', array( $this, 'ajax_activate_gallery_theme' ) );
@@ -41,6 +42,156 @@ class FG_Admin_Menu {
 		add_action( 'admin_post_fg_save_lightbox_theme_settings', array( $this, 'handle_save_lightbox_theme_settings' ) );
 		add_action( 'admin_post_fg_install_lightbox_theme_zip', array( $this, 'handle_install_lightbox_theme_zip' ) );
 		add_action( 'admin_post_fg_delete_lightbox_theme', array( $this, 'handle_delete_lightbox_theme' ) );
+	}
+
+	public function ajax_download_zip() {
+		check_ajax_referer( 'fg_scan_folder_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Permission denied.', 'admiror-folder-gallery' ) ),
+				403
+			);
+		}
+
+		if ( ! class_exists( 'ZipArchive' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'ZIP archive support is not available on this server.', 'admiror-folder-gallery' ) ),
+				500
+			);
+		}
+
+		$target_path = isset( $_REQUEST['path'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['path'] ) ) : '';
+
+		$base_dir = FG_Storage::get_base_dir();
+		if ( is_wp_error( $base_dir ) ) {
+			wp_send_json_error( array( 'message' => $base_dir->get_error_message() ), 400 );
+		}
+
+		$clean_rel   = trim( str_replace( '\\', '/', $target_path ), '/' );
+		$target_dir  = '' === $clean_rel ? $base_dir : trailingslashit( $base_dir ) . $clean_rel;
+		$real_base   = realpath( $base_dir );
+		$real_target = realpath( $target_dir );
+
+		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) || ! is_dir( $real_target ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid folder path.', 'admiror-folder-gallery' ) ), 400 );
+		}
+
+		$temp_dir = get_temp_dir();
+		$tmp_zip  = wp_tempnam( 'fg_export_' );
+		if ( ! is_string( $tmp_zip ) || '' === $tmp_zip ) {
+			$tmp_zip = trailingslashit( $temp_dir ) . 'fg_export_' . wp_generate_password( 12, false, false ) . '.zip';
+		}
+
+		$zip = new ZipArchive();
+		if ( true !== $zip->open( $tmp_zip, ZipArchive::CREATE | ZipArchive::OVERWRITE ) ) {
+			if ( file_exists( $tmp_zip ) ) {
+				@unlink( $tmp_zip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			}
+			wp_send_json_error( array( 'message' => __( 'Could not create ZIP archive.', 'admiror-folder-gallery' ) ), 500 );
+		}
+
+		$excluded_dirs  = array( 'small', 'medium', '.thumbs', '_thumbs', '__MACOSX' );
+		$excluded_files = array( '.fg-manifest.json', '.DS_Store', 'Thumbs.db' );
+
+		$real_target_norm = rtrim( str_replace( '\\', '/', $real_target ), '/' );
+		$added_count      = 0;
+
+		$iterator = new RecursiveIteratorIterator(
+			new RecursiveDirectoryIterator(
+				$real_target,
+				FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS
+			),
+			RecursiveIteratorIterator::SELF_FIRST
+		);
+
+		foreach ( $iterator as $file_info ) {
+			$item_real = $file_info->getRealPath();
+			if ( false === $item_real ) {
+				continue;
+			}
+
+			$item_norm = str_replace( '\\', '/', $item_real );
+			if ( 0 !== strpos( $item_norm, $real_target_norm . '/' ) ) {
+				continue;
+			}
+
+			$rel_inside = ltrim( substr( $item_norm, strlen( $real_target_norm ) ), '/' );
+			if ( '' === $rel_inside ) {
+				continue;
+			}
+
+			$parts = explode( '/', $rel_inside );
+			$skip  = false;
+
+			foreach ( $parts as $idx => $part ) {
+				if ( '' === $part || '.' === $part || '..' === $part || 0 === strpos( $part, '.' ) ) {
+					$skip = true;
+					break;
+				}
+				$is_last = ( count( $parts ) - 1 ) === $idx;
+				if ( ! $is_last && in_array( strtolower( $part ), $excluded_dirs, true ) ) {
+					$skip = true;
+					break;
+				}
+				if ( $is_last && $file_info->isDir() && in_array( strtolower( $part ), $excluded_dirs, true ) ) {
+					$skip = true;
+					break;
+				}
+				if ( $is_last && $file_info->isFile() && in_array( $part, $excluded_files, true ) ) {
+					$skip = true;
+					break;
+				}
+			}
+
+			if ( $skip ) {
+				continue;
+			}
+
+			if ( $file_info->isDir() ) {
+				$zip->addEmptyDir( $rel_inside );
+			} elseif ( $file_info->isFile() && $file_info->isReadable() ) {
+				$zip->addFile( $item_real, $rel_inside );
+				$added_count++;
+			}
+		}
+
+		// Ensure archive is valid even when folder has no files.
+		if ( 0 === $added_count ) {
+			$zip->addFromString( '.keep', '' );
+		}
+
+		$zip->close();
+
+		if ( ! file_exists( $tmp_zip ) ) {
+			wp_send_json_error( array( 'message' => __( 'Could not finalize ZIP archive.', 'admiror-folder-gallery' ) ), 500 );
+		}
+
+		$folder_label  = '' === $clean_rel ? 'folder-gallery' : basename( $real_target );
+		$download_name = sanitize_file_name( $folder_label );
+		if ( '' === $download_name ) {
+			$download_name = 'folder-gallery';
+		}
+		if ( '.zip' !== substr( strtolower( $download_name ), -4 ) ) {
+			$download_name .= '.zip';
+		}
+
+		while ( ob_get_level() > 0 ) {
+			@ob_end_clean(); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+
+		nocache_headers();
+		header( 'Content-Type: application/zip' );
+		header( 'Content-Disposition: attachment; filename="' . $download_name . '"' );
+		header( 'Content-Length: ' . (string) filesize( $tmp_zip ) );
+		header( 'X-Content-Type-Options: nosniff' );
+
+		readfile( $tmp_zip ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
+
+		if ( file_exists( $tmp_zip ) ) {
+			@unlink( $tmp_zip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+		exit;
 	}
 
 	public function ajax_set_sorting() {
@@ -341,6 +492,7 @@ class FG_Admin_Menu {
 					'deleteError'     => __( 'Could not delete the selected item(s).', 'admiror-folder-gallery' ),
 					'uploadError'     => __( 'Could not upload selected image(s).', 'admiror-folder-gallery' ),
 					'zipError'        => __( 'Could not extract or import the ZIP archive.', 'admiror-folder-gallery' ),
+					'downloadError'   => __( 'Could not download the ZIP archive.', 'admiror-folder-gallery' ),
 					/* translators: 1: uploaded file name, 2: formatted maximum upload size */
 					'fileTooLarge'    => __( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
 					'createFolderErr' => __( 'Could not create the new folder.', 'admiror-folder-gallery' ),

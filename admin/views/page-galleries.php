@@ -87,6 +87,11 @@ call_user_func(
 						<span><?php esc_html_e( 'Upload ZIP', 'admiror-folder-gallery' ); ?></span>
 					</button>
 
+					<button type="button" class="button fg-toolbar-btn" data-action="download-zip" title="<?php esc_attr_e( 'Download current folder as ZIP', 'admiror-folder-gallery' ); ?>">
+						<span class="dashicons dashicons-download" aria-hidden="true"></span>
+						<span><?php esc_html_e( 'Download ZIP', 'admiror-folder-gallery' ); ?></span>
+					</button>
+
 					<span class="fg-toolbar-separator" aria-hidden="true"></span>
 
 					<button type="button" class="button fg-toolbar-btn" data-action="new-folder">
