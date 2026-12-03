@@ -8,6 +8,23 @@ class FG_Gallery_Theme_Manager {
 
 	const OPTION_ACTIVE_THEME          = 'folder_gallery_active_gallery_theme';
 	const OPTION_THEME_SETTINGS_PREFIX = 'folder_gallery_gallery_theme_settings_';
+	const BUNDLED_THEMES               = array( 'masonry', 'simple', 'stpageflip', 'swiper' );
+
+	/**
+	 * Per-request cache of discovered themes.
+	 *
+	 * @var array<string, array>|null
+	 */
+	private static $themes_cache = null;
+
+	/**
+	 * Clear per-request discovered themes cache.
+	 *
+	 * @return void
+	 */
+	public static function clear_cache() {
+		self::$themes_cache = null;
+	}
 
 	/**
 	 * Get the base filesystem path to the gallery themes directory.
@@ -15,7 +32,11 @@ class FG_Gallery_Theme_Manager {
 	 * @return string
 	 */
 	public static function get_themes_dir() {
-		return trailingslashit( FOLDER_GALLERY_PATH ) . 'gallery-themes';
+		$dir = FG_Storage::get_gallery_themes_dir();
+		if ( is_wp_error( $dir ) ) {
+			return trailingslashit( FOLDER_GALLERY_PATH ) . 'gallery-themes';
+		}
+		return $dir;
 	}
 
 	/**
@@ -24,19 +45,51 @@ class FG_Gallery_Theme_Manager {
 	 * @return string
 	 */
 	public static function get_themes_url() {
-		return trailingslashit( FOLDER_GALLERY_URL ) . 'gallery-themes';
+		$url = FG_Storage::get_gallery_themes_url();
+		if ( is_wp_error( $url ) ) {
+			return trailingslashit( FOLDER_GALLERY_URL ) . 'gallery-themes';
+		}
+		return $url;
+	}
+
+	public static function sync_bundled_themes( $force_check = false ) {
+		$target_dir = FG_Storage::get_gallery_themes_dir();
+		if ( is_wp_error( $target_dir ) ) {
+			return;
+		}
+		$source_dir = trailingslashit( FOLDER_GALLERY_PATH ) . 'gallery-themes';
+		FG_Storage::sync_bundled_themes( self::BUNDLED_THEMES, $source_dir, $target_dir, $force_check );
+		self::clear_cache();
 	}
 
 	/**
 	 * Discover all installed gallery themes inside /gallery-themes/.
 	 *
+	 * @param bool $force_refresh Whether to bypass the per-request cache.
 	 * @return array<string, array>
 	 */
-	public static function get_available_themes() {
-		return FG_Theme_Workspace_Helper::discover_themes(
+	public static function get_available_themes( $force_refresh = false ) {
+		if ( ! $force_refresh && null !== self::$themes_cache ) {
+			return self::$themes_cache;
+		}
+
+		self::$themes_cache = FG_Theme_Workspace_Helper::discover_themes(
 			self::get_themes_dir(),
 			self::get_themes_url()
 		);
+
+		return self::$themes_cache;
+	}
+
+	public static function install_theme_from_zip( $zip_path ) {
+		$result = FG_Zip_Importer::install_theme_zip(
+			$zip_path,
+			self::get_themes_dir()
+		);
+		if ( ! empty( $result['ok'] ) ) {
+			self::clear_cache();
+		}
+		return $result;
 	}
 
 	/**
@@ -154,31 +207,22 @@ class FG_Gallery_Theme_Manager {
 	}
 
 	/**
-	 * Install a gallery theme from a ZIP archive.
-	 *
-	 * @param string $zip_path Uploaded ZIP path.
-	 * @return array{ok: bool, slug?: string, error?: string}
-	 */
-	public static function install_theme_from_zip( $zip_path ) {
-		return FG_Theme_Workspace_Helper::install_theme_from_zip(
-			$zip_path,
-			self::get_themes_dir()
-		);
-	}
-
-	/**
 	 * Delete a non-active gallery theme.
 	 *
 	 * @param string $slug Theme slug.
 	 * @return array{ok: bool, error?: string}
 	 */
 	public static function delete_theme( $slug ) {
-		return FG_Theme_Workspace_Helper::delete_theme(
+		$result = FG_Theme_Workspace_Helper::delete_theme(
 			$slug,
 			self::get_active_theme_slug(),
 			self::get_themes_dir(),
 			self::OPTION_THEME_SETTINGS_PREFIX
 		);
+		if ( ! empty( $result['ok'] ) ) {
+			self::clear_cache();
+		}
+		return $result;
 	}
 
 	/**

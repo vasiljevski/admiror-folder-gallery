@@ -8,6 +8,23 @@ class FG_Lightbox_Theme_Manager {
 
 	const OPTION_ACTIVE_THEME          = 'folder_gallery_active_lightbox_theme';
 	const OPTION_THEME_SETTINGS_PREFIX = 'folder_gallery_lightbox_theme_settings_';
+	const BUNDLED_THEMES               = array( 'glightbox' );
+
+	/**
+	 * Per-request cache of discovered lightbox themes.
+	 *
+	 * @var array<string, array>|null
+	 */
+	private static $themes_cache = null;
+
+	/**
+	 * Clear per-request discovered themes cache.
+	 *
+	 * @return void
+	 */
+	public static function clear_cache() {
+		self::$themes_cache = null;
+	}
 
 	/**
 	 * Get the base filesystem path to the lightbox themes directory.
@@ -15,7 +32,11 @@ class FG_Lightbox_Theme_Manager {
 	 * @return string
 	 */
 	public static function get_themes_dir() {
-		return trailingslashit( FOLDER_GALLERY_PATH ) . 'lightbox-themes';
+		$dir = FG_Storage::get_lightbox_themes_dir();
+		if ( is_wp_error( $dir ) ) {
+			return trailingslashit( FOLDER_GALLERY_PATH ) . 'lightbox-themes';
+		}
+		return $dir;
 	}
 
 	/**
@@ -24,19 +45,40 @@ class FG_Lightbox_Theme_Manager {
 	 * @return string
 	 */
 	public static function get_themes_url() {
-		return trailingslashit( FOLDER_GALLERY_URL ) . 'lightbox-themes';
+		$url = FG_Storage::get_lightbox_themes_url();
+		if ( is_wp_error( $url ) ) {
+			return trailingslashit( FOLDER_GALLERY_URL ) . 'lightbox-themes';
+		}
+		return $url;
+	}
+
+	public static function sync_bundled_themes( $force_check = false ) {
+		$target_dir = FG_Storage::get_lightbox_themes_dir();
+		if ( is_wp_error( $target_dir ) ) {
+			return;
+		}
+		$source_dir = trailingslashit( FOLDER_GALLERY_PATH ) . 'lightbox-themes';
+		FG_Storage::sync_bundled_themes( self::BUNDLED_THEMES, $source_dir, $target_dir, $force_check );
+		self::clear_cache();
 	}
 
 	/**
 	 * Discover all installed lightbox themes inside /lightbox-themes/.
 	 *
+	 * @param bool $force_refresh Whether to bypass the per-request cache.
 	 * @return array<string, array>
 	 */
-	public static function get_available_themes() {
-		return FG_Theme_Workspace_Helper::discover_themes(
+	public static function get_available_themes( $force_refresh = false ) {
+		if ( ! $force_refresh && null !== self::$themes_cache ) {
+			return self::$themes_cache;
+		}
+
+		self::$themes_cache = FG_Theme_Workspace_Helper::discover_themes(
 			self::get_themes_dir(),
 			self::get_themes_url()
 		);
+
+		return self::$themes_cache;
 	}
 
 	/**
@@ -50,6 +92,10 @@ class FG_Lightbox_Theme_Manager {
 
 		if ( '' !== $saved_slug && isset( $themes[ $saved_slug ] ) ) {
 			return $saved_slug;
+		}
+
+		if ( isset( $themes['glightbox'] ) ) {
+			return 'glightbox';
 		}
 
 		if ( isset( $themes['default'] ) ) {
@@ -191,10 +237,14 @@ class FG_Lightbox_Theme_Manager {
 	 * @return array{ok: bool, slug?: string, error?: string}
 	 */
 	public static function install_theme_from_zip( $zip_path ) {
-		return FG_Theme_Workspace_Helper::install_theme_from_zip(
+		$result = FG_Zip_Importer::install_theme_zip(
 			$zip_path,
 			self::get_themes_dir()
 		);
+		if ( ! empty( $result['ok'] ) ) {
+			self::clear_cache();
+		}
+		return $result;
 	}
 
 	/**
@@ -204,12 +254,16 @@ class FG_Lightbox_Theme_Manager {
 	 * @return array{ok: bool, error?: string}
 	 */
 	public static function delete_theme( $slug ) {
-		return FG_Theme_Workspace_Helper::delete_theme(
+		$result = FG_Theme_Workspace_Helper::delete_theme(
 			$slug,
 			self::get_active_theme_slug(),
 			self::get_themes_dir(),
 			self::OPTION_THEME_SETTINGS_PREFIX
 		);
+		if ( ! empty( $result['ok'] ) ) {
+			self::clear_cache();
+		}
+		return $result;
 	}
 
 	/**
@@ -222,6 +276,15 @@ class FG_Lightbox_Theme_Manager {
 	 */
 	public static function get_link_attributes( array $image, array $gallery_data = array() ) {
 		$active_slug = isset( $gallery_data['lightbox'] ) ? sanitize_key( (string) $gallery_data['lightbox'] ) : '';
+
+		if ( '' === $active_slug && ! array_key_exists( 'lightbox', $gallery_data ) ) {
+			$requested = isset( $gallery_data['requested_lightbox'] ) ? (string) $gallery_data['requested_lightbox'] : '';
+			$resolved  = self::resolve_active_for_gallery( $requested );
+			if ( null !== $resolved && isset( $resolved['slug'] ) ) {
+				$active_slug = sanitize_key( (string) $resolved['slug'] );
+			}
+		}
+
 		if ( '' === $active_slug ) {
 			return '';
 		}
@@ -296,12 +359,14 @@ class FG_Lightbox_Theme_Manager {
 		}
 
 		if ( ! empty( $theme['scripts'] ) ) {
+			$script_deps = isset( $theme['script_deps'] ) && is_array( $theme['script_deps'] ) ? $theme['script_deps'] : array();
+
 			foreach ( $theme['scripts'] as $index => $script_rel ) {
 				$handle = 0 === $index ? $base_handle : $base_handle . '-script-' . ( $index + 1 );
 				wp_enqueue_script(
 					$handle,
 					self::build_asset_url( $theme, $script_rel ),
-					array(),
+					$script_deps,
 					$theme['version'],
 					true
 				);

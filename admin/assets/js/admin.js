@@ -22,6 +22,67 @@
 		return escapeHtml(value).replace(/'/g, '&#39;');
 	}
 
+	function formatZipStats(template, imagesCount, foldersCount, skippedCount) {
+		return String(template || '')
+			.replace(/%1\$[sd]/g, String(imagesCount))
+			.replace(/%2\$[sd]/g, String(foldersCount))
+			.replace(/%3\$[sd]/g, String(skippedCount));
+	}
+
+	function parseJsonResponse(response, fallbackErrorMessage) {
+		var fallback = fallbackErrorMessage || 'Request failed.';
+		return response.text().then(function (rawText) {
+			var parsed = null;
+			if (rawText) {
+				try {
+					parsed = JSON.parse(rawText);
+				} catch (e) {
+					parsed = null;
+				}
+			}
+			if (!response.ok) {
+				var serverMsg = (parsed && parsed.data && parsed.data.message)
+					? parsed.data.message
+					: ('HTTP ' + response.status + (rawText ? ': ' + rawText.slice(0, 240) : ''));
+				throw new Error(serverMsg || fallback);
+			}
+			if (!parsed) {
+				throw new Error(fallback);
+			}
+			return parsed;
+		});
+	}
+
+	function postAjax(ajaxUrl, nonce, action, fields, fallbackErrorMessage) {
+		var body = new URLSearchParams();
+		body.append('action', action);
+		body.append('nonce', nonce);
+
+		if (fields && typeof fields === 'object') {
+			Object.keys(fields).forEach(function (key) {
+				var val = fields[key];
+				if (Array.isArray(val)) {
+					val.forEach(function (entry) {
+						body.append(key, String(entry));
+					});
+				} else if (val !== undefined && val !== null) {
+					body.append(key, String(val));
+				}
+			});
+		}
+
+		return fetch(ajaxUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+			},
+			body: body.toString(),
+		}).then(function (res) {
+			return parseJsonResponse(res, fallbackErrorMessage);
+		});
+	}
+
 	function fallbackCopyText(text) {
 		var temp = document.createElement('textarea');
 		temp.value = text;
@@ -84,231 +145,105 @@
 		var minLeftPx = opts.minLeftPx || 240;
 		var minRightPx = opts.minRightPx || 220;
 
-		var savedRatio = parseFloat(window.localStorage.getItem(storageKey));
-		if (!Number.isNaN(savedRatio) && savedRatio > 0.15 && savedRatio < 0.85) {
-			leftPane.style.flexBasis = (savedRatio * 100).toFixed(2) + '%';
+		function applyLeftWidth(px) {
+			var total = workspace.clientWidth;
+			var resizerWidth = resizer.offsetWidth || 6;
+			var maxLeft = total - resizerWidth - minRightPx;
+			if (maxLeft < minLeftPx) {
+				return;
+			}
+			var clamped = Math.max(minLeftPx, Math.min(px, maxLeft));
+			var pct = (clamped / total) * 100;
+			leftPane.style.flex = '0 0 ' + pct.toFixed(4) + '%';
+			leftPane.style.width = pct.toFixed(4) + '%';
+			try {
+				window.localStorage.setItem(storageKey, pct.toFixed(2));
+			} catch (err) {
+				// Ignore storage errors.
+			}
 		}
 
-		var isDragging = false;
+		try {
+			var savedRatio = parseFloat(window.localStorage.getItem(storageKey));
+			if (!isNaN(savedRatio) && savedRatio >= 20 && savedRatio <= 80) {
+				leftPane.style.flex = '0 0 ' + savedRatio + '%';
+				leftPane.style.width = savedRatio + '%';
+			}
+		} catch (err) {
+			// Ignore storage errors.
+		}
+
+		var dragging = false;
+
+		function onPointerMove(e) {
+			if (!dragging) {
+				return;
+			}
+			var rect = workspace.getBoundingClientRect();
+			var clientX = e.touches && e.touches.length ? e.touches[0].clientX : e.clientX;
+			applyLeftWidth(clientX - rect.left);
+		}
+
+		function stopDragging() {
+			if (!dragging) {
+				return;
+			}
+			dragging = false;
+			resizer.classList.remove('is-dragging');
+			document.body.classList.remove('fg-is-resizing');
+		}
 
 		resizer.addEventListener('mousedown', function (e) {
 			e.preventDefault();
-			isDragging = true;
+			dragging = true;
 			resizer.classList.add('is-dragging');
-			workspace.classList.add('is-resizing');
+			document.body.classList.add('fg-is-resizing');
 		});
 
-		document.addEventListener('mousemove', function (e) {
-			if (!isDragging) {
+		resizer.addEventListener('touchstart', function () {
+			dragging = true;
+			resizer.classList.add('is-dragging');
+			document.body.classList.add('fg-is-resizing');
+		}, { passive: true });
+
+		window.addEventListener('mousemove', onPointerMove);
+		window.addEventListener('touchmove', onPointerMove, { passive: true });
+		window.addEventListener('mouseup', stopDragging);
+		window.addEventListener('touchend', stopDragging);
+
+		resizer.addEventListener('keydown', function (e) {
+			if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
 				return;
 			}
-
-			var rect = workspace.getBoundingClientRect();
-			var resizerWidth = resizer.offsetWidth || 5;
-			var maxLeftPx = rect.width - minRightPx - resizerWidth;
-
-			var newLeftPx = e.clientX - rect.left;
-			newLeftPx = Math.max(minLeftPx, Math.min(newLeftPx, maxLeftPx));
-
-			var ratio = newLeftPx / rect.width;
-			leftPane.style.flexBasis = (ratio * 100).toFixed(2) + '%';
-		});
-
-		document.addEventListener('mouseup', function () {
-			if (!isDragging) {
-				return;
-			}
-
-			isDragging = false;
-			resizer.classList.remove('is-dragging');
-			workspace.classList.remove('is-resizing');
-
-			var rect = workspace.getBoundingClientRect();
-			if (rect.width > 0) {
-				var ratio = leftPane.getBoundingClientRect().width / rect.width;
-				window.localStorage.setItem(storageKey, ratio.toFixed(4));
-			}
+			e.preventDefault();
+			var delta = e.key === 'ArrowLeft' ? -24 : 24;
+			applyLeftWidth(leftPane.offsetWidth + delta);
 		});
 	}
 
 	/**
-	 * Shared Master-Detail Workspace Helper (dirty tracking, unsaved prompt, Ctrl/Cmd+S, Up/Down navigation).
+	 * Initialize Gallery Explorer (Galleries screen).
 	 */
-	function createWorkspace(config) {
-		var opts = config || {};
-		var root = typeof opts.root === 'string' ? document.querySelector(opts.root) : opts.root;
-		if (!root) {
-			return null;
-		}
-
-		var form = root.querySelector('[data-fg-detail-form]');
-		var saveBtn = root.querySelector('[data-fg-save]');
-		var dirty = false;
-
-		function setDirty(state) {
-			dirty = Boolean(state);
-			root.classList.toggle('is-dirty', dirty);
-			if (saveBtn) {
-				saveBtn.disabled = !dirty || (typeof opts.canSave === 'function' && !opts.canSave());
-			}
-		}
-
-		function recomputeDirty() {
-			if (typeof opts.computeDirty === 'function') {
-				setDirty(opts.computeDirty());
-			}
-		}
-
-		function confirmDiscardIfDirty() {
-			if (!dirty) {
-				return true;
-			}
-			var msg = opts.unsavedMessage || 'You have unsaved changes. Discard them and continue?';
-			return window.confirm(msg);
-		}
-
-		if (form) {
-			form.addEventListener('input', recomputeDirty);
-			form.addEventListener('change', recomputeDirty);
-		}
-
-		setDirty(false);
-
-		document.addEventListener('keydown', function (event) {
-			if (typeof opts.isBusy === 'function' && opts.isBusy()) {
-				return;
-			}
-
-			var isSaveShortcut = (event.ctrlKey || event.metaKey) && !event.altKey && (event.key === 's' || event.key === 'S');
-			if (isSaveShortcut && form && !form.hidden) {
-				event.preventDefault();
-				if (dirty && typeof opts.onSave === 'function') {
-					opts.onSave();
-				}
-				return;
-			}
-
-			if (isEditableTarget(event.target)) {
-				return;
-			}
-
-			if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && typeof opts.onNavigate === 'function') {
-				opts.onNavigate(event.key === 'ArrowDown' ? 1 : -1, event);
-			}
-		});
-
-		return {
-			root: root,
-			form: form,
-			isDirty: function () {
-				return dirty;
-			},
-			setDirty: setDirty,
-			recomputeDirty: recomputeDirty,
-			confirmDiscardIfDirty: confirmDiscardIfDirty
-		};
-	}
-
-	window.FGWorkspace = {
-		create: createWorkspace,
-		initResizer: initPanelResizer,
-		copyText: copyTextWithFeedback,
-		isEditableTarget: isEditableTarget,
-		escapeHtml: escapeHtml,
-		escapeAttr: escapeAttr
-	};
-
-	document.addEventListener('DOMContentLoaded', function () {
-		initDetailsEditor();
-		initFolderExplorer();
-		initSettingsShortcodeCopy();
-		initThemeManagerWorkspace({
-			prefix: 'fg-gt',
-			config: typeof fgGalleryThemesConfig !== 'undefined' ? fgGalleryThemesConfig : null,
-			resizerStorageKey: 'fg_gallery_themes_left_ratio',
-			folderBasePath: 'gallery-themes/',
-			shortcodeAttr: 'gallery',
-			noSettingsText: 'This theme does not define configurable settings.',
-			actions: {
-				activate: 'fg_activate_gallery_theme',
-				saveSettings: 'fg_save_gallery_theme_settings',
-				installZip: 'fg_install_gallery_theme_zip',
-				deleteTheme: 'fg_delete_gallery_theme'
-			}
-		});
-		initThemeManagerWorkspace({
-			prefix: 'fg-lt',
-			config: typeof fgLightboxThemesConfig !== 'undefined' ? fgLightboxThemesConfig : null,
-			resizerStorageKey: 'fg_lightbox_themes_left_ratio',
-			folderBasePath: 'lightbox-themes/',
-			shortcodeAttr: 'lightbox',
-			noSettingsText: 'This lightbox theme does not define configurable settings.',
-			actions: {
-				activate: 'fg_activate_lightbox_theme',
-				saveSettings: 'fg_save_lightbox_theme_settings',
-				installZip: 'fg_install_lightbox_theme_zip',
-				deleteTheme: 'fg_delete_lightbox_theme'
-			}
-		});
-	});
-
-	function initSettingsShortcodeCopy() {
-		var buttons = document.querySelectorAll('.fg-copy-shortcode-btn[data-shortcode]');
-		if (!buttons.length) {
-			return;
-		}
-
-		var i18n = (typeof fgSettingsConfig !== 'undefined' && fgSettingsConfig.i18n)
-			? fgSettingsConfig.i18n
-			: {
-				copyShortcode: 'Copy',
-				copiedShortcode: 'Copied!'
-			};
-
-		buttons.forEach(function (btn) {
-			btn.addEventListener('click', function () {
-				var snippet = btn.getAttribute('data-shortcode') || '';
-				copyTextWithFeedback(snippet, btn, i18n);
-			});
-		});
-	}
-
-	function initDetailsEditor() {
-		var textarea = document.getElementById('fg-details-description');
-		if (!textarea || typeof window.quicktags !== 'function') {
-			return;
-		}
-
-		window.quicktags({
-			id: 'fg-details-description',
-			buttons: 'strong,em,link,ul,ol,li,close',
-		});
-
-		if (typeof window.QTags !== 'undefined' && typeof window.QTags._buttonsInit === 'function') {
-			window.QTags._buttonsInit();
-		}
-	}
-
-	/* =========================================================================
-	 * 1. Galleries Explorer Workspace
-	 * ========================================================================= */
-	function initFolderExplorer() {
+	function initGalleryExplorer() {
+		var config = window.fgAdminConfig || {};
+		var i18n = config.i18n || {};
 		var explorer = document.getElementById('fg-explorer');
-		var workspace = document.getElementById('fg-workspace');
-		var leftPane = document.getElementById('fg-pane-list');
-		var backBtn = document.getElementById('fg-nav-back');
+		var listPane = document.getElementById('fg-pane-list');
 		var breadcrumbList = document.getElementById('fg-breadcrumb-list');
-		var deleteBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="delete"]');
-		var uploadImageBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="upload-image"]');
-		var newFolderBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="new-folder"]');
-		var copyBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="copy"]');
-		var pasteBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="paste"]');
+		var navBackBtn = document.getElementById('fg-nav-back');
+		var navShortcodeText = document.getElementById('fg-nav-shortcode-text');
+		var navCopyShortcodeBtn = document.getElementById('fg-nav-copy-shortcode');
+		var detailsShortcodeWrap = document.getElementById('fg-details-shortcode-wrap');
+		var detailsShortcodeInput = document.getElementById('fg-details-shortcode-input');
+		var detailsCopyShortcodeBtn = document.getElementById('fg-details-copy-shortcode');
 		var imageInput = document.getElementById('fg-image-input');
-		var uploadZipBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="upload-zip"]');
-		var downloadZipBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="download-zip"]');
 		var zipInput = document.getElementById('fg-zip-input');
-		var renameBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="rename"]');
-		var regenSizesBtn = document.querySelector('#fg-explorer .fg-toolbar-btn[data-action="regenerate-sizes"]');
+		var toolbarBtns = document.querySelectorAll('.fg-toolbar-btn[data-action]');
+		var sortBtn = document.getElementById('fg-sort-btn');
+		var sortMenu = document.getElementById('fg-sort-menu');
+		var sortLabel = document.getElementById('fg-sort-label');
+		var sortIcon = document.getElementById('fg-sort-icon');
+
 		var detailsPlaceholder = document.getElementById('fg-details-placeholder');
 		var detailsForm = document.getElementById('fg-details-form');
 		var detailsUpdateBtn = document.getElementById('fg-details-update-btn');
@@ -321,359 +256,244 @@
 		var detailsTooLargeBadge = document.getElementById('fg-details-too-large-badge');
 		var detailsTitleInput = document.getElementById('fg-details-title');
 		var detailsDescInput = document.getElementById('fg-details-description');
-		var navShortcodeText = document.getElementById('fg-nav-shortcode-text');
-		var navCopyShortcodeBtn = document.getElementById('fg-nav-copy-shortcode');
-		var detailsShortcodeWrap = document.getElementById('fg-details-shortcode-wrap');
-		var detailsShortcodeInput = document.getElementById('fg-details-shortcode-input');
-		var detailsCopyShortcodeBtn = document.getElementById('fg-details-copy-shortcode');
-		var sortBtn = document.getElementById('fg-sort-btn');
-		var sortMenu = document.getElementById('fg-sort-menu');
-		var sortLabel = document.getElementById('fg-sort-label');
-		var sortIcon = document.getElementById('fg-sort-icon');
 
-		if (!explorer || !leftPane || !backBtn || !breadcrumbList || !deleteBtn || typeof fgAdminConfig === 'undefined') {
+		if (!explorer || !listPane) {
 			return;
 		}
 
-		initPanelResizer({
-			workspaceId: 'fg-workspace',
-			leftPaneId: 'fg-pane-list',
-			resizerId: 'fg-resizer',
-			storageKey: 'fg_explorer_left_ratio'
-		});
-
-		var currentPath = '';
-		var selectedPaths = new Set();
-		var anchorPath = null;
-		var clipboardItems = [];
-		var isLoading = false;
-		var detailsInitialTitle = '';
-		var detailsInitialDescription = '';
-		var currentSorting = 'custom';
-		var draggedRow = null;
+		var state = {
+			currentPath: '',
+			currentSorting: 'custom',
+			isLoading: false,
+			draggedImageName: null,
+			selectedPaths: [],
+			anchorPath: null,
+			clipboardItems: [],
+			detailsItem: null,
+			detailsBaseline: { title: '', description: '' },
+			detailsDirty: false,
+			quicktagsInitialized: false,
+		};
 
 		var sortLabels = {
-			custom: 'Custom',
-			name_asc: 'Name (A–Z)',
-			name_desc: 'Name (Z–A)',
-			date_desc: 'Date (Newest first)',
-			date_asc: 'Date (Oldest first)'
+			custom: i18n.sortCustom || 'Custom',
+			name_asc: i18n.sortNameAsc || 'Name (A–Z)',
+			name_desc: i18n.sortNameDesc || 'Name (Z–A)',
+			date_desc: i18n.sortDateDesc || 'Date (Newest first)',
+			date_asc: i18n.sortDateAsc || 'Date (Oldest first)',
 		};
 
-		var sortIconClasses = {
+		var sortIcons = {
 			custom: 'dashicons-randomize',
-			name_asc: 'dashicons-arrow-down-alt',
-			name_desc: 'dashicons-arrow-up-alt',
-			date_desc: 'dashicons-arrow-down-alt',
-			date_asc: 'dashicons-arrow-up-alt'
+			name_asc: 'dashicons-sort',
+			name_desc: 'dashicons-sort',
+			date_desc: 'dashicons-calendar-alt',
+			date_asc: 'dashicons-calendar-alt',
 		};
 
-		function isCustomSortActive() {
-			return currentSorting === 'custom';
-		}
-
-		function syncCustomSortState() {
-			var isCustom = isCustomSortActive();
-			var table = leftPane.querySelector('.fg-list-table');
-
-			if (table) {
-				table.classList.toggle('is-custom-sort', isCustom);
-			}
-
-			leftPane.querySelectorAll('tbody tr.fg-row-image').forEach(function (row) {
-				row.draggable = isCustom;
-				if (!isCustom) {
-					row.classList.remove('is-dragging-row', 'is-drag-over-top', 'is-drag-over-bottom');
-				}
-			});
-		}
-
-		function setSortDropdownOpen(isOpen) {
-			if (!sortBtn || !sortMenu) {
-				return;
-			}
-			sortMenu.hidden = !isOpen;
-			sortBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-		}
-
-		function updateSortIcon(mode) {
-			if (!sortIcon) {
-				return;
-			}
-			Object.keys(sortIconClasses).forEach(function (key) {
-				sortIcon.classList.remove(sortIconClasses[key]);
-			});
-			sortIcon.classList.add(sortIconClasses[mode] || 'dashicons-randomize');
-		}
-
-		function setActiveSortingUI(mode) {
-			var allowed = ['custom', 'name_asc', 'name_desc', 'date_desc', 'date_asc'];
-			currentSorting = allowed.indexOf(mode) !== -1 ? mode : 'custom';
-
+		function setSortingUI(sorting) {
+			var mode = sortLabels[sorting] ? sorting : 'custom';
+			state.currentSorting = mode;
 			if (sortLabel) {
-				sortLabel.textContent = sortLabels[currentSorting] || 'Custom';
+				sortLabel.textContent = sortLabels[mode];
 			}
-
+			if (sortIcon) {
+				sortIcon.className = 'dashicons ' + (sortIcons[mode] || 'dashicons-randomize');
+			}
 			if (sortMenu) {
-				sortMenu.querySelectorAll('.fg-dropdown-item').forEach(function (item) {
-					item.classList.toggle('is-active', item.dataset.value === currentSorting);
+				var items = sortMenu.querySelectorAll('.fg-dropdown-item');
+				items.forEach(function (item) {
+					var active = item.getAttribute('data-value') === mode;
+					item.classList.toggle('is-active', active);
+					item.setAttribute('aria-checked', active ? 'true' : 'false');
 				});
 			}
-
-			updateSortIcon(currentSorting);
-			syncCustomSortState();
 		}
 
-		function parseItemTimestamp(item) {
-			if (item && typeof item.mtime === 'number' && !Number.isNaN(item.mtime)) {
-				return item.mtime;
+		function closeSortMenu() {
+			if (!sortMenu || !sortBtn) {
+				return;
 			}
-			if (item && item.mtime) {
-				var num = Number(item.mtime);
-				if (!Number.isNaN(num)) {
-					return num;
-				}
-			}
-			if (item && item.date) {
-				var parsed = Date.parse(item.date);
-				if (!Number.isNaN(parsed)) {
-					return Math.floor(parsed / 1000);
-				}
-			}
-			return 0;
+			sortMenu.hidden = true;
+			sortBtn.setAttribute('aria-expanded', 'false');
 		}
 
-		function sortItemsByMode(items, mode) {
-			var list = Array.isArray(items) ? items.slice() : [];
-			if (mode === 'custom') {
-				return list;
-			}
-
-			list.sort(function (a, b) {
-				var nameA = String((a && a.name) || '');
-				var nameB = String((b && b.name) || '');
-
-				if (mode === 'name_asc') {
-					return nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' });
-				}
-				if (mode === 'name_desc') {
-					return nameB.localeCompare(nameA, undefined, { numeric: true, sensitivity: 'base' });
-				}
-
-				var timeA = parseItemTimestamp(a);
-				var timeB = parseItemTimestamp(b);
-
-				if (mode === 'date_desc') {
-					return timeA === timeB
-						? nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' })
-						: timeB - timeA;
-				}
-				if (mode === 'date_asc') {
-					return timeA === timeB
-						? nameA.localeCompare(nameB, undefined, { numeric: true, sensitivity: 'base' })
-						: timeA - timeB;
-				}
-
-				return 0;
-			});
-
-			return list;
-		}
-
-		function isDetailsDirty() {
-			if (!detailsTitleInput || !detailsDescInput || selectedPaths.size !== 1) {
-				return false;
-			}
-			return (
-				detailsTitleInput.value !== detailsInitialTitle ||
-				detailsDescInput.value !== detailsInitialDescription
-			);
-		}
-
-		var sharedWorkspace = createWorkspace({
-			root: '#fg-workspace',
-			unsavedMessage: fgAdminConfig.i18n.unsavedConfirm || 'You have unsaved changes. Discard them and continue?',
-			isBusy: function () {
-				return isLoading;
-			},
-			canSave: function () {
-				return !isLoading && selectedPaths.size === 1;
-			},
-			computeDirty: function () {
-				return isDetailsDirty();
-			},
-			onSave: function () {
-				if (detailsForm) {
-					detailsForm.dispatchEvent(new Event('submit', { cancelable: true }));
-				}
-			},
-			onNavigate: function (direction, e) {
-				if (selectedPaths.size === 0) {
-					return;
-				}
-				var rows = getOrderedRows();
-				if (rows.length === 0) {
-					return;
-				}
-				var currentIndex = rows.findIndex(function (row) {
-					return selectedPaths.has(normalizePath(row.dataset.path));
-				});
-				if (currentIndex === -1) {
-					return;
-				}
-				var nextIndex = currentIndex + direction;
-				if (nextIndex < 0 || nextIndex >= rows.length) {
-					return;
-				}
-				e.preventDefault();
-				if (!sharedWorkspace.confirmDiscardIfDirty()) {
-					return;
-				}
-				var nextRow = rows[nextIndex];
-				var nextPath = normalizePath(nextRow.dataset.path);
-				selectedPaths.clear();
-				selectedPaths.add(nextPath);
-				anchorPath = nextPath;
-				applySelectionClasses();
-				if (typeof nextRow.scrollIntoView === 'function') {
-					nextRow.scrollIntoView({ block: 'nearest' });
-				}
-			}
-		});
-
-		function setExplorerLoading(state) {
-			isLoading = Boolean(state);
-			if (isLoading) {
-				setSortDropdownOpen(false);
-			}
-			if (explorer) {
-				explorer.classList.toggle('is-loading', isLoading);
-				explorer.classList.toggle('is-busy', isLoading);
-			}
-			if (workspace) {
-				workspace.classList.toggle('is-loading', isLoading);
-				workspace.classList.toggle('is-busy', isLoading);
-			}
-			if (leftPane) {
-				leftPane.classList.toggle('is-loading', isLoading);
-			}
-			syncToolbarState();
-		}
-
-		function buildShortcode(path) {
-			var clean = normalizePath(path);
+		function buildGalleryShortcode(folderPath) {
+			var clean = String(folderPath || '').replace(/^\/+|\/+$/g, '');
 			if (!clean) {
 				return '[folder_gallery]';
 			}
 			var safeAttr = clean.replace(/"/g, '&quot;');
-			return '[folder_gallery path="' + safeAttr + '"]';
+			return '[folder_gallery folder="' + safeAttr + '"]';
 		}
 
-		function syncDetailsDirtyState() {
-			var isDirty = isDetailsDirty();
-			if (sharedWorkspace) {
-				sharedWorkspace.recomputeDirty();
+		function updateNavShortcode(folderPath) {
+			if (!navShortcodeText) {
+				return;
 			}
-			if (detailsUpdateBtn) {
-				detailsUpdateBtn.disabled = isLoading || selectedPaths.size !== 1 || !isDirty;
+			navShortcodeText.textContent = buildGalleryShortcode(folderPath);
+		}
+
+		if (navCopyShortcodeBtn && navShortcodeText) {
+			navCopyShortcodeBtn.addEventListener('click', function () {
+				copyTextWithFeedback(navShortcodeText.textContent.trim(), navCopyShortcodeBtn, i18n);
+			});
+		}
+
+		if (detailsCopyShortcodeBtn && detailsShortcodeInput) {
+			detailsCopyShortcodeBtn.addEventListener('click', function () {
+				copyTextWithFeedback(detailsShortcodeInput.value.trim(), detailsCopyShortcodeBtn, i18n);
+			});
+		}
+
+		var clipboardStorageKey = 'fg_admin_clipboard_' + (config.userId || 0);
+
+		function loadClipboardFromStorage() {
+			try {
+				var raw = window.sessionStorage.getItem(clipboardStorageKey);
+				if (!raw) {
+					return [];
+				}
+				var parsed = JSON.parse(raw);
+				return Array.isArray(parsed) ? parsed : [];
+			} catch (e) {
+				return [];
 			}
 		}
 
-		function isFileTooLarge(file) {
-			var maxBytes = Number(fgAdminConfig.maxUploadBytes) || 0;
-			return maxBytes > 0 && file && typeof file.size === 'number' && file.size > maxBytes;
+		function saveClipboardToStorage(items) {
+			try {
+				window.sessionStorage.setItem(clipboardStorageKey, JSON.stringify(items));
+			} catch (e) {
+				// Ignore storage quota / privacy errors.
+			}
 		}
 
-		function formatTooLargeMessage(fileName) {
-			var template = fgAdminConfig.i18n.fileTooLarge || 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.';
-			return template
-				.replace('%1$s', fileName)
-				.replace('%2$s', fgAdminConfig.maxUploadLabel || '');
-		}
+		state.clipboardItems = loadClipboardFromStorage();
 
-		function normalizePath(rawPath) {
-			if (!rawPath) {
+		var lastPathStorageKey = 'fg_admin_last_path_' + (config.userId || 0);
+
+		function loadLastFolderFromStorage() {
+			try {
+				var saved = window.localStorage.getItem(lastPathStorageKey);
+				return typeof saved === 'string' ? saved.replace(/^\/+|\/+$/g, '') : '';
+			} catch (e) {
 				return '';
 			}
-			return String(rawPath)
-				.replace(/\\/g, '/')
-				.replace(/^\/+|\/+$/g, '');
 		}
 
-		function getParentPath(path) {
-			var clean = normalizePath(path);
-			if (!clean) {
-				return '';
+		function saveLastFolderToStorage(folderPath) {
+			try {
+				var clean = String(folderPath || '').replace(/^\/+|\/+$/g, '');
+				window.localStorage.setItem(lastPathStorageKey, clean);
+			} catch (e) {
+				// Ignore storage errors.
 			}
-			var parts = clean.split('/');
-			parts.pop();
-			return parts.join('/');
 		}
 
-		function getOrderedRows() {
-			return Array.from(leftPane.querySelectorAll('.fg-row'));
+		function initDescriptionQuicktags() {
+			if (state.quicktagsInitialized || !detailsDescInput || typeof window.quicktags !== 'function') {
+				return;
+			}
+			try {
+				window.quicktags({
+					id: 'fg-details-description',
+					buttons: 'strong,em,link,block,ul,ol,li,close',
+				});
+				if (window.QTags && typeof window.QTags._buttonsInit === 'function') {
+					window.QTags._buttonsInit();
+				}
+				state.quicktagsInitialized = true;
+			} catch (e) {
+				// Fallback to plain textarea if Quicktags is unavailable.
+			}
 		}
 
-		function getRowItemData(row) {
-			var path = normalizePath(row.dataset.path);
+		function setDetailsStatus(message, isError) {
+			if (!detailsStatus) {
+				return;
+			}
+			detailsStatus.textContent = message || '';
+			detailsStatus.classList.toggle('is-error', Boolean(isError));
+			detailsStatus.classList.toggle('is-success', Boolean(message) && !isError);
+		}
+
+		function updateDetailsDirtyState() {
+			if (!state.detailsItem || !detailsUpdateBtn || !detailsTitleInput || !detailsDescInput) {
+				state.detailsDirty = false;
+				return;
+			}
+			var currentTitle = detailsTitleInput.value;
+			var currentDesc = detailsDescInput.value;
+			var dirty = currentTitle !== state.detailsBaseline.title || currentDesc !== state.detailsBaseline.description;
+			state.detailsDirty = dirty;
+			detailsUpdateBtn.disabled = !dirty || state.isLoading;
+			if (dirty) {
+				setDetailsStatus('', false);
+			}
+		}
+
+		function confirmDiscardDetailsIfNeeded() {
+			if (!state.detailsDirty) {
+				return true;
+			}
+			return window.confirm(i18n.unsavedConfirm || 'You have unsaved changes. Discard them and continue?');
+		}
+
+		function clearDetailsPane(messageText) {
+			state.detailsItem = null;
+			state.detailsBaseline = { title: '', description: '' };
+			state.detailsDirty = false;
+			setDetailsStatus('', false);
+
+			if (detailsForm) {
+				detailsForm.hidden = true;
+			}
+			if (detailsShortcodeWrap) {
+				detailsShortcodeWrap.hidden = true;
+			}
+			if (detailsShortcodeInput) {
+				detailsShortcodeInput.value = '';
+			}
+			if (detailsPlaceholder) {
+				detailsPlaceholder.textContent = messageText || i18n.detailsEmpty || 'Select a folder or image to view and edit its details.';
+				detailsPlaceholder.hidden = false;
+			}
+		}
+
+		function populateDetailsFromRow(row) {
+			if (!row || !detailsForm || !detailsPlaceholder) {
+				clearDetailsPane();
+				return;
+			}
+
+			var kind = row.getAttribute('data-kind') || 'image';
+			var path = row.getAttribute('data-path') || '';
 			var labelEl = row.querySelector('.fg-item-label');
-			var thumbEl = row.querySelector('.fg-thumb');
-			return {
-				path: path,
-				kind: row.dataset.kind || 'image',
-				name: labelEl ? labelEl.textContent.trim() : path.split('/').pop(),
-				url: thumbEl ? thumbEl.getAttribute('src') : '',
-				title: row.dataset.title || '',
-				description: row.dataset.description || '',
-				width: parseInt(row.dataset.width || '0', 10) || 0,
-				height: parseInt(row.dataset.height || '0', 10) || 0,
-				megapixels: parseFloat(row.dataset.megapixels || '0') || 0,
-				tooLarge: row.dataset.tooLarge === '1',
-			};
-		}
+			var name = labelEl ? labelEl.textContent : path.split('/').pop();
+			var title = row.getAttribute('data-title') || '';
+			var description = row.getAttribute('data-description') || '';
 
-		function syncDetailsPanel() {
-			if (!detailsPlaceholder || !detailsForm) {
-				return;
-			}
+			state.detailsItem = { kind: kind, path: path, name: name };
+			state.detailsBaseline = { title: title, description: description };
+			state.detailsDirty = false;
 
-			if (detailsStatus) {
-				detailsStatus.textContent = '';
-			}
-
-			if (selectedPaths.size === 0) {
-				detailsInitialTitle = '';
-				detailsInitialDescription = '';
-				detailsForm.hidden = true;
-				detailsPlaceholder.hidden = false;
-				detailsPlaceholder.textContent = fgAdminConfig.i18n.detailsEmpty;
-				syncDetailsDirtyState();
-				return;
-			}
-
-			if (selectedPaths.size > 1) {
-				detailsInitialTitle = '';
-				detailsInitialDescription = '';
-				detailsForm.hidden = true;
-				detailsPlaceholder.hidden = false;
-				detailsPlaceholder.textContent = fgAdminConfig.i18n.detailsMulti.replace('%d', String(selectedPaths.size));
-				syncDetailsDirtyState();
-				return;
-			}
-
-			var items = getSelectedItemsData();
-			if (items.length !== 1) {
-				return;
-			}
-
-			var item = items[0];
 			detailsPlaceholder.hidden = true;
 			detailsForm.hidden = false;
+			setDetailsStatus('', false);
 
-			if (item.kind === 'folder') {
-				detailsFolderIcon.hidden = false;
-				detailsImage.hidden = true;
-				detailsImage.removeAttribute('src');
+			if (detailsFilename) {
+				detailsFilename.textContent = name;
+			}
+
+			if (kind === 'folder') {
+				if (detailsFolderIcon) {
+					detailsFolderIcon.hidden = false;
+				}
+				if (detailsImage) {
+					detailsImage.hidden = true;
+					detailsImage.removeAttribute('src');
+				}
 				if (detailsDimensionsWrap) {
 					detailsDimensionsWrap.hidden = true;
 				}
@@ -681,915 +501,722 @@
 					detailsTooLargeBadge.hidden = true;
 				}
 				if (detailsShortcodeWrap && detailsShortcodeInput) {
-					detailsShortcodeInput.value = buildShortcode(item.path);
+					detailsShortcodeInput.value = buildGalleryShortcode(path);
 					detailsShortcodeWrap.hidden = false;
 				}
 			} else {
-				detailsFolderIcon.hidden = true;
-				detailsImage.hidden = false;
-				detailsImage.src = item.url || '';
-				detailsImage.alt = item.name;
+				var mediumImg = row.querySelector('td.fg-col-variant:last-child img.fg-variant-thumb');
+				var thumbImg = row.querySelector('.fg-thumb');
+				var previewSrc = (mediumImg && mediumImg.getAttribute('src')) || (thumbImg && thumbImg.getAttribute('src')) || '';
+				var imgWidth = parseInt(row.getAttribute('data-width') || '0', 10);
+				var imgHeight = parseInt(row.getAttribute('data-height') || '0', 10);
+				var imgMp = parseFloat(row.getAttribute('data-megapixels') || '0');
+				var isTooLarge = row.getAttribute('data-too-large') === '1';
+
+				if (detailsFolderIcon) {
+					detailsFolderIcon.hidden = true;
+				}
+				if (detailsImage) {
+					detailsImage.src = previewSrc;
+					detailsImage.alt = name;
+					detailsImage.hidden = !previewSrc;
+				}
 				if (detailsDimensionsWrap && detailsDimensions) {
-					if (item.width > 0 && item.height > 0) {
-						var dimLabel = String(item.width) + ' × ' + String(item.height) + ' px';
-						if (item.megapixels > 0) {
-							dimLabel += ' (' + String(item.megapixels) + ' MP)';
-						}
-						detailsDimensions.textContent = dimLabel;
+					if (imgWidth > 0 && imgHeight > 0) {
+						detailsDimensions.textContent = imgWidth + ' × ' + imgHeight + ' px (' + imgMp.toFixed(2) + ' MP)';
 						detailsDimensionsWrap.hidden = false;
 					} else {
-						detailsDimensions.textContent = '';
 						detailsDimensionsWrap.hidden = true;
 					}
 				}
 				if (detailsTooLargeBadge) {
-					detailsTooLargeBadge.hidden = !item.tooLarge;
+					detailsTooLargeBadge.hidden = !isTooLarge;
 				}
-				if (detailsShortcodeWrap && detailsShortcodeInput) {
-					detailsShortcodeInput.value = '';
+				if (detailsShortcodeWrap) {
 					detailsShortcodeWrap.hidden = true;
 				}
-			}
-
-			detailsInitialTitle = item.title || '';
-			detailsInitialDescription = item.description || '';
-			detailsFilename.textContent = item.name;
-			detailsTitleInput.value = detailsInitialTitle;
-			detailsDescInput.value = detailsInitialDescription;
-
-			syncDetailsDirtyState();
-		}
-
-		function syncToolbarState() {
-			var hasSelection = selectedPaths.size > 0;
-			backBtn.disabled = (currentPath === '') || isLoading;
-			deleteBtn.disabled = isLoading || !hasSelection;
-			if (uploadImageBtn) {
-				uploadImageBtn.disabled = isLoading;
-			}
-			if (newFolderBtn) {
-				newFolderBtn.disabled = isLoading;
-			}
-			if (copyBtn) {
-				copyBtn.disabled = isLoading || !hasSelection;
-			}
-			if (pasteBtn) {
-				pasteBtn.disabled = isLoading || clipboardItems.length === 0;
-			}
-			if (uploadZipBtn) {
-				uploadZipBtn.disabled = isLoading;
-			}
-			if (downloadZipBtn) {
-				downloadZipBtn.disabled = isLoading;
-			}
-			if (renameBtn) {
-				renameBtn.disabled = isLoading || selectedPaths.size !== 1;
-			}
-			if (regenSizesBtn) {
-				regenSizesBtn.disabled = isLoading;
-			}
-			if (sortBtn) {
-				sortBtn.disabled = isLoading;
-			}
-			syncDetailsDirtyState();
-		}
-
-		function getZipFilenameFromDisposition(disposition, fallbackPath) {
-			if (disposition) {
-				var utf8Match = disposition.match(/filename\*=UTF-8''([^;\r\n]+)/i);
-				if (utf8Match && utf8Match[1]) {
-					try {
-						return decodeURIComponent(utf8Match[1]).replace(/["']/g, '').trim();
-					} catch (e) {
-						// Fallback below.
-					}
-				}
-				var plainMatch = disposition.match(/filename="?([^";\r\n]+)"?/i);
-				if (plainMatch && plainMatch[1]) {
-					return plainMatch[1].trim();
+				if (detailsShortcodeInput) {
+					detailsShortcodeInput.value = '';
 				}
 			}
 
-			var clean = normalizePath(fallbackPath);
-			if (!clean) {
-				return 'folder-gallery.zip';
+			if (detailsTitleInput) {
+				detailsTitleInput.value = title;
 			}
-			var parts = clean.split('/');
-			var lastSeg = parts[parts.length - 1] || 'folder-gallery';
-			return lastSeg + '.zip';
+			if (detailsDescInput) {
+				detailsDescInput.value = description;
+			}
+			if (detailsUpdateBtn) {
+				detailsUpdateBtn.disabled = true;
+			}
+
+			initDescriptionQuicktags();
 		}
 
-		function downloadCurrentFolderZip() {
-			if (isLoading) {
+		function syncDetailsPaneWithSelection() {
+			if (state.selectedPaths.length === 0) {
+				clearDetailsPane(i18n.detailsEmpty);
 				return;
 			}
 
-			var fallbackErr = (fgAdminConfig.i18n && fgAdminConfig.i18n.downloadError)
-				|| 'Could not download the ZIP archive.';
+			if (state.selectedPaths.length > 1) {
+				var tpl = i18n.detailsMulti || '%d items selected. Select a single folder or image to edit details.';
+				clearDetailsPane(tpl.replace('%d', String(state.selectedPaths.length)));
+				return;
+			}
 
-			setExplorerLoading(true);
+			var targetPath = state.selectedPaths[0];
+			if (state.detailsItem && state.detailsItem.path === targetPath) {
+				return;
+			}
 
-			var formData = new URLSearchParams();
-			formData.append('action', 'fg_download_zip');
-			formData.append('nonce', fgAdminConfig.nonce);
-			formData.append('path', currentPath);
+			var row = getRowByPath(targetPath);
+			if (row) {
+				populateDetailsFromRow(row);
+			} else {
+				clearDetailsPane(i18n.detailsEmpty);
+			}
+		}
 
-			fetch(fgAdminConfig.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-				},
-				body: formData.toString(),
-			})
-				.then(function (response) {
-					var contentType = response.headers.get('content-type') || '';
-					if (!response.ok || contentType.indexOf('application/json') !== -1) {
-						return response.text().then(function (rawText) {
-							var parsed = null;
-							if (rawText) {
-								try {
-									parsed = JSON.parse(rawText);
-								} catch (e) {
-									parsed = null;
-								}
-							}
-							var msg = (parsed && parsed.data && parsed.data.message)
-								? parsed.data.message
-								: fallbackErr;
-							throw new Error(msg);
-						});
+		function getRows() {
+			return Array.prototype.slice.call(listPane.querySelectorAll('.fg-row'));
+		}
+
+		function getRowByPath(path) {
+			var rows = getRows();
+			for (var i = 0; i < rows.length; i++) {
+				if (rows[i].getAttribute('data-path') === path) {
+					return rows[i];
+				}
+			}
+			return null;
+		}
+
+		function getSelectedItems() {
+			return state.selectedPaths
+				.map(function (path) {
+					var row = getRowByPath(path);
+					if (!row) {
+						return null;
 					}
-
-					var disposition = response.headers.get('content-disposition') || '';
-					var filename = getZipFilenameFromDisposition(disposition, currentPath);
-					return response.blob().then(function (blob) {
-						return { blob: blob, filename: filename };
-					});
+					var labelEl = row.querySelector('.fg-item-label');
+					return {
+						path: path,
+						kind: row.getAttribute('data-kind') || 'image',
+						name: labelEl ? labelEl.textContent : path.split('/').pop(),
+					};
 				})
-				.then(function (result) {
-					if (!result || !result.blob) {
-						throw new Error(fallbackErr);
+				.filter(Boolean);
+		}
+
+		function updateToolbarState() {
+			var selectedCount = state.selectedPaths.length;
+			var hasSelection = selectedCount > 0;
+			var singleSelection = selectedCount === 1;
+			var hasClipboard = state.clipboardItems.length > 0;
+
+			if (navBackBtn) {
+				navBackBtn.disabled = state.isLoading || state.currentPath === '';
+			}
+
+			toolbarBtns.forEach(function (btn) {
+				var action = btn.getAttribute('data-action');
+				if (state.isLoading) {
+					btn.disabled = true;
+					return;
+				}
+				if (action === 'copy' || action === 'delete') {
+					btn.disabled = !hasSelection;
+				} else if (action === 'rename') {
+					btn.disabled = !singleSelection;
+				} else if (action === 'paste') {
+					btn.disabled = !hasClipboard;
+				} else {
+					btn.disabled = false;
+				}
+			});
+
+			if (detailsUpdateBtn) {
+				detailsUpdateBtn.disabled = state.isLoading || !state.detailsDirty;
+			}
+		}
+
+		function applySelectionVisuals() {
+			var selectedSet = Object.create(null);
+			state.selectedPaths.forEach(function (p) {
+				selectedSet[p] = true;
+			});
+
+			getRows().forEach(function (row) {
+				var p = row.getAttribute('data-path');
+				row.classList.toggle('is-selected', Boolean(selectedSet[p]));
+			});
+
+			updateToolbarState();
+			syncDetailsPaneWithSelection();
+		}
+
+		function clearSelection(force) {
+			if (!force && !confirmDiscardDetailsIfNeeded()) {
+				return false;
+			}
+			state.selectedPaths = [];
+			state.anchorPath = null;
+			applySelectionVisuals();
+			return true;
+		}
+
+		function selectSingle(path, force) {
+			if (!force && !(state.selectedPaths.length === 1 && state.selectedPaths[0] === path)) {
+				if (!confirmDiscardDetailsIfNeeded()) {
+					return false;
+				}
+			}
+			state.selectedPaths = path ? [path] : [];
+			state.anchorPath = path || null;
+			applySelectionVisuals();
+			return true;
+		}
+
+		function toggleSelection(path) {
+			if (!confirmDiscardDetailsIfNeeded()) {
+				return;
+			}
+			var idx = state.selectedPaths.indexOf(path);
+			if (idx === -1) {
+				state.selectedPaths.push(path);
+			} else {
+				state.selectedPaths.splice(idx, 1);
+			}
+			state.anchorPath = path;
+			applySelectionVisuals();
+		}
+
+		function selectRangeTo(targetPath) {
+			if (!confirmDiscardDetailsIfNeeded()) {
+				return;
+			}
+			var rows = getRows();
+			if (!rows.length) {
+				return;
+			}
+
+			var paths = rows.map(function (r) {
+				return r.getAttribute('data-path');
+			});
+
+			var targetIdx = paths.indexOf(targetPath);
+			if (targetIdx === -1) {
+				return;
+			}
+
+			var anchorIdx = state.anchorPath ? paths.indexOf(state.anchorPath) : -1;
+			if (anchorIdx === -1) {
+				anchorIdx = targetIdx;
+				state.anchorPath = targetPath;
+			}
+
+			var start = Math.min(anchorIdx, targetIdx);
+			var end = Math.max(anchorIdx, targetIdx);
+			state.selectedPaths = paths.slice(start, end + 1);
+			applySelectionVisuals();
+		}
+
+		function selectAllRows() {
+			if (!confirmDiscardDetailsIfNeeded()) {
+				return;
+			}
+			var rows = getRows();
+			state.selectedPaths = rows.map(function (r) {
+				return r.getAttribute('data-path');
+			});
+			state.anchorPath = state.selectedPaths.length ? state.selectedPaths[0] : null;
+			applySelectionVisuals();
+		}
+
+		function setLoading(loading) {
+			state.isLoading = loading;
+			explorer.classList.toggle('is-loading', loading);
+			updateToolbarState();
+		}
+
+		function renderBreadcrumbs(path) {
+			if (!breadcrumbList) {
+				return;
+			}
+
+			var clean = (path || '').replace(/^\/+|\/+$/g, '');
+			var segments = clean ? clean.split('/') : [];
+			var itemsHtml = '';
+
+			itemsHtml += '<li class="fg-breadcrumb-item' + (segments.length === 0 ? ' is-current' : '') + '">';
+			itemsHtml += '<a href="#" data-path="">galleries</a>';
+			itemsHtml += '</li>';
+
+			var accumulated = '';
+			for (var i = 0; i < segments.length; i++) {
+				accumulated = accumulated ? accumulated + '/' + segments[i] : segments[i];
+				var isLast = i === segments.length - 1;
+				itemsHtml += '<li class="fg-breadcrumb-sep" aria-hidden="true">/</li>';
+				itemsHtml += '<li class="fg-breadcrumb-item' + (isLast ? ' is-current' : '') + '">';
+				itemsHtml += '<a href="#" data-path="' + escapeAttr(accumulated) + '">' + escapeHtml(segments[i]) + '</a>';
+				itemsHtml += '</li>';
+			}
+
+			breadcrumbList.innerHTML = itemsHtml;
+		}
+
+		function renderListing(data) {
+			var folders = Array.isArray(data.folders) ? data.folders : [];
+			var images = Array.isArray(data.images) ? data.images : [];
+
+			if (folders.length === 0 && images.length === 0) {
+				var emptyText = i18n.emptyFolder || 'This folder is empty.';
+				listPane.innerHTML = '<div class="fg-pane-placeholder">' + escapeHtml(emptyText) + '</div>';
+				clearSelection(true);
+				return;
+			}
+
+			var html = '<table class="fg-list-table">';
+			html += '<thead><tr>';
+			html += '<th class="fg-col-name">Name</th>';
+			html += '<th class="fg-col-date">Date</th>';
+			html += '<th class="fg-col-type">Type</th>';
+			html += '<th class="fg-col-size">Size</th>';
+			html += '<th class="fg-col-variant">S</th>';
+			html += '<th class="fg-col-variant">M</th>';
+			html += '</tr></thead><tbody>';
+
+			folders.forEach(function (folder) {
+				var count = parseInt(folder.image_count, 10) || 0;
+				var tpl = count === 1 ? (i18n.singleImage || '%d image') : (i18n.pluralImages || '%d images');
+				var sizeLabel = tpl.replace('%d', String(count));
+
+				html += '<tr class="fg-row fg-row-folder" data-kind="folder" data-path="' + escapeAttr(folder.path) + '" data-title="' + escapeAttr(folder.title || '') + '" data-description="' + escapeAttr(folder.description || '') + '">';
+				html += '<td class="fg-col-name"><span class="fg-item-name-cell">';
+				html += '<span class="fg-folder-icon" aria-hidden="true"><span class="dashicons dashicons-portfolio"></span></span>';
+				html += '<span class="fg-item-label">' + escapeHtml(folder.name) + '</span>';
+				html += '</span></td>';
+				html += '<td class="fg-col-date">' + escapeHtml(folder.date || '—') + '</td>';
+				html += '<td class="fg-col-type">' + escapeHtml(folder.type || i18n.folder || 'Folder') + '</td>';
+				html += '<td class="fg-col-size">' + escapeHtml(sizeLabel) + '</td>';
+				html += '<td class="fg-col-variant">—</td>';
+				html += '<td class="fg-col-variant">—</td>';
+				html += '</tr>';
+			});
+
+			images.forEach(function (image) {
+				var variants = image.variants || {};
+				var smallV = variants.small || {};
+				var mediumV = variants.medium || {};
+				var imgW = parseInt(image.width, 10) || 0;
+				var imgH = parseInt(image.height, 10) || 0;
+				var imgMp = parseFloat(image.megapixels) || 0;
+				var tooLarge = Boolean(image.too_large);
+				var thumbSrc = (smallV.exists && smallV.url) ? smallV.url : image.url;
+				var tooLargeLabel = i18n.imageTooLarge || 'Image too large';
+
+				html += '<tr class="fg-row fg-row-image' + (tooLarge ? ' is-too-large' : '') + '" draggable="true" data-kind="image" data-name="' + escapeAttr(image.name) + '" data-path="' + escapeAttr(image.path) + '" data-title="' + escapeAttr(image.title || '') + '" data-description="' + escapeAttr(image.description || '') + '" data-width="' + escapeAttr(imgW) + '" data-height="' + escapeAttr(imgH) + '" data-megapixels="' + escapeAttr(imgMp) + '" data-too-large="' + (tooLarge ? '1' : '0') + '">';
+				html += '<td class="fg-col-name"><span class="fg-item-name-cell">';
+				html += '<img class="fg-thumb" src="' + escapeAttr(thumbSrc) + '" alt="' + escapeAttr(image.name) + '" loading="lazy">';
+				if (tooLarge) {
+					html += '<span class="fg-warning-badge" title="' + escapeAttr(tooLargeLabel) + '" aria-label="' + escapeAttr(tooLargeLabel) + '">';
+					html += '<span class="dashicons dashicons-warning" aria-hidden="true"></span>';
+					html += '</span>';
+				}
+				html += '<span class="fg-item-label">' + escapeHtml(image.name) + '</span>';
+				html += '</span></td>';
+				html += '<td class="fg-col-date">' + escapeHtml(image.date || '—') + '</td>';
+				html += '<td class="fg-col-type">' + escapeHtml(image.type || '') + '</td>';
+				html += '<td class="fg-col-size">' + escapeHtml(image.size || '') + '</td>';
+
+				html += '<td class="fg-col-variant">';
+				if (smallV.exists && smallV.url) {
+					html += '<img class="fg-variant-thumb" src="' + escapeAttr(smallV.url) + '" alt="' + escapeAttr(i18n.smallVariant || 'Small') + '" title="' + escapeAttr(smallV.width + '×' + smallV.height) + '" loading="lazy">';
+				} else {
+					html += '<span class="fg-variant-missing">—</span>';
+				}
+				html += '</td>';
+
+				html += '<td class="fg-col-variant">';
+				if (mediumV.exists && mediumV.url) {
+					html += '<img class="fg-variant-thumb" src="' + escapeAttr(mediumV.url) + '" alt="' + escapeAttr(i18n.mediumVariant || 'Medium') + '" title="' + escapeAttr(mediumV.width + '×' + mediumV.height) + '" loading="lazy">';
+				} else {
+					html += '<span class="fg-variant-missing">—</span>';
+				}
+				html += '</td>';
+
+				html += '</tr>';
+			});
+
+			html += '</tbody></table>';
+			listPane.innerHTML = html;
+
+			state.selectedPaths = state.selectedPaths.filter(function (p) {
+				return Boolean(getRowByPath(p));
+			});
+			if (state.anchorPath && !getRowByPath(state.anchorPath)) {
+				state.anchorPath = state.selectedPaths.length ? state.selectedPaths[0] : null;
+			}
+			applySelectionVisuals();
+		}
+
+		function loadFolder(targetPath, options) {
+			var opts = options || {};
+			if (state.isLoading || !config.ajaxUrl || !config.nonce) {
+				return;
+			}
+			if (!opts.skipUnsavedCheck && !confirmDiscardDetailsIfNeeded()) {
+				return;
+			}
+
+			var requestedPath = String(targetPath || '').replace(/^\/+|\/+$/g, '');
+			var isInitialSavedFallback = Boolean(opts.fallbackToRootOnMissing && requestedPath !== '');
+
+			setLoading(true);
+
+			postAjax(
+				config.ajaxUrl,
+				config.nonce,
+				'fg_scan_folder',
+				{
+					path: requestedPath,
+					fallback_to_root: isInitialSavedFallback ? '1' : '0',
+				},
+				i18n.unknownError || 'Could not load folder contents.'
+			)
+				.then(function (payload) {
+					if (!payload || !payload.success || !payload.data) {
+						throw new Error((payload && payload.data && payload.data.message) || i18n.unknownError || 'Error');
 					}
-					var url = window.URL.createObjectURL(result.blob);
-					var link = document.createElement('a');
-					link.href = url;
-					link.download = result.filename;
-					link.style.display = 'none';
-					document.body.appendChild(link);
-					link.click();
-					document.body.removeChild(link);
-					window.setTimeout(function () {
-						window.URL.revokeObjectURL(url);
-					}, 1000);
+					if (opts.clearSelectionOnLoad) {
+						state.selectedPaths = [];
+						state.anchorPath = null;
+					}
+					state.currentPath = payload.data.path || '';
+
+					saveLastFolderToStorage(state.currentPath);
+					setSortingUI(payload.data.sorting || 'custom');
+					renderBreadcrumbs(state.currentPath);
+					updateNavShortcode(state.currentPath);
+					renderListing(payload.data);
+					setLoading(false);
 				})
 				.catch(function (err) {
-					var msg = (err && err.message) ? err.message : fallbackErr;
-					window.alert(msg);
-				})
-				.finally(function () {
-					setExplorerLoading(false);
+					setLoading(false);
+					if (isInitialSavedFallback) {
+						saveLastFolderToStorage('');
+						loadFolder('', {
+							clearSelectionOnLoad: true,
+							skipUnsavedCheck: true,
+							fallbackToRootOnMissing: false,
+						});
+						return;
+					}
+					window.alert(err && err.message ? err.message : (i18n.unknownError || 'Could not load folder contents.'));
 				});
 		}
 
-		function regenerateCurrentFolderSizes() {
-			if (isLoading) {
+		function copySelectedToClipboard() {
+			var items = getSelectedItems();
+			if (!items.length) {
+				return;
+			}
+			state.clipboardItems = items;
+			saveClipboardToStorage(items);
+			updateToolbarState();
+		}
+
+		function pasteFromClipboard() {
+			if (state.isLoading || !state.clipboardItems.length || !config.ajaxUrl || !config.nonce) {
 				return;
 			}
 
-			setExplorerLoading(true);
+			setLoading(true);
 
-			var formData = new URLSearchParams();
-			formData.append('action', 'fg_regenerate_sizes');
-			formData.append('nonce', fgAdminConfig.nonce);
-			formData.append('path', currentPath);
-
-			fetch(fgAdminConfig.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+			postAjax(
+				config.ajaxUrl,
+				config.nonce,
+				'fg_paste_item',
+				{
+					target_path: state.currentPath,
+					'source_paths[]': state.clipboardItems.map(function (item) {
+						return item.path;
+					}),
 				},
-				body: formData.toString(),
-			})
-				.then(function (response) {
-					return response.json();
-				})
+				i18n.pasteError || 'Could not paste the copied item(s).'
+			)
 				.then(function (payload) {
 					if (!payload || !payload.success) {
-						var errMsg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: (fgAdminConfig.i18n.regenError || 'Could not regenerate image sizes for this folder.');
-						window.alert(errMsg);
-						setExplorerLoading(false);
-						return;
+						throw new Error((payload && payload.data && payload.data.message) || i18n.pasteError || 'Error');
 					}
-
-					navigateTo(currentPath, { force: true, skipDirtyPrompt: true });
+					if (payload.data && Array.isArray(payload.data.errors) && payload.data.errors.length) {
+						window.alert(payload.data.errors.join('\n'));
+					}
+					setLoading(false);
+					loadFolder(state.currentPath, { skipUnsavedCheck: true });
 				})
-				.catch(function () {
-					window.alert(fgAdminConfig.i18n.regenError || 'Could not regenerate image sizes for this folder.');
-					setExplorerLoading(false);
+				.catch(function (err) {
+					setLoading(false);
+					window.alert(err && err.message ? err.message : (i18n.pasteError || 'Could not paste the copied item(s).'));
+				});
+		}
+
+		function changeFolderSorting(newSorting) {
+			if (state.isLoading || !config.ajaxUrl || !config.nonce) {
+				return;
+			}
+			closeSortMenu();
+			setLoading(true);
+
+			postAjax(
+				config.ajaxUrl,
+				config.nonce,
+				'fg_set_sorting',
+				{
+					path: state.currentPath,
+					sorting: newSorting,
+				},
+				i18n.unknownError || 'Could not update sorting.'
+			)
+				.then(function (payload) {
+					if (!payload || !payload.success) {
+						throw new Error((payload && payload.data && payload.data.message) || i18n.unknownError || 'Error');
+					}
+					setSortingUI((payload.data && payload.data.sorting) || newSorting);
+					setLoading(false);
+					loadFolder(state.currentPath, { skipUnsavedCheck: true });
+				})
+				.catch(function (err) {
+					setLoading(false);
+					window.alert(err && err.message ? err.message : (i18n.unknownError || 'Could not update sorting.'));
+				});
+		}
+
+		function persistCustomImageOrder() {
+			if (!config.ajaxUrl || !config.nonce) {
+				return;
+			}
+			var imageNames = Array.prototype.slice
+				.call(listPane.querySelectorAll('.fg-row-image'))
+				.map(function (row) {
+					return row.getAttribute('data-name') || '';
+				})
+				.filter(Boolean);
+
+			if (!imageNames.length) {
+				return;
+			}
+
+			setSortingUI('custom');
+
+			postAjax(
+				config.ajaxUrl,
+				config.nonce,
+				'fg_save_custom_order',
+				{
+					path: state.currentPath,
+					set_custom: '1',
+					'order[]': imageNames,
+				},
+				i18n.unknownError || 'Could not save custom order.'
+			).catch(function (err) {
+				window.alert(err && err.message ? err.message : (i18n.unknownError || 'Could not save custom order.'));
+			});
+		}
+
+		function regenerateCurrentFolderSizes() {
+			if (state.isLoading || !config.ajaxUrl || !config.nonce) {
+				return;
+			}
+
+			setLoading(true);
+
+			postAjax(
+				config.ajaxUrl,
+				config.nonce,
+				'fg_regenerate_sizes',
+				{ path: state.currentPath },
+				i18n.regenError || 'Could not regenerate image sizes for this folder.'
+			)
+				.then(function (payload) {
+					if (!payload || !payload.success) {
+						throw new Error((payload && payload.data && payload.data.message) || i18n.regenError || 'Error');
+					}
+					setLoading(false);
+					loadFolder(state.currentPath, { skipUnsavedCheck: true });
+				})
+				.catch(function (err) {
+					setLoading(false);
+					window.alert(err && err.message ? err.message : (i18n.regenError || 'Could not regenerate image sizes for this folder.'));
 				});
 		}
 
 		function renameSelectedItem() {
-			if (selectedPaths.size !== 1 || isLoading) {
+			if (state.isLoading || state.selectedPaths.length !== 1 || !config.ajaxUrl || !config.nonce) {
+				return;
+			}
+			if (!confirmDiscardDetailsIfNeeded()) {
 				return;
 			}
 
-			var items = getSelectedItemsData();
+			var items = getSelectedItems();
 			if (items.length !== 1) {
 				return;
 			}
 
-			var currentItem = items[0];
-			var enteredName = window.prompt(fgAdminConfig.i18n.renamePrompt, currentItem.name);
-			if (enteredName === null) {
+			var item = items[0];
+			var requestedName = window.prompt(
+				i18n.renamePrompt || 'Enter a new name:',
+				item.name
+			);
+
+			if (requestedName === null) {
 				return;
 			}
 
-			var trimmed = enteredName.trim();
-			if (!trimmed || trimmed === currentItem.name) {
+			var trimmed = requestedName.trim();
+			if (!trimmed || trimmed === item.name) {
 				return;
 			}
 
-			setExplorerLoading(true);
+			setLoading(true);
 
-			var formData = new URLSearchParams();
-			formData.append('action', 'fg_rename_item');
-			formData.append('nonce', fgAdminConfig.nonce);
-			formData.append('path', currentItem.path);
-			formData.append('new_name', trimmed);
-
-			fetch(fgAdminConfig.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+			postAjax(
+				config.ajaxUrl,
+				config.nonce,
+				'fg_rename_item',
+				{
+					path: item.path,
+					new_name: trimmed,
 				},
-				body: formData.toString(),
-			})
-				.then(function (response) {
-					return response.json();
-				})
+				i18n.renameError || 'Could not rename the selected item.'
+			)
 				.then(function (payload) {
 					if (!payload || !payload.success) {
-						var errMsg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: fgAdminConfig.i18n.renameError;
-						window.alert(errMsg);
-						setExplorerLoading(false);
-						return;
+						throw new Error((payload && payload.data && payload.data.message) || i18n.renameError || 'Error');
 					}
-
-					clipboardItems = clipboardItems.map(function (c) {
-						if (c.path === currentItem.path && payload.data && payload.data.path) {
-							return {
-								path: payload.data.path,
-								kind: c.kind,
-								name: payload.data.name || trimmed,
-							};
-						}
-						return c;
-					});
-
-					navigateTo(currentPath, { force: true, skipDirtyPrompt: true });
+					var newPath = (payload.data && payload.data.path) ? payload.data.path : '';
+					state.selectedPaths = newPath ? [newPath] : [];
+					state.anchorPath = newPath || null;
+					state.detailsItem = null;
+					state.detailsDirty = false;
+					setLoading(false);
+					loadFolder(state.currentPath, { skipUnsavedCheck: true });
 				})
-				.catch(function () {
-					window.alert(fgAdminConfig.i18n.renameError);
-					setExplorerLoading(false);
+				.catch(function (err) {
+					setLoading(false);
+					window.alert(err && err.message ? err.message : (i18n.renameError || 'Could not rename the selected item.'));
 				});
-		}
-
-		function applySelectionClasses() {
-			var rows = getOrderedRows();
-			rows.forEach(function (row) {
-				var rowPath = normalizePath(row.dataset.path);
-				if (selectedPaths.has(rowPath)) {
-					row.classList.add('is-selected');
-				} else {
-					row.classList.remove('is-selected');
-				}
-			});
-			syncToolbarState();
-			syncDetailsPanel();
-		}
-
-		function clearSelection() {
-			selectedPaths.clear();
-			anchorPath = null;
-			applySelectionClasses();
-		}
-
-		function handleRowClick(row, event) {
-			if (!row || !row.dataset.path) {
-				return;
-			}
-
-			if (sharedWorkspace && !sharedWorkspace.confirmDiscardIfDirty()) {
-				return;
-			}
-
-			var path = normalizePath(row.dataset.path);
-			var isToggle = event.ctrlKey || event.metaKey;
-			var isRange = event.shiftKey;
-			var rows = getOrderedRows();
-
-			if (isRange) {
-				var targetIndex = rows.findIndex(function (r) {
-					return normalizePath(r.dataset.path) === path;
-				});
-
-				var startIndex = 0;
-				if (anchorPath) {
-					var foundAnchor = rows.findIndex(function (r) {
-						return normalizePath(r.dataset.path) === anchorPath;
-					});
-					if (foundAnchor !== -1) {
-						startIndex = foundAnchor;
-					}
-				}
-
-				if (targetIndex !== -1) {
-					if (!isToggle) {
-						selectedPaths.clear();
-					}
-					var minIdx = Math.min(startIndex, targetIndex);
-					var maxIdx = Math.max(startIndex, targetIndex);
-					for (var i = minIdx; i <= maxIdx; i++) {
-						selectedPaths.add(normalizePath(rows[i].dataset.path));
-					}
-				}
-			} else if (isToggle) {
-				if (selectedPaths.has(path)) {
-					selectedPaths.delete(path);
-				} else {
-					selectedPaths.add(path);
-				}
-				anchorPath = path;
-			} else {
-				if (selectedPaths.size === 1 && selectedPaths.has(path)) {
-					selectedPaths.clear();
-					anchorPath = null;
-				} else {
-					selectedPaths.clear();
-					selectedPaths.add(path);
-					anchorPath = path;
-				}
-			}
-
-			applySelectionClasses();
-		}
-
-		function getSelectedItemsData() {
-			var items = [];
-			var rows = getOrderedRows();
-			rows.forEach(function (row) {
-				var path = normalizePath(row.dataset.path);
-				if (selectedPaths.has(path)) {
-					items.push(getRowItemData(row));
-				}
-			});
-			return items;
-		}
-
-		function copySelectedItems() {
-			if (selectedPaths.size === 0 || isLoading) {
-				return;
-			}
-
-			clipboardItems = getSelectedItemsData();
-			syncToolbarState();
-		}
-
-		function pasteClipboardItems() {
-			if (clipboardItems.length === 0 || isLoading) {
-				return;
-			}
-
-			setExplorerLoading(true);
-
-			var formData = new URLSearchParams();
-			formData.append('action', 'fg_paste_item');
-			formData.append('nonce', fgAdminConfig.nonce);
-			formData.append('target_path', currentPath);
-
-			clipboardItems.forEach(function (item) {
-				formData.append('source_paths[]', item.path);
-			});
-
-			fetch(fgAdminConfig.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-				},
-				body: formData.toString(),
-			})
-				.then(function (response) {
-					return response.json();
-				})
-				.then(function (payload) {
-					if (!payload || !payload.success) {
-						var errMsg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: fgAdminConfig.i18n.pasteError;
-						window.alert(errMsg);
-						setExplorerLoading(false);
-						return;
-					}
-
-					if (payload.data && Array.isArray(payload.data.errors) && payload.data.errors.length > 0) {
-						window.alert(payload.data.errors.join('\n'));
-					}
-
-					navigateTo(currentPath, { force: true, skipDirtyPrompt: true });
-				})
-				.catch(function () {
-					window.alert(fgAdminConfig.i18n.pasteError);
-					setExplorerLoading(false);
-				});
-		}
-
-		function updateNavigationUI(path) {
-			currentPath = normalizePath(path);
-
-			if (navShortcodeText) {
-				navShortcodeText.textContent = buildShortcode(currentPath);
-			}
-
-			syncToolbarState();
-
-			breadcrumbList.innerHTML = '';
-
-			var segments = currentPath ? currentPath.split('/') : [];
-			var crumbs = [{ label: 'folder-gallery', path: '' }];
-
-			var acc = '';
-			segments.forEach(function (segment) {
-				acc = acc ? acc + '/' + segment : segment;
-				crumbs.push({ label: segment, path: acc });
-			});
-
-			crumbs.forEach(function (crumb, index) {
-				var isLast = index === crumbs.length - 1;
-				var li = document.createElement('li');
-				li.className = 'fg-breadcrumb-item' + (isLast ? ' is-current' : '');
-
-				var link = document.createElement('a');
-				link.href = '#';
-				link.dataset.path = crumb.path;
-				link.textContent = crumb.label;
-
-				li.appendChild(link);
-				breadcrumbList.appendChild(li);
-			});
-		}
-
-		function formatFolderCount(count) {
-			var template = count === 1 ? fgAdminConfig.i18n.singleImage : fgAdminConfig.i18n.pluralImages;
-			return template.replace('%d', String(count));
-		}
-
-		function renderVariantCell(variantData, fallbackLabel) {
-			if (variantData && variantData.exists && variantData.url) {
-				var dims = (variantData.width && variantData.height)
-					? String(variantData.width) + '×' + String(variantData.height)
-					: '';
-				return '<td class="fg-col-variant">' +
-					'<img class="fg-variant-thumb" src="' + escapeAttr(variantData.url) + '" alt="' + escapeAttr(fallbackLabel) + '"' +
-					(dims ? ' title="' + escapeAttr(dims) + '"' : '') +
-					' loading="lazy">' +
-					'</td>';
-			}
-
-			return '<td class="fg-col-variant"><span class="fg-variant-missing">—</span></td>';
-		}
-
-		function renderList(data) {
-			clearSelection();
-			var activeMode = (data && data.sorting) || currentSorting || 'custom';
-			setActiveSortingUI(activeMode);
-
-			var rawFolders = Array.isArray(data.folders) ? data.folders : [];
-			var rawImages = Array.isArray(data.images) ? data.images : [];
-			var folders = sortItemsByMode(rawFolders, currentSorting);
-			var images = sortItemsByMode(rawImages, currentSorting);
-
-			if (folders.length === 0 && images.length === 0) {
-				leftPane.innerHTML =
-					'<div class="fg-pane-placeholder">' +
-					escapeHtml(fgAdminConfig.i18n.emptyFolder) +
-					'</div>';
-				return;
-			}
-
-			var rowsHtml = '';
-
-			folders.forEach(function (folder) {
-				var folderTitle = typeof folder.title === 'string' ? folder.title : '';
-				var folderDesc = typeof folder.description === 'string' ? folder.description : '';
-
-				rowsHtml +=
-					'<tr class="fg-row fg-row-folder"' +
-						' data-kind="folder"' +
-						' data-path="' + escapeAttr(folder.path) + '"' +
-						' data-title="' + escapeAttr(folderTitle) + '"' +
-						' data-description="' + escapeAttr(folderDesc) + '">' +
-						'<td class="fg-col-name">' +
-							'<span class="fg-item-name-cell">' +
-								'<span class="fg-folder-icon" aria-hidden="true">' +
-									'<span class="dashicons dashicons-portfolio"></span>' +
-								'</span>' +
-								'<span class="fg-item-label">' + escapeHtml(folder.name) + '</span>' +
-							'</span>' +
-						'</td>' +
-						'<td class="fg-col-date">' + escapeHtml(folder.date) + '</td>' +
-						'<td class="fg-col-type">' + escapeHtml(folder.type) + '</td>' +
-						'<td class="fg-col-size">' + escapeHtml(formatFolderCount(folder.image_count)) + '</td>' +
-						'<td class="fg-col-variant">—</td>' +
-						'<td class="fg-col-variant">—</td>' +
-					'</tr>';
-			});
-
-			var smallLabel = (fgAdminConfig.i18n && fgAdminConfig.i18n.smallVariant) || 'Small';
-			var mediumLabel = (fgAdminConfig.i18n && fgAdminConfig.i18n.mediumVariant) || 'Medium';
-			var tooLargeLabel = (fgAdminConfig.i18n && fgAdminConfig.i18n.imageTooLarge) || 'Image too large';
-			var isCustom = isCustomSortActive();
-
-			images.forEach(function (image) {
-				var imageTitle = typeof image.title === 'string' ? image.title : '';
-				var imageDesc = typeof image.description === 'string' ? image.description : '';
-				var variants = (image && typeof image.variants === 'object' && image.variants !== null) ? image.variants : {};
-				var imgW = parseInt(image.width || '0', 10) || 0;
-				var imgH = parseInt(image.height || '0', 10) || 0;
-				var imgMp = parseFloat(image.megapixels || '0') || 0;
-				var isTooLarge = Boolean(image.too_large);
-				var thumbSrc = (variants.small && variants.small.exists && variants.small.url) ? variants.small.url : image.url;
-				var warningHtml = isTooLarge
-					? '<span class="fg-warning-badge" title="' + escapeAttr(tooLargeLabel) + '" aria-label="' + escapeAttr(tooLargeLabel) + '">' +
-						'<span class="dashicons dashicons-warning" aria-hidden="true"></span>' +
-					  '</span>'
-					: '';
-
-				rowsHtml +=
-					'<tr class="fg-row fg-row-image' + (isTooLarge ? ' is-too-large' : '') + '"' +
-						' draggable="' + (isCustom ? 'true' : 'false') + '"' +
-						' data-kind="image"' +
-						' data-name="' + escapeAttr(image.name) + '"' +
-						' data-path="' + escapeAttr(image.path) + '"' +
-						' data-title="' + escapeAttr(imageTitle) + '"' +
-						' data-description="' + escapeAttr(imageDesc) + '"' +
-						' data-width="' + escapeAttr(imgW) + '"' +
-						' data-height="' + escapeAttr(imgH) + '"' +
-						' data-megapixels="' + escapeAttr(imgMp) + '"' +
-						' data-too-large="' + (isTooLarge ? '1' : '0') + '">' +
-						'<td class="fg-col-name">' +
-							'<span class="fg-item-name-cell">' +
-								'<img class="fg-thumb" src="' + escapeAttr(thumbSrc) + '" alt="' + escapeAttr(image.name) + '" loading="lazy">' +
-								warningHtml +
-								'<span class="fg-item-label">' + escapeHtml(image.name) + '</span>' +
-							'</span>' +
-						'</td>' +
-						'<td class="fg-col-date">' + escapeHtml(image.date) + '</td>' +
-						'<td class="fg-col-type">' + escapeHtml(image.type) + '</td>' +
-						'<td class="fg-col-size">' + escapeHtml(image.size) + '</td>' +
-						renderVariantCell(variants.small, smallLabel) +
-						renderVariantCell(variants.medium, mediumLabel) +
-					'</tr>';
-			});
-
-			leftPane.innerHTML =
-				'<table class="fg-list-table' + (isCustom ? ' is-custom-sort' : '') + '">' +
-					'<thead>' +
-						'<tr>' +
-							'<th class="fg-col-name">Name</th>' +
-							'<th class="fg-col-date">Date</th>' +
-							'<th class="fg-col-type">Type</th>' +
-							'<th class="fg-col-size">Size</th>' +
-							'<th class="fg-col-variant" title="Small image variant">S</th>' +
-							'<th class="fg-col-variant" title="Medium image variant">M</th>' +
-						'</tr>' +
-					'</thead>' +
-					'<tbody>' + rowsHtml + '</tbody>' +
-				'</table>';
-
-			syncCustomSortState();
-
-			var firstRow = getOrderedRows()[0];
-			if (firstRow && firstRow.dataset.path) {
-				var firstPath = normalizePath(firstRow.dataset.path);
-				selectedPaths.clear();
-				selectedPaths.add(firstPath);
-				anchorPath = firstPath;
-				applySelectionClasses();
-			}
-		}
-
-		function handleSortSelect(nextSorting) {
-			if (isLoading || !nextSorting) {
-				return;
-			}
-			setSortDropdownOpen(false);
-			setActiveSortingUI(nextSorting);
-			setExplorerLoading(true);
-
-			var formData = new URLSearchParams();
-			formData.append('action', 'fg_set_sorting');
-			formData.append('nonce', fgAdminConfig.nonce);
-			formData.append('path', currentPath);
-			formData.append('sorting', currentSorting);
-
-			fetch(fgAdminConfig.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-				},
-				body: formData.toString(),
-			})
-				.then(function (response) {
-					return response.json();
-				})
-				.then(function (payload) {
-					if (!payload || !payload.success) {
-						var errMsg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: (fgAdminConfig.i18n.unknownError || 'Could not update sorting.');
-						window.alert(errMsg);
-						setExplorerLoading(false);
-						return;
-					}
-					navigateTo(currentPath, { force: true, skipDirtyPrompt: true });
-				})
-				.catch(function () {
-					window.alert(fgAdminConfig.i18n.unknownError || 'Could not update sorting.');
-					setExplorerLoading(false);
-				});
-		}
-
-		function getCurrentImageOrderNames() {
-			return Array.from(leftPane.querySelectorAll('tbody tr.fg-row-image'))
-				.map(function (row) {
-					var rawName = row.dataset.name || '';
-					if (rawName) {
-						return rawName;
-					}
-					var p = normalizePath(row.dataset.path);
-					return p ? p.split('/').pop() : '';
-				})
-				.filter(function (name) {
-					return Boolean(name);
-				});
-		}
-
-		function saveCustomOrderFromDom() {
-			if (isLoading || !isCustomSortActive()) {
-				return;
-			}
-			var orderNames = getCurrentImageOrderNames();
-			setActiveSortingUI('custom');
-			setExplorerLoading(true);
-
-			var formData = new URLSearchParams();
-			formData.append('action', 'fg_save_custom_order');
-			formData.append('nonce', fgAdminConfig.nonce);
-			formData.append('path', currentPath);
-			formData.append('set_custom', '1');
-
-			orderNames.forEach(function (name) {
-				formData.append('order[]', name);
-			});
-
-			fetch(fgAdminConfig.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-				},
-				body: formData.toString(),
-			})
-				.then(function (response) {
-					return response.json();
-				})
-				.then(function (payload) {
-					if (!payload || !payload.success) {
-						var errMsg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: (fgAdminConfig.i18n.unknownError || 'Could not save custom order.');
-						window.alert(errMsg);
-					}
-				})
-				.catch(function () {
-					window.alert(fgAdminConfig.i18n.unknownError || 'Could not save custom order.');
-				})
-				.finally(function () {
-					setExplorerLoading(false);
-				});
-		}
-
-		function renderError(message) {
-			clearSelection();
-			leftPane.innerHTML =
-				'<div class="fg-pane-placeholder">' + escapeHtml(message) + '</div>';
-		}
-
-		function navigateTo(targetPath, options) {
-			var opts = options || {};
-			if (isLoading && !opts.force) {
-				return;
-			}
-
-			if (!opts.skipDirtyPrompt && sharedWorkspace && !sharedWorkspace.confirmDiscardIfDirty()) {
-				return;
-			}
-
-			var cleanTarget = normalizePath(targetPath);
-			setExplorerLoading(true);
-
-			var formData = new URLSearchParams();
-			formData.append('action', 'fg_scan_folder');
-			formData.append('nonce', fgAdminConfig.nonce);
-			formData.append('path', cleanTarget);
-
-			fetch(fgAdminConfig.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-				},
-				body: formData.toString(),
-			})
-				.then(function (response) {
-					return response.json();
-				})
-				.then(function (payload) {
-					if (!payload || !payload.success) {
-						var errMsg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: fgAdminConfig.i18n.unknownError;
-						renderError(errMsg);
-						return;
-					}
-
-					updateNavigationUI(payload.data.path);
-					renderList(payload.data);
-					leftPane.scrollTop = 0;
-				})
-				.catch(function () {
-					renderError(fgAdminConfig.i18n.unknownError);
-				})
-				.finally(function () {
-					setExplorerLoading(false);
-				});
-		}
-
-		function parseJsonResponse(response) {
-			return response.text().then(function (rawText) {
-				var parsed = null;
-				if (rawText) {
-					try {
-						parsed = JSON.parse(rawText);
-					} catch (e) {
-						parsed = null;
-					}
-				}
-				if (!response.ok) {
-					var serverMsg = (parsed && parsed.data && parsed.data.message)
-						? parsed.data.message
-						: ('HTTP ' + response.status + (rawText ? ': ' + rawText.slice(0, 240) : ''));
-					throw new Error(serverMsg);
-				}
-				if (!parsed) {
-					throw new Error('Invalid JSON response from server.');
-				}
-				return parsed;
-			});
 		}
 
 		function createNewFolder() {
-			if (isLoading) {
+			if (state.isLoading || !config.ajaxUrl || !config.nonce) {
 				return;
 			}
 
-			var enteredName = window.prompt(fgAdminConfig.i18n.newFolderPrompt, '');
-			if (enteredName === null) {
+			var folderName = window.prompt(
+				i18n.newFolderPrompt || 'Enter a name for the new folder:',
+				''
+			);
+
+			if (folderName === null) {
 				return;
 			}
 
-			var trimmed = enteredName.trim();
+			var trimmed = folderName.trim();
 			if (!trimmed) {
 				return;
 			}
 
-			setExplorerLoading(true);
+			setLoading(true);
 
-			var formData = new URLSearchParams();
-			formData.append('action', 'fg_create_folder');
-			formData.append('nonce', fgAdminConfig.nonce);
-			formData.append('path', currentPath);
-			formData.append('name', trimmed);
-
-			fetch(fgAdminConfig.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+			postAjax(
+				config.ajaxUrl,
+				config.nonce,
+				'fg_create_folder',
+				{
+					path: state.currentPath,
+					name: trimmed,
 				},
-				body: formData.toString(),
-			})
-				.then(function (response) {
-					return response.json();
-				})
+				i18n.createFolderErr || 'Could not create the new folder.'
+			)
 				.then(function (payload) {
 					if (!payload || !payload.success) {
-						var errMsg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: fgAdminConfig.i18n.createFolderErr;
-						window.alert(errMsg);
-						setExplorerLoading(false);
-						return;
+						throw new Error((payload && payload.data && payload.data.message) || i18n.createFolderErr || 'Error');
 					}
-
-					navigateTo(currentPath, { force: true, skipDirtyPrompt: true });
+					setLoading(false);
+					loadFolder(state.currentPath, { skipUnsavedCheck: true });
 				})
-				.catch(function () {
-					window.alert(fgAdminConfig.i18n.createFolderErr);
-					setExplorerLoading(false);
+				.catch(function (err) {
+					setLoading(false);
+					window.alert(err && err.message ? err.message : (i18n.createFolderErr || 'Could not create the new folder.'));
 				});
 		}
 
-		function uploadSelectedImages(fileList) {
-			if (!fileList || fileList.length === 0 || isLoading) {
+		function uploadSelectedFiles(fileList) {
+			if (!fileList || fileList.length === 0 || state.isLoading || !config.ajaxUrl || !config.nonce) {
 				return;
 			}
 
+			var maxBytes = parseInt(config.maxUploadBytes, 10) || 0;
+			var maxLabel = config.maxUploadLabel || '';
 			var validFiles = [];
-			var oversizeMessages = [];
+			var oversizedErrors = [];
 
-			Array.from(fileList).forEach(function (file) {
-				if (isFileTooLarge(file)) {
-					oversizeMessages.push(formatTooLargeMessage(file.name));
+			for (var i = 0; i < fileList.length; i++) {
+				var file = fileList[i];
+				if (maxBytes > 0 && file.size > maxBytes) {
+					var tpl = i18n.fileTooLarge || 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.';
+					oversizedErrors.push(tpl.replace('%1$s', file.name).replace('%2$s', maxLabel));
 				} else {
 					validFiles.push(file);
 				}
-			});
+			}
 
-			if (validFiles.length === 0) {
-				if (oversizeMessages.length > 0) {
-					window.alert(oversizeMessages.join('\n'));
-				}
+			if (oversizedErrors.length) {
+				window.alert(oversizedErrors.join('\n'));
+			}
+
+			if (!validFiles.length) {
 				if (imageInput) {
 					imageInput.value = '';
 				}
 				return;
 			}
 
-			setExplorerLoading(true);
-
 			var formData = new FormData();
 			formData.append('action', 'fg_upload_images');
-			formData.append('nonce', fgAdminConfig.nonce);
-			formData.append('path', currentPath);
+			formData.append('nonce', config.nonce);
+			formData.append('path', state.currentPath);
 
 			validFiles.forEach(function (file) {
-				formData.append('images[]', file);
+				formData.append('images[]', file, file.name);
 			});
 
-			fetch(fgAdminConfig.ajaxUrl, {
+			setLoading(true);
+
+			fetch(config.ajaxUrl, {
 				method: 'POST',
 				credentials: 'same-origin',
 				body: formData,
 			})
-				.then(parseJsonResponse)
+				.then(function (res) {
+					return parseJsonResponse(res, i18n.uploadError || 'Could not upload selected image(s).');
+				})
 				.then(function (payload) {
 					if (!payload || !payload.success) {
-						var errMsg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: fgAdminConfig.i18n.uploadError;
-						var combined = oversizeMessages.concat([errMsg]);
-						window.alert(combined.join('\n'));
-						setExplorerLoading(false);
-						return;
+						throw new Error((payload && payload.data && payload.data.message) || i18n.uploadError || 'Error');
 					}
-
-					var serverErrors = (payload.data && Array.isArray(payload.data.errors)) ? payload.data.errors : [];
-					var allWarnings = oversizeMessages.concat(serverErrors);
-					if (allWarnings.length > 0) {
-						window.alert(allWarnings.join('\n'));
+					if (payload.data && Array.isArray(payload.data.errors) && payload.data.errors.length) {
+						window.alert(payload.data.errors.join('\n'));
 					}
-
-					navigateTo(currentPath, { force: true, skipDirtyPrompt: true });
+					setLoading(false);
+					loadFolder(state.currentPath, { skipUnsavedCheck: true });
 				})
 				.catch(function (err) {
-					var detail = (err && err.message) ? err.message : '';
-					var lines = oversizeMessages.concat([fgAdminConfig.i18n.uploadError]);
-					if (detail) {
-						lines.push(detail);
-					}
-					window.alert(lines.join('\n'));
-					setExplorerLoading(false);
+					setLoading(false);
+					window.alert(err && err.message ? err.message : (i18n.uploadError || 'Could not upload selected image(s).'));
 				})
 				.finally(function () {
 					if (imageInput) {
@@ -1598,58 +1225,61 @@
 				});
 		}
 
-		function uploadSelectedZip(file) {
-			if (!file || isLoading) {
+		function uploadSelectedZip(fileList) {
+			if (!fileList || fileList.length === 0 || state.isLoading || !config.ajaxUrl || !config.nonce) {
 				return;
 			}
 
-			if (isFileTooLarge(file)) {
-				window.alert(formatTooLargeMessage(file.name));
+			var zipFile = fileList[0];
+			var maxBytes = parseInt(config.maxUploadBytes, 10) || 0;
+			var maxLabel = config.maxUploadLabel || '';
+
+			if (maxBytes > 0 && zipFile.size > maxBytes) {
+				var tpl = i18n.fileTooLarge || 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.';
+				window.alert(tpl.replace('%1$s', zipFile.name).replace('%2$s', maxLabel));
 				if (zipInput) {
 					zipInput.value = '';
 				}
 				return;
 			}
 
-			setExplorerLoading(true);
-
 			var formData = new FormData();
 			formData.append('action', 'fg_upload_zip');
-			formData.append('nonce', fgAdminConfig.nonce);
-			formData.append('path', currentPath);
-			formData.append('zip_file', file);
+			formData.append('nonce', config.nonce);
+			formData.append('path', state.currentPath);
+			formData.append('archive', zipFile, zipFile.name);
 
-			fetch(fgAdminConfig.ajaxUrl, {
+			setLoading(true);
+
+			fetch(config.ajaxUrl, {
 				method: 'POST',
 				credentials: 'same-origin',
 				body: formData,
 			})
-				.then(parseJsonResponse)
+				.then(function (res) {
+					return parseJsonResponse(res, i18n.zipError || 'Could not extract or import the ZIP archive.');
+				})
 				.then(function (payload) {
 					if (!payload || !payload.success) {
-						var errMsg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: fgAdminConfig.i18n.zipError;
-						window.alert(errMsg);
-						setExplorerLoading(false);
-						return;
+						throw new Error((payload && payload.data && payload.data.message) || i18n.zipError || 'Error');
 					}
-
 					if (payload.data && typeof payload.data.skipped_files === 'number' && payload.data.skipped_files > 0) {
+						var statsTpl = i18n.zipImportStats || 'Imported %1$s image(s) and %2$s folder(s). Skipped files: %3$s';
 						window.alert(
-							'Imported ' + (payload.data.images_imported || 0) +
-							' image(s) and ' + (payload.data.folders_created || 0) +
-							' folder(s). Skipped files: ' + payload.data.skipped_files
+							formatZipStats(
+								statsTpl,
+								payload.data.images_imported || 0,
+								payload.data.folders_created || 0,
+								payload.data.skipped_files
+							)
 						);
 					}
-
-					navigateTo(currentPath, { force: true, skipDirtyPrompt: true });
+					setLoading(false);
+					loadFolder(state.currentPath, { skipUnsavedCheck: true });
 				})
 				.catch(function (err) {
-					var detail = (err && err.message) ? err.message : '';
-					var msg = detail ? (fgAdminConfig.i18n.zipError + '\n' + detail) : fgAdminConfig.i18n.zipError;
-					window.alert(msg);
-					setExplorerLoading(false);
+					setLoading(false);
+					window.alert(err && err.message ? err.message : (i18n.zipError || 'Could not extract or import the ZIP archive.'));
 				})
 				.finally(function () {
 					if (zipInput) {
@@ -1658,171 +1288,132 @@
 				});
 		}
 
-		function deleteSelectedItems() {
-			var items = getSelectedItemsData();
-			if (items.length === 0 || isLoading) {
+
+		function downloadCurrentFolderZip() {
+			if (state.isLoading || !config.ajaxUrl || !config.nonce) {
 				return;
 			}
 
-			var message = '';
-			if (items.length > 1) {
-				message = fgAdminConfig.i18n.confirmMultiple.replace('%d', String(items.length));
-			} else {
+			var url = new URL(config.ajaxUrl, window.location.origin);
+			url.searchParams.set('action', 'fg_download_zip');
+			url.searchParams.set('nonce', config.nonce);
+			url.searchParams.set('path', state.currentPath || '');
+
+			var link = document.createElement('a');
+			link.href = url.toString();
+			link.style.display = 'none';
+			document.body.appendChild(link);
+			link.click();
+			document.body.removeChild(link);
+		}
+
+		function deleteSelectedItems() {
+			var items = getSelectedItems();
+			if (!items.length || state.isLoading || !config.ajaxUrl || !config.nonce) {
+				return;
+			}
+
+			var confirmMsg = '';
+			if (items.length === 1) {
 				var single = items[0];
 				var template = single.kind === 'folder'
-					? fgAdminConfig.i18n.confirmFolder
-					: fgAdminConfig.i18n.confirmImage;
-				message = template.replace('%s', single.name);
+					? (i18n.confirmFolder || 'Are you sure you want to delete the folder "%s" and all its contents?')
+					: (i18n.confirmImage || 'Are you sure you want to delete "%s"?');
+				confirmMsg = template.replace('%s', single.name);
+			} else {
+				var multiTpl = i18n.confirmMultiple || 'Are you sure you want to delete %d selected items?';
+				confirmMsg = multiTpl.replace('%d', String(items.length));
 			}
 
-			if (!window.confirm(message)) {
+			if (!window.confirm(confirmMsg)) {
 				return;
 			}
 
-			setExplorerLoading(true);
+			setLoading(true);
 
-			var formData = new URLSearchParams();
-			formData.append('action', 'fg_delete_item');
-			formData.append('nonce', fgAdminConfig.nonce);
-
-			items.forEach(function (item) {
-				formData.append('paths[]', item.path);
-			});
-
-			fetch(fgAdminConfig.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+			postAjax(
+				config.ajaxUrl,
+				config.nonce,
+				'fg_delete_item',
+				{
+					'paths[]': items.map(function (item) {
+						return item.path;
+					}),
 				},
-				body: formData.toString(),
-			})
-				.then(function (response) {
-					return response.json();
-				})
+				i18n.deleteError || 'Could not delete the selected item(s).'
+			)
 				.then(function (payload) {
 					if (!payload || !payload.success) {
-						var errMsg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: fgAdminConfig.i18n.deleteError;
-						window.alert(errMsg);
-						setExplorerLoading(false);
-						return;
+						throw new Error((payload && payload.data && payload.data.message) || i18n.deleteError || 'Error');
 					}
-
-					if (payload.data && Array.isArray(payload.data.errors) && payload.data.errors.length > 0) {
+					if (payload.data && Array.isArray(payload.data.errors) && payload.data.errors.length) {
 						window.alert(payload.data.errors.join('\n'));
 					}
-
-					var deletedSet = new Set(items.map(function (i) { return i.path; }));
-					clipboardItems = clipboardItems.filter(function (c) { return !deletedSet.has(c.path); });
-
-					clearSelection();
-					navigateTo(currentPath, { force: true, skipDirtyPrompt: true });
+					state.selectedPaths = [];
+					state.anchorPath = null;
+					state.detailsItem = null;
+					state.detailsDirty = false;
+					setLoading(false);
+					loadFolder(state.currentPath, { skipUnsavedCheck: true });
 				})
-				.catch(function () {
-					window.alert(fgAdminConfig.i18n.deleteError);
-					setExplorerLoading(false);
+				.catch(function (err) {
+					setLoading(false);
+					window.alert(err && err.message ? err.message : (i18n.deleteError || 'Could not delete the selected item(s).'));
 				});
 		}
 
-		if (copyBtn) {
-			copyBtn.addEventListener('click', copySelectedItems);
-		}
-		if (pasteBtn) {
-			pasteBtn.addEventListener('click', pasteClipboardItems);
-		}
-		if (downloadZipBtn) {
-			downloadZipBtn.addEventListener('click', downloadCurrentFolderZip);
-		}
-		if (renameBtn) {
-			renameBtn.addEventListener('click', renameSelectedItem);
-		}
-		if (regenSizesBtn) {
-			regenSizesBtn.addEventListener('click', regenerateCurrentFolderSizes);
-		}
-
 		if (detailsTitleInput) {
-			detailsTitleInput.addEventListener('input', syncDetailsDirtyState);
+			detailsTitleInput.addEventListener('input', updateDetailsDirtyState);
 		}
 		if (detailsDescInput) {
-			detailsDescInput.addEventListener('input', syncDetailsDirtyState);
-			detailsDescInput.addEventListener('change', syncDetailsDirtyState);
+			detailsDescInput.addEventListener('input', updateDetailsDirtyState);
+			detailsDescInput.addEventListener('change', updateDetailsDirtyState);
+		}
+		var editorWrap = document.getElementById('fg-details-editor-wrap');
+		if (editorWrap) {
+			editorWrap.addEventListener('click', function (e) {
+				if (e.target && e.target.classList && e.target.classList.contains('ed_button')) {
+					window.setTimeout(updateDetailsDirtyState, 0);
+				}
+			});
 		}
 
 		if (detailsForm) {
-			detailsForm.addEventListener('click', function (e) {
-				if (e.target && e.target.closest('.quicktags-toolbar')) {
-					window.setTimeout(syncDetailsDirtyState, 0);
-				}
-			});
-
 			detailsForm.addEventListener('submit', function (e) {
 				e.preventDefault();
-
-				if (isLoading || selectedPaths.size !== 1 || !isDetailsDirty()) {
+				if (state.isLoading || !state.detailsItem || !config.ajaxUrl || !config.nonce) {
 					return;
 				}
 
-				var items = getSelectedItemsData();
-				if (items.length !== 1) {
-					return;
-				}
+				var item = state.detailsItem;
+				var titleVal = detailsTitleInput ? detailsTitleInput.value : '';
+				var descVal = detailsDescInput ? detailsDescInput.value : '';
 
-				var item = items[0];
-				var newTitle = detailsTitleInput ? detailsTitleInput.value : '';
-				var newDesc = detailsDescInput ? detailsDescInput.value : '';
+				setLoading(true);
+				setDetailsStatus('', false);
 
-				setExplorerLoading(true);
-				if (detailsStatus) {
-					detailsStatus.textContent = '';
-				}
-
-				var formData = new URLSearchParams();
-				formData.append('action', 'fg_save_details');
-				formData.append('nonce', fgAdminConfig.nonce);
-				formData.append('path', item.path);
-				formData.append('kind', item.kind);
-				formData.append('title', newTitle);
-				formData.append('description', newDesc);
-
-				fetch(fgAdminConfig.ajaxUrl, {
-					method: 'POST',
-					credentials: 'same-origin',
-					headers: {
-						'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+				postAjax(
+					config.ajaxUrl,
+					config.nonce,
+					'fg_save_details',
+					{
+						path: item.path,
+						kind: item.kind,
+						title: titleVal,
+						description: descVal,
 					},
-					body: formData.toString(),
-				})
-					.then(function (response) {
-						return response.json();
-					})
+					i18n.updateError || 'Could not save item details.'
+				)
 					.then(function (payload) {
-						if (!payload || !payload.success) {
-							var errMsg = (payload && payload.data && payload.data.message)
-								? payload.data.message
-								: fgAdminConfig.i18n.updateError;
-							window.alert(errMsg);
-							return;
+						if (!payload || !payload.success || !payload.data) {
+							throw new Error((payload && payload.data && payload.data.message) || i18n.updateError || 'Error');
 						}
 
-						var savedTitle = (payload.data && typeof payload.data.title === 'string')
-							? payload.data.title
-							: newTitle;
-						var savedDesc = (payload.data && typeof payload.data.description === 'string')
-							? payload.data.description
-							: newDesc;
+						var savedTitle = typeof payload.data.title === 'string' ? payload.data.title : titleVal;
+						var savedDesc = typeof payload.data.description === 'string' ? payload.data.description : descVal;
 
-						var matchingRow = getOrderedRows().find(function (r) {
-							return normalizePath(r.dataset.path) === item.path;
-						});
-						if (matchingRow) {
-							matchingRow.dataset.title = savedTitle;
-							matchingRow.dataset.description = savedDesc;
-						}
-
-						detailsInitialTitle = savedTitle;
-						detailsInitialDescription = savedDesc;
+						state.detailsBaseline = { title: savedTitle, description: savedDesc };
+						state.detailsDirty = false;
 
 						if (detailsTitleInput) {
 							detailsTitleInput.value = savedTitle;
@@ -1830,752 +1421,780 @@
 						if (detailsDescInput) {
 							detailsDescInput.value = savedDesc;
 						}
-						if (detailsStatus) {
-							detailsStatus.textContent = fgAdminConfig.i18n.updateSaved;
+
+						var row = getRowByPath(item.path);
+						if (row) {
+							row.setAttribute('data-title', savedTitle);
+							row.setAttribute('data-description', savedDesc);
 						}
+
+						setDetailsStatus(i18n.updateSaved || 'Details saved.', false);
 					})
-					.catch(function () {
-						window.alert(fgAdminConfig.i18n.updateError);
+					.catch(function (err) {
+						setDetailsStatus(
+							err && err.message ? err.message : (i18n.updateError || 'Could not save item details.'),
+							true
+						);
 					})
 					.finally(function () {
-						setExplorerLoading(false);
+						setLoading(false);
 					});
 			});
 		}
 
-		document.addEventListener('keydown', function (e) {
-			if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'Escape' && sortMenu && !sortMenu.hidden) {
-				e.preventDefault();
-				setSortDropdownOpen(false);
-				return;
-			}
-
-			if (isLoading || isEditableTarget(e.target)) {
-				return;
-			}
-
-			if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'Backspace') {
-				if (currentPath !== '') {
-					e.preventDefault();
-					navigateTo(getParentPath(currentPath));
-				}
-				return;
-			}
-
-			if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'Enter') {
-				if (selectedPaths.size === 1) {
-					var selectedRow = getOrderedRows().find(function (row) {
-						return selectedPaths.has(normalizePath(row.dataset.path));
-					});
-					if (selectedRow && selectedRow.dataset.kind === 'folder' && selectedRow.dataset.path) {
-						e.preventDefault();
-						navigateTo(selectedRow.dataset.path);
-					}
-				}
-				return;
-			}
-
-			if (!explorer.contains(document.activeElement) && selectedPaths.size === 0 && clipboardItems.length === 0) {
-				return;
-			}
-
-			var hasModifier = e.ctrlKey || e.metaKey;
-
-			if (hasModifier && !e.altKey && (e.key === 'c' || e.key === 'C')) {
-				if (selectedPaths.size > 0) {
-					e.preventDefault();
-					copySelectedItems();
-				}
-			} else if (hasModifier && !e.altKey && (e.key === 'v' || e.key === 'V')) {
-				if (clipboardItems.length > 0) {
-					e.preventDefault();
-					pasteClipboardItems();
-				}
-			} else if (!hasModifier && !e.altKey && e.key === 'Delete') {
-				if (selectedPaths.size > 0) {
-					e.preventDefault();
-					deleteSelectedItems();
-				}
-			} else if (!hasModifier && !e.altKey && e.key === 'F2') {
-				if (selectedPaths.size === 1) {
-					e.preventDefault();
-					renameSelectedItem();
-				}
-			}
-		});
-
-		if (newFolderBtn) {
-			newFolderBtn.addEventListener('click', createNewFolder);
-		}
-
-		if (uploadImageBtn && imageInput) {
-			uploadImageBtn.addEventListener('click', function () {
-				if (!isLoading) {
-					imageInput.click();
-				}
-			});
-
-			imageInput.addEventListener('change', function () {
-				if (imageInput.files && imageInput.files.length > 0) {
-					uploadSelectedImages(imageInput.files);
-				}
-			});
-		}
-
-		if (uploadZipBtn && zipInput) {
-			uploadZipBtn.addEventListener('click', function () {
-				if (!isLoading) {
-					zipInput.click();
-				}
-			});
-
-			zipInput.addEventListener('change', function () {
-				if (zipInput.files && zipInput.files.length > 0) {
-					uploadSelectedZip(zipInput.files[0]);
-				}
-			});
-		}
-
-		if (navCopyShortcodeBtn && navShortcodeText) {
-			navCopyShortcodeBtn.addEventListener('click', function () {
-				copyTextWithFeedback(navShortcodeText.textContent, navCopyShortcodeBtn, fgAdminConfig.i18n);
-			});
-		}
-
-		if (detailsCopyShortcodeBtn && detailsShortcodeInput) {
-			detailsCopyShortcodeBtn.addEventListener('click', function () {
-				copyTextWithFeedback(detailsShortcodeInput.value, detailsCopyShortcodeBtn, fgAdminConfig.i18n);
-			});
-		}
-
-		if (detailsShortcodeInput) {
-			detailsShortcodeInput.addEventListener('click', function () {
-				detailsShortcodeInput.select();
-			});
-		}
-
-		leftPane.addEventListener('click', function (e) {
+		listPane.addEventListener('click', function (e) {
 			var row = e.target.closest('.fg-row');
 			if (!row) {
+				clearSelection(false);
 				return;
 			}
-			handleRowClick(row, e);
+
+			var rowPath = row.getAttribute('data-path');
+			if (!rowPath) {
+				return;
+			}
+
+			if (e.shiftKey) {
+				selectRangeTo(rowPath);
+			} else if (e.ctrlKey || e.metaKey) {
+				toggleSelection(rowPath);
+			} else {
+				selectSingle(rowPath, false);
+			}
 		});
 
-		leftPane.addEventListener('dblclick', function (e) {
-			var row = e.target.closest('.fg-row-folder');
-			if (!row || !row.dataset.path) {
+		listPane.addEventListener('dblclick', function (e) {
+			var folderRow = e.target.closest('.fg-row-folder');
+			if (!folderRow) {
 				return;
 			}
-			navigateTo(row.dataset.path);
+			e.preventDefault();
+			var nextPath = folderRow.getAttribute('data-path') || '';
+			loadFolder(nextPath, { clearSelectionOnLoad: true });
 		});
 
-		if (sortBtn && sortMenu) {
-			sortBtn.addEventListener('click', function (e) {
-				e.stopPropagation();
-				if (isLoading) {
-					return;
-				}
-				setSortDropdownOpen(sortMenu.hidden);
-			});
-
-			sortMenu.addEventListener('click', function (e) {
-				var item = e.target.closest('.fg-dropdown-item');
-				if (!item || !item.dataset.value) {
-					return;
-				}
-				e.stopPropagation();
-				handleSortSelect(item.dataset.value);
-			});
-
-			document.addEventListener('click', function (e) {
-				if (!sortMenu.hidden && !e.target.closest('.fg-dropdown')) {
-					setSortDropdownOpen(false);
-				}
-			});
-		}
-
-		function clearDragIndicators() {
-			leftPane.querySelectorAll('tbody tr.fg-row-image').forEach(function (r) {
-				r.classList.remove('is-dragging-row', 'is-drag-over-top', 'is-drag-over-bottom');
-			});
-		}
-
-		leftPane.addEventListener('dragstart', function (e) {
-			if (isLoading || !isCustomSortActive()) {
-				e.preventDefault();
+		listPane.addEventListener('dragstart', function (e) {
+			var imageRow = e.target.closest('.fg-row-image');
+			if (!imageRow) {
 				return;
 			}
-			var row = e.target.closest('tbody tr.fg-row-image');
-			if (!row) {
-				return;
-			}
-			draggedRow = row;
-			row.classList.add('is-dragging-row');
+			state.draggedImageName = imageRow.getAttribute('data-name') || null;
+			imageRow.classList.add('is-dragging-row');
 			if (e.dataTransfer) {
 				e.dataTransfer.effectAllowed = 'move';
-				e.dataTransfer.setData('text/plain', row.dataset.name || row.dataset.path || '');
+				e.dataTransfer.setData('text/plain', state.draggedImageName || '');
 			}
 		});
 
-		leftPane.addEventListener('dragover', function (e) {
-			if (!draggedRow || isLoading || !isCustomSortActive()) {
+		listPane.addEventListener('dragover', function (e) {
+			if (!state.draggedImageName) {
 				return;
 			}
-			var targetRow = e.target.closest('tbody tr.fg-row-image');
-			if (!targetRow || targetRow === draggedRow) {
+			var targetRow = e.target.closest('.fg-row-image');
+			if (!targetRow) {
 				return;
 			}
 			e.preventDefault();
 			if (e.dataTransfer) {
 				e.dataTransfer.dropEffect = 'move';
 			}
-
+			listPane.querySelectorAll('.fg-row-image.is-drop-above, .fg-row-image.is-drop-below').forEach(function (el) {
+				el.classList.remove('is-drop-above', 'is-drop-below');
+			});
 			var rect = targetRow.getBoundingClientRect();
-			var after = (e.clientY - rect.top) > (rect.height / 2);
+			var insertAfter = (e.clientY - rect.top) > (rect.height / 2);
+			targetRow.classList.add(insertAfter ? 'is-drop-below' : 'is-drop-above');
+		});
 
-			leftPane.querySelectorAll('tbody tr.fg-row-image').forEach(function (r) {
-				r.classList.remove('is-drag-over-top', 'is-drag-over-bottom');
+		listPane.addEventListener('drop', function (e) {
+			if (!state.draggedImageName) {
+				return;
+			}
+			var targetRow = e.target.closest('.fg-row-image');
+			if (!targetRow) {
+				return;
+			}
+			e.preventDefault();
+			var draggedRow = listPane.querySelector('.fg-row-image[data-name="' + CSS.escape(state.draggedImageName) + '"]');
+			if (draggedRow && draggedRow !== targetRow && targetRow.parentNode) {
+				var rect = targetRow.getBoundingClientRect();
+				var insertAfter = (e.clientY - rect.top) > (rect.height / 2);
+				targetRow.parentNode.insertBefore(draggedRow, insertAfter ? targetRow.nextSibling : targetRow);
+				persistCustomImageOrder();
+			}
+		});
+
+		listPane.addEventListener('dragend', function () {
+			state.draggedImageName = null;
+			listPane.querySelectorAll('.fg-row-image.is-dragging-row, .fg-row-image.is-drop-above, .fg-row-image.is-drop-below').forEach(function (el) {
+				el.classList.remove('is-dragging-row', 'is-drop-above', 'is-drop-below');
+			});
+		});
+
+		if (sortBtn && sortMenu) {
+			sortBtn.addEventListener('click', function (e) {
+				e.stopPropagation();
+				var willOpen = sortMenu.hidden;
+				sortMenu.hidden = !willOpen;
+				sortBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
 			});
 
-			targetRow.classList.add(after ? 'is-drag-over-bottom' : 'is-drag-over-top');
-		});
-
-		leftPane.addEventListener('drop', function (e) {
-			if (!draggedRow || isLoading || !isCustomSortActive()) {
-				clearDragIndicators();
-				draggedRow = null;
-				return;
-			}
-			var targetRow = e.target.closest('tbody tr.fg-row-image');
-			if (!targetRow || targetRow === draggedRow) {
-				clearDragIndicators();
-				draggedRow = null;
-				return;
-			}
-			e.preventDefault();
-
-			var rect = targetRow.getBoundingClientRect();
-			var after = (e.clientY - rect.top) > (rect.height / 2);
-			var tbody = targetRow.parentNode;
-
-			if (tbody) {
-				if (after) {
-					tbody.insertBefore(draggedRow, targetRow.nextSibling);
-				} else {
-					tbody.insertBefore(draggedRow, targetRow);
-				}
-			}
-
-			clearDragIndicators();
-			draggedRow = null;
-			saveCustomOrderFromDom();
-		});
-
-		leftPane.addEventListener('dragend', function () {
-			clearDragIndicators();
-			draggedRow = null;
-		});
-
-		deleteBtn.addEventListener('click', deleteSelectedItems);
-
-		backBtn.addEventListener('click', function () {
-			if (currentPath !== '') {
-				navigateTo(getParentPath(currentPath));
-			}
-		});
-
-		breadcrumbList.addEventListener('click', function (e) {
-			var link = e.target.closest('a[data-path]');
-			if (!link) {
-				return;
-			}
-			e.preventDefault();
-			navigateTo(link.dataset.path || '');
-		});
-
-		setActiveSortingUI(currentSorting);
-		updateNavigationUI('');
-	}
-
-	/* =========================================================================
-	 * 2. Gallery & Lightbox Themes Master-Detail Workspace
-	 * ========================================================================= */
-	function initThemeManagerWorkspace(opts) {
-		var o = opts || {};
-		var p = o.prefix;
-		var config = o.config;
-		var explorer = document.getElementById(p + '-explorer');
-		var workspace = document.getElementById(p + '-workspace');
-		var dataEl = document.getElementById(p + '-initial-data');
-
-		if (!p || !explorer || !dataEl || !config) {
-			return;
-		}
-
-		var state = {
-			activeSlug: '',
-			selectedSlug: '',
-			themes: {}
-		};
-
-		try {
-			var parsed = JSON.parse(dataEl.textContent || '{}');
-			state.activeSlug = parsed.activeSlug || '';
-			state.selectedSlug = parsed.selectedSlug || '';
-			state.themes = parsed.themes || {};
-		} catch (err) {
-			return;
-		}
-
-		var addThemeBtn = explorer.querySelector('.fg-toolbar-btn[data-action="add-theme"]');
-		var deleteThemeBtn = explorer.querySelector('.fg-toolbar-btn[data-action="delete-theme"]');
-		var zipInput = document.getElementById(p + '-zip-input');
-		var listBody = document.getElementById(p + '-list-body');
-		var placeholder = document.getElementById(p + '-details-placeholder');
-		var form = document.getElementById(p + '-details-form');
-		var formSlugInput = document.getElementById(p + '-form-slug');
-		var updateBtn = document.getElementById(p + '-update-btn');
-		var statusEl = document.getElementById(p + '-details-status');
-		var previewWrap = document.getElementById(p + '-preview-wrap');
-		var previewImg = document.getElementById(p + '-preview-img');
-		var detailName = document.getElementById(p + '-detail-name');
-		var activePill = document.getElementById(p + '-active-pill');
-		var detailDesc = document.getElementById(p + '-detail-desc');
-		var detailVersion = document.getElementById(p + '-detail-version');
-		var detailAuthor = document.getElementById(p + '-detail-author');
-		var detailSlug = document.getElementById(p + '-detail-slug');
-		var shortcodeInput = document.getElementById(p + '-shortcode-input');
-		var copyShortcodeBtn = document.getElementById(p + '-copy-shortcode');
-		var settingsFields = document.getElementById(p + '-settings-fields');
-
-		var isBusy = false;
-
-		initPanelResizer({
-			workspaceId: p + '-workspace',
-			leftPaneId: p + '-pane-list',
-			resizerId: p + '-resizer',
-			storageKey: o.resizerStorageKey || (p + '_left_ratio')
-		});
-
-		function readCurrentFormSettings(theme) {
-			var values = {};
-			if (!theme || !theme.settingsSchema || !settingsFields) {
-				return values;
-			}
-			Object.keys(theme.settingsSchema).forEach(function (key) {
-				var field = theme.settingsSchema[key];
-				var input = settingsFields.querySelector('[data-setting-key="' + key + '"]');
-				if (!input) {
-					values[key] = field.default;
+			sortMenu.addEventListener('click', function (e) {
+				var item = e.target.closest('.fg-dropdown-item');
+				if (!item) {
 					return;
 				}
-				if (field.type === 'boolean') {
-					values[key] = Boolean(input.checked);
-				} else if (field.type === 'number' || field.type === 'integer') {
-					var num = Number(input.value);
-					values[key] = Number.isNaN(num) ? field.default : num;
+				var mode = item.getAttribute('data-value') || 'custom';
+				changeFolderSorting(mode);
+			});
+
+			document.addEventListener('click', function (e) {
+				if (!sortMenu.hidden && !e.target.closest('.fg-toolbar-sort')) {
+					closeSortMenu();
+				}
+			});
+		}
+
+		if (breadcrumbList) {
+			breadcrumbList.addEventListener('click', function (e) {
+				var link = e.target.closest('a[data-path]');
+				if (!link) {
+					return;
+				}
+				e.preventDefault();
+				var targetPath = link.getAttribute('data-path') || '';
+				loadFolder(targetPath, { clearSelectionOnLoad: true });
+			});
+		}
+
+		if (navBackBtn) {
+			navBackBtn.addEventListener('click', function () {
+				if (state.currentPath === '') {
+					return;
+				}
+				var parts = state.currentPath.split('/');
+				parts.pop();
+				loadFolder(parts.join('/'), { clearSelectionOnLoad: true });
+			});
+		}
+
+		if (imageInput) {
+			imageInput.addEventListener('change', function () {
+				uploadSelectedFiles(imageInput.files);
+			});
+		}
+
+		if (zipInput) {
+			zipInput.addEventListener('change', function () {
+				uploadSelectedZip(zipInput.files);
+			});
+		}
+
+		toolbarBtns.forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var action = btn.getAttribute('data-action');
+				if (action === 'upload-image') {
+					if (imageInput && !state.isLoading) {
+						imageInput.click();
+					}
+				} else if (action === 'upload-zip') {
+					if (zipInput && !state.isLoading) {
+						zipInput.click();
+					}
+				} else if (action === 'download-zip') {
+					downloadCurrentFolderZip();
+				} else if (action === 'new-folder') {
+					createNewFolder();
+				} else if (action === 'copy') {
+					copySelectedToClipboard();
+				} else if (action === 'paste') {
+					pasteFromClipboard();
+				} else if (action === 'rename') {
+					renameSelectedItem();
+				} else if (action === 'regenerate-sizes') {
+					regenerateCurrentFolderSizes();
+				} else if (action === 'delete') {
+					deleteSelectedItems();
+				}
+			});
+		});
+
+		function moveSelectionBy(step, extendRange) {
+			var rows = getRows();
+			if (!rows.length) {
+				return;
+			}
+
+			var paths = rows.map(function (r) {
+				return r.getAttribute('data-path');
+			});
+
+			var currentPath = state.anchorPath || (state.selectedPaths.length ? state.selectedPaths[state.selectedPaths.length - 1] : '');
+			var currentIdx = currentPath ? paths.indexOf(currentPath) : -1;
+			var nextIdx;
+
+			if (currentIdx === -1) {
+				nextIdx = step > 0 ? 0 : paths.length - 1;
+			} else {
+				nextIdx = Math.max(0, Math.min(paths.length - 1, currentIdx + step));
+			}
+
+			var nextPath = paths[nextIdx];
+			if (!nextPath) {
+				return;
+			}
+
+			if (extendRange) {
+				selectRangeTo(nextPath);
+			} else {
+				selectSingle(nextPath, false);
+			}
+
+			var targetRow = getRowByPath(nextPath);
+			if (targetRow && typeof targetRow.scrollIntoView === 'function') {
+				targetRow.scrollIntoView({ block: 'nearest' });
+			}
+		}
+
+		function openSelectedFolderIfSingle() {
+			if (state.isLoading || state.selectedPaths.length !== 1) {
+				return false;
+			}
+			var row = getRowByPath(state.selectedPaths[0]);
+			if (!row || !row.classList.contains('fg-row-folder')) {
+				return false;
+			}
+			var nextPath = row.getAttribute('data-path') || '';
+			loadFolder(nextPath, { clearSelectionOnLoad: true });
+			return true;
+		}
+
+		function navigateBackOneLevel() {
+			if (state.isLoading || !state.currentPath) {
+				return false;
+			}
+			var parts = state.currentPath.split('/');
+			parts.pop();
+			loadFolder(parts.join('/'), { clearSelectionOnLoad: true });
+			return true;
+		}
+
+		document.addEventListener('keydown', function (e) {
+			if (isEditableTarget(e.target)) {
+				return;
+			}
+
+			var isMod = e.ctrlKey || e.metaKey;
+			var key = e.key ? e.key.toLowerCase() : '';
+
+			if (isMod && key === 'a') {
+				if (getRows().length > 0) {
+					e.preventDefault();
+					selectAllRows();
+				}
+			} else if (isMod && key === 'c') {
+				if (state.selectedPaths.length > 0) {
+					e.preventDefault();
+					copySelectedToClipboard();
+				}
+			} else if (isMod && key === 'v') {
+				if (state.clipboardItems.length > 0) {
+					e.preventDefault();
+					pasteFromClipboard();
+				}
+			} else if (e.key === 'F2') {
+				if (state.selectedPaths.length === 1) {
+					e.preventDefault();
+					renameSelectedItem();
+				}
+			} else if (e.key === 'Delete') {
+				if (state.selectedPaths.length > 0) {
+					e.preventDefault();
+					deleteSelectedItems();
+				}
+			} else if (e.key === 'Escape') {
+				if (state.selectedPaths.length > 0) {
+					e.preventDefault();
+					clearSelection(false);
+				}
+			} else if (e.key === 'ArrowDown') {
+				if (getRows().length > 0) {
+					e.preventDefault();
+					moveSelectionBy(1, Boolean(e.shiftKey));
+				}
+			} else if (e.key === 'ArrowUp') {
+				if (getRows().length > 0) {
+					e.preventDefault();
+					moveSelectionBy(-1, Boolean(e.shiftKey));
+				}
+			} else if (e.key === 'Enter') {
+				if (openSelectedFolderIfSingle()) {
+					e.preventDefault();
+				}
+			} else if (e.key === 'Backspace') {
+				if (navigateBackOneLevel()) {
+					e.preventDefault();
+				}
+			}
+		});
+
+		initPanelResizer({
+			workspaceId: 'fg-workspace',
+			leftPaneId: 'fg-pane-list',
+			resizerId: 'fg-resizer',
+			storageKey: 'fg_workspace_left_ratio',
+			minLeftPx: 260,
+			minRightPx: 240,
+		});
+
+		var initialPath = loadLastFolderFromStorage();
+		updateNavShortcode(initialPath);
+		updateToolbarState();
+
+		if (initialPath && config.ajaxUrl && config.nonce) {
+			loadFolder(initialPath, {
+				clearSelectionOnLoad: true,
+				skipUnsavedCheck: true,
+				fallbackToRootOnMissing: true,
+			});
+		}
+
+		updateToolbarState();
+	}
+
+	/**
+	 * Shared Theme Manager Workspace (used by Gallery Themes and Lightbox Themes pages).
+	 */
+	function initThemeManagerWorkspace(options) {
+		var opts = options || {};
+		var prefix = opts.prefix || 'fg-gt';
+		var workspace = document.getElementById(prefix + '-workspace');
+		if (!workspace) {
+			return;
+		}
+
+		var config = window[opts.configGlobal] || {};
+		var i18n = config.i18n || {};
+		var actions = opts.actions || {};
+
+		var initialScript = document.getElementById(prefix + '-initial-data');
+		var initialData = { activeSlug: '', selectedSlug: '', themes: {} };
+		if (initialScript && initialScript.textContent) {
+			try {
+				initialData = JSON.parse(initialScript.textContent);
+			} catch (err) {
+				initialData = { activeSlug: '', selectedSlug: '', themes: {} };
+			}
+		}
+
+		var themesMap = (initialData && initialData.themes && typeof initialData.themes === 'object')
+			? initialData.themes
+			: {};
+
+		var listBody = document.getElementById(prefix + '-list-body');
+		var zipInput = document.getElementById(prefix + '-zip-input');
+		var uploadBtn = workspace.closest('.fg-explorer')
+			? workspace.closest('.fg-explorer').querySelector('[data-action="add-theme"]')
+			: null;
+		var deleteBtn = workspace.closest('.fg-explorer')
+			? workspace.closest('.fg-explorer').querySelector('[data-action="delete-theme"]')
+			: null;
+
+		var detailsPlaceholder = document.getElementById(prefix + '-details-placeholder');
+		var detailsForm = document.getElementById(prefix + '-details-form');
+		var formSlugInput = document.getElementById(prefix + '-form-slug');
+		var detailsTitle = document.getElementById(prefix + '-detail-name');
+		var detailsActiveBadge = document.getElementById(prefix + '-active-pill');
+		var detailsVersion = document.getElementById(prefix + '-detail-version');
+		var detailsAuthor = document.getElementById(prefix + '-detail-author');
+		var detailsDesc = document.getElementById(prefix + '-detail-desc');
+		var detailsFolder = document.getElementById(prefix + '-detail-slug');
+		var detailsShortcode = document.getElementById(prefix + '-shortcode-input');
+		var copyShortcodeBtn = document.getElementById(prefix + '-copy-shortcode');
+		var previewWrap = document.getElementById(prefix + '-preview-wrap');
+		var previewImg = document.getElementById(prefix + '-preview-img');
+
+		var settingsFieldsWrap = document.getElementById(prefix + '-settings-fields');
+		var saveSettingsBtn = document.getElementById(prefix + '-update-btn');
+		var dirtyBadge = document.getElementById(prefix + '-dirty-badge');
+		var saveStatus = document.getElementById(prefix + '-details-status');
+
+		var state = {
+			selectedSlug: initialData.selectedSlug || '',
+			activeSlug: initialData.activeSlug || '',
+			busy: false,
+			dirty: false,
+			baselineSettings: {},
+		};
+
+		function setBusy(busy) {
+			state.busy = busy;
+			workspace.classList.toggle('is-loading', busy);
+			if (uploadBtn) {
+				uploadBtn.disabled = busy;
+			}
+			updateActionButtons();
+		}
+
+		function setSaveStatus(text, isError) {
+			if (!saveStatus) {
+				return;
+			}
+			saveStatus.textContent = text || '';
+			saveStatus.classList.toggle('is-error', Boolean(isError));
+			saveStatus.classList.toggle('is-success', Boolean(text) && !isError);
+		}
+
+		function getRows() {
+			return listBody ? Array.prototype.slice.call(listBody.querySelectorAll('.fg-row')) : [];
+		}
+
+		function getRowBySlug(slug) {
+			var rows = getRows();
+			for (var i = 0; i < rows.length; i++) {
+				if (rows[i].getAttribute('data-slug') === slug) {
+					return rows[i];
+				}
+			}
+			return null;
+		}
+
+		function getThemeBySlug(slug) {
+			return (slug && Object.prototype.hasOwnProperty.call(themesMap, slug)) ? themesMap[slug] : null;
+		}
+
+		function updateActionButtons() {
+			var isSelectedActive = Boolean(state.selectedSlug) && state.selectedSlug === state.activeSlug;
+			if (deleteBtn) {
+				deleteBtn.disabled = state.busy || !state.selectedSlug || isSelectedActive;
+			}
+			if (saveSettingsBtn) {
+				saveSettingsBtn.disabled = state.busy || !state.selectedSlug || !state.dirty;
+			}
+			if (dirtyBadge) {
+				dirtyBadge.hidden = !state.dirty;
+			}
+		}
+
+		function collectCurrentSettings() {
+			var values = {};
+			if (!settingsFieldsWrap) {
+				return values;
+			}
+			var inputs = settingsFieldsWrap.querySelectorAll('[data-setting-key]');
+			inputs.forEach(function (input) {
+				var key = input.getAttribute('data-setting-key');
+				if (!key) {
+					return;
+				}
+				if (input.type === 'checkbox') {
+					values[key] = input.checked ? '1' : '0';
 				} else {
-					values[key] = String(input.value);
+					values[key] = input.value;
 				}
 			});
 			return values;
 		}
 
-		function areSettingsDirty() {
-			var theme = state.themes[state.selectedSlug];
-			if (!theme || !theme.hasSettings || !theme.settingsSchema) {
-				return false;
+		function checkDirtyState() {
+			var current = collectCurrentSettings();
+			var keys = Object.keys(state.baselineSettings);
+			var dirty = false;
+			for (var i = 0; i < keys.length; i++) {
+				var k = keys[i];
+				if (String(current[k] || '') !== String(state.baselineSettings[k] || '')) {
+					dirty = true;
+					break;
+				}
 			}
-			var current = readCurrentFormSettings(theme);
-			var saved = theme.settingsValues || {};
-			return Object.keys(theme.settingsSchema).some(function (key) {
-				var field = theme.settingsSchema[key];
-				if (field.type === 'boolean') {
-					return Boolean(current[key]) !== Boolean(saved[key]);
-				}
-				if (field.type === 'number' || field.type === 'integer') {
-					return Number(current[key]) !== Number(saved[key]);
-				}
-				return String(current[key] || '') !== String(saved[key] || '');
-			});
+			state.dirty = dirty;
+			if (dirty) {
+				setSaveStatus('', false);
+			}
+			updateActionButtons();
 		}
 
-		var sharedWorkspace = createWorkspace({
-			root: '#' + p + '-workspace',
-			unsavedMessage: (config.i18n && config.i18n.unsavedConfirm) || 'You have unsaved theme settings. Discard changes and continue?',
-			isBusy: function () {
-				return isBusy;
-			},
-			canSave: function () {
-				return !isBusy && Boolean(state.themes[state.selectedSlug]);
-			},
-			computeDirty: function () {
-				return areSettingsDirty();
-			},
-			onSave: function () {
-				saveSelectedThemeSettings();
-			},
-			onNavigate: function (direction, e) {
-				var slugs = Object.keys(state.themes);
-				if (slugs.length === 0) {
-					return;
-				}
-				var currentIndex = slugs.indexOf(state.selectedSlug);
-				var nextIndex = currentIndex === -1 ? 0 : currentIndex + direction;
-				if (nextIndex < 0 || nextIndex >= slugs.length) {
-					return;
-				}
-				e.preventDefault();
-				selectTheme(slugs[nextIndex]);
+		function confirmDiscardIfDirty() {
+			if (!state.dirty) {
+				return true;
 			}
-		});
-
-		function syncControls() {
-			var selected = state.themes[state.selectedSlug] || null;
-			var canDelete = Boolean(selected) && selected.slug !== state.activeSlug && !isBusy;
-
-			if (addThemeBtn) {
-				addThemeBtn.disabled = isBusy;
-			}
-			if (deleteThemeBtn) {
-				deleteThemeBtn.disabled = !canDelete;
-			}
-			if (sharedWorkspace) {
-				sharedWorkspace.recomputeDirty();
-			} else if (updateBtn) {
-				updateBtn.disabled = isBusy || !areSettingsDirty();
-			}
+			return window.confirm(i18n.unsavedConfirm || 'You have unsaved theme settings. Discard changes and continue?');
 		}
 
-		function setWorkspaceBusy(stateBusy) {
-			isBusy = Boolean(stateBusy);
-			if (explorer) {
-				explorer.classList.toggle('is-loading', isBusy);
-				explorer.classList.toggle('is-busy', isBusy);
-			}
-			if (workspace) {
-				workspace.classList.toggle('is-loading', isBusy);
-				workspace.classList.toggle('is-busy', isBusy);
-			}
-			syncControls();
-		}
-
-		function syncListSelectionUI() {
-			if (!listBody) {
-				return;
-			}
-			var rows = listBody.querySelectorAll('.' + p + '-row');
-			rows.forEach(function (row) {
-				var slug = row.dataset.slug || '';
-				var isSelected = slug === state.selectedSlug;
-				var isActive = slug === state.activeSlug;
-				row.classList.toggle('is-selected', isSelected);
-				row.classList.toggle('is-active-theme', isActive);
-				var radio = row.querySelector('.' + p + '-active-radio');
-				if (radio) {
-					radio.checked = isActive;
-				}
-			});
-		}
-
-		function renderSettingsFields(theme) {
-			if (!settingsFields) {
+		function renderSettingsFields(themeObj) {
+			if (!settingsFieldsWrap) {
 				return;
 			}
 
-			if (!theme || !theme.hasSettings || !theme.settingsSchema) {
-				settingsFields.innerHTML =
-					'<p class="description ' + p + '-no-settings">' +
-					escapeHtml(o.noSettingsText || 'This theme does not define configurable settings.') +
-					'</p>';
+			var schema = (themeObj && themeObj.settingsSchema && typeof themeObj.settingsSchema === 'object')
+				? themeObj.settingsSchema
+				: {};
+			var values = (themeObj && themeObj.settingsValues && typeof themeObj.settingsValues === 'object')
+				? themeObj.settingsValues
+				: {};
+
+			var keys = Object.keys(schema);
+			state.baselineSettings = {};
+			state.dirty = false;
+			setSaveStatus('', false);
+
+			if (!keys.length) {
+				var emptyMsg = i18n.noSettingsText || 'This theme does not define configurable settings.';
+				settingsFieldsWrap.innerHTML = '<p class="description ' + escapeAttr(prefix) + '-no-settings">' + escapeHtml(emptyMsg) + '</p>';
+				updateActionButtons();
 				return;
 			}
 
 			var html = '';
-			var values = theme.settingsValues || {};
-
-			Object.keys(theme.settingsSchema).forEach(function (key) {
-				var field = theme.settingsSchema[key];
-				var fieldId = p + '-setting-' + key;
-				var val = Object.prototype.hasOwnProperty.call(values, key) ? values[key] : field.default;
+			keys.forEach(function (key) {
+				var field = schema[key] || {};
 				var type = field.type || 'text';
+				var label = field.label || key;
+				var description = field.description || '';
+				var rawVal = Object.prototype.hasOwnProperty.call(values, key) ? values[key] : field.default;
+				var fieldId = prefix + '-setting-' + key;
 
-				html += '<div class="fg-details-field ' + p + '-setting-row">';
+				html += '<div class="fg-details-field ' + escapeAttr(prefix) + '-setting-row">';
 
 				if (type === 'boolean') {
-					html +=
-						'<label class="' + p + '-checkbox-label" for="' + escapeAttr(fieldId) + '">' +
-							'<input id="' + escapeAttr(fieldId) + '" name="settings[' + escapeAttr(key) + ']" data-setting-key="' + escapeAttr(key) + '" type="checkbox" value="1"' + (val ? ' checked' : '') + '>' +
-							'<span>' + escapeHtml(field.label) + '</span>' +
-						'</label>';
+					var checked = Boolean(rawVal) && rawVal !== '0' && rawVal !== 'false';
+					state.baselineSettings[key] = checked ? '1' : '0';
+					html += '<label class="' + escapeAttr(prefix) + '-checkbox-label" for="' + escapeAttr(fieldId) + '">';
+					html += '<input type="checkbox" id="' + escapeAttr(fieldId) + '" name="settings[' + escapeAttr(key) + ']" value="1" data-setting-key="' + escapeAttr(key) + '"' + (checked ? ' checked' : '') + '>';
+					html += '<span>' + escapeHtml(label) + '</span>';
+					html += '</label>';
+				} else if (type === 'select') {
+					var strVal = rawVal !== undefined && rawVal !== null ? String(rawVal) : '';
+					state.baselineSettings[key] = strVal;
+					html += '<label for="' + escapeAttr(fieldId) + '">' + escapeHtml(label) + '</label>';
+					html += '<select id="' + escapeAttr(fieldId) + '" name="settings[' + escapeAttr(key) + ']" data-setting-key="' + escapeAttr(key) + '">';
+					var optionsMap = (field.options && typeof field.options === 'object') ? field.options : {};
+					Object.keys(optionsMap).forEach(function (optVal) {
+						var selected = optVal === strVal ? ' selected' : '';
+						html += '<option value="' + escapeAttr(optVal) + '"' + selected + '>' + escapeHtml(optionsMap[optVal]) + '</option>';
+					});
+					html += '</select>';
+				} else if (type === 'number' || type === 'integer') {
+					var numVal = rawVal !== undefined && rawVal !== null ? String(rawVal) : '0';
+					state.baselineSettings[key] = numVal;
+					var minAttr = field.min !== undefined ? ' min="' + escapeAttr(field.min) + '"' : '';
+					var maxAttr = field.max !== undefined ? ' max="' + escapeAttr(field.max) + '"' : '';
+					var stepAttr = field.step !== undefined ? ' step="' + escapeAttr(field.step) + '"' : (type === 'integer' ? ' step="1"' : ' step="any"');
+					html += '<label for="' + escapeAttr(fieldId) + '">' + escapeHtml(label) + '</label>';
+					html += '<input type="number" id="' + escapeAttr(fieldId) + '" name="settings[' + escapeAttr(key) + ']" class="small-text" data-setting-key="' + escapeAttr(key) + '" value="' + escapeAttr(numVal) + '"' + minAttr + maxAttr + stepAttr + '>';
 				} else {
-					html += '<label for="' + escapeAttr(fieldId) + '">' + escapeHtml(field.label) + '</label>';
-
-					if (type === 'select' && field.options) {
-						html += '<select id="' + escapeAttr(fieldId) + '" name="settings[' + escapeAttr(key) + ']" data-setting-key="' + escapeAttr(key) + '">';
-						Object.keys(field.options).forEach(function (optVal) {
-							var selectedAttr = String(val) === String(optVal) ? ' selected' : '';
-							html += '<option value="' + escapeAttr(optVal) + '"' + selectedAttr + '>' + escapeHtml(field.options[optVal]) + '</option>';
-						});
-						html += '</select>';
-					} else if (type === 'number' || type === 'integer') {
-						var minAttr = typeof field.min !== 'undefined' ? ' min="' + escapeAttr(field.min) + '"' : '';
-						var maxAttr = typeof field.max !== 'undefined' ? ' max="' + escapeAttr(field.max) + '"' : '';
-						var stepVal = typeof field.step !== 'undefined' ? field.step : (type === 'integer' ? '1' : 'any');
-						html += '<input id="' + escapeAttr(fieldId) + '" name="settings[' + escapeAttr(key) + ']" data-setting-key="' + escapeAttr(key) + '" type="number" class="small-text" value="' + escapeAttr(val) + '"' + minAttr + maxAttr + ' step="' + escapeAttr(stepVal) + '">';
-					} else {
-						html += '<input id="' + escapeAttr(fieldId) + '" name="settings[' + escapeAttr(key) + ']" data-setting-key="' + escapeAttr(key) + '" type="text" class="regular-text" value="' + escapeAttr(val) + '">';
-					}
+					var textVal = rawVal !== undefined && rawVal !== null ? String(rawVal) : '';
+					state.baselineSettings[key] = textVal;
+					html += '<label for="' + escapeAttr(fieldId) + '">' + escapeHtml(label) + '</label>';
+					html += '<input type="text" id="' + escapeAttr(fieldId) + '" name="settings[' + escapeAttr(key) + ']" class="regular-text" data-setting-key="' + escapeAttr(key) + '" value="' + escapeAttr(textVal) + '">';
 				}
 
-				if (field.description) {
-					html += '<p class="description">' + escapeHtml(field.description) + '</p>';
+				if (description) {
+					html += '<p class="description">' + escapeHtml(description) + '</p>';
 				}
-
 				html += '</div>';
 			});
 
-			settingsFields.innerHTML = html;
+			settingsFieldsWrap.innerHTML = html;
+			updateActionButtons();
 		}
 
-		function renderDetailPane() {
-			var theme = state.themes[state.selectedSlug] || null;
-			if (!form || !placeholder) {
+		function renderDetails(themeObj) {
+			if (!detailsForm || !detailsPlaceholder) {
 				return;
 			}
 
-			if (statusEl) {
-				statusEl.textContent = '';
-			}
-
-			if (!theme) {
-				form.hidden = true;
-				placeholder.hidden = false;
-				syncControls();
+			if (!themeObj) {
+				detailsForm.hidden = true;
+				detailsPlaceholder.hidden = false;
+				updateActionButtons();
 				return;
 			}
 
-			placeholder.hidden = true;
-			form.hidden = false;
+			detailsPlaceholder.hidden = true;
+			detailsForm.hidden = false;
+
+			var isActive = themeObj.slug === state.activeSlug;
 
 			if (formSlugInput) {
-				formSlugInput.value = theme.slug;
+				formSlugInput.value = themeObj.slug || '';
 			}
-
 			if (previewWrap && previewImg) {
-				if (theme.screenshotUrl) {
-					previewImg.src = theme.screenshotUrl;
-					previewImg.alt = theme.name;
+				if (themeObj.screenshotUrl) {
+					previewImg.src = themeObj.screenshotUrl;
+					previewImg.alt = themeObj.name || themeObj.slug;
 					previewWrap.hidden = false;
 				} else {
 					previewImg.removeAttribute('src');
 					previewWrap.hidden = true;
 				}
 			}
-
-			if (detailName) {
-				detailName.textContent = theme.name;
+			if (detailsTitle) {
+				detailsTitle.textContent = themeObj.name || themeObj.slug;
 			}
-			if (activePill) {
-				activePill.hidden = theme.slug !== state.activeSlug;
+			if (detailsActiveBadge) {
+				detailsActiveBadge.hidden = !isActive;
 			}
-			if (detailDesc) {
-				if (theme.description) {
-					detailDesc.textContent = theme.description;
-					detailDesc.hidden = false;
-				} else {
-					detailDesc.textContent = '';
-					detailDesc.hidden = true;
-				}
+			if (detailsVersion) {
+				detailsVersion.textContent = 'v' + (themeObj.version || '1.0.0');
 			}
-			if (detailVersion) {
-				detailVersion.textContent = 'v' + (theme.version || '1.0.0');
+			if (detailsAuthor) {
+				detailsAuthor.textContent = themeObj.author || '—';
 			}
-			if (detailAuthor) {
-				detailAuthor.textContent = theme.author || '—';
+			if (detailsDesc) {
+				detailsDesc.textContent = themeObj.description || '';
+				detailsDesc.hidden = !themeObj.description;
 			}
-			if (detailSlug) {
-				detailSlug.textContent = (o.folderBasePath || '') + theme.slug;
+			if (detailsFolder) {
+				detailsFolder.textContent = (opts.folderPrefix || '') + themeObj.slug;
 			}
-			if (shortcodeInput) {
-				var attrName = o.shortcodeAttr || 'gallery';
-				shortcodeInput.value = attrName + '="' + theme.slug + '"';
+			if (detailsShortcode) {
+				var attrName = opts.shortcodeAttr || 'gallery';
+				detailsShortcode.value = attrName + '="' + themeObj.slug + '"';
 			}
 
-			renderSettingsFields(theme);
-			syncControls();
+			renderSettingsFields(themeObj);
 		}
 
-		function selectTheme(slug, navOptions) {
-			var navOpts = navOptions || {};
-			if (!slug || !state.themes[slug]) {
-				return;
-			}
-			if (slug === state.selectedSlug && !navOpts.force) {
-				return;
-			}
-			if (!navOpts.skipDirtyPrompt && sharedWorkspace && !sharedWorkspace.confirmDiscardIfDirty()) {
-				return;
-			}
+		function syncListSelectionVisuals() {
+			getRows().forEach(function (row) {
+				var slug = row.getAttribute('data-slug') || '';
+				var isSelected = slug === state.selectedSlug;
+				var isActive = slug === state.activeSlug;
+				row.classList.toggle('is-selected', isSelected);
+				row.classList.toggle('is-active-theme', isActive);
 
-			state.selectedSlug = slug;
-			syncListSelectionUI();
-			renderDetailPane();
-		}
-
-		function activateTheme(slug) {
-			if (isBusy || !slug || !state.themes[slug]) {
-				return;
-			}
-
-			if (sharedWorkspace && !sharedWorkspace.confirmDiscardIfDirty()) {
-				syncListSelectionUI();
-				return;
-			}
-
-			state.selectedSlug = slug;
-			syncListSelectionUI();
-			renderDetailPane();
-
-			if (slug === state.activeSlug) {
-				return;
-			}
-
-			setWorkspaceBusy(true);
-
-			var body = new URLSearchParams();
-			body.append('action', o.actions.activate);
-			body.append('nonce', config.nonce);
-			body.append('theme', slug);
-
-			fetch(config.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-				},
-				body: body.toString(),
-			})
-				.then(function (res) {
-					return res.json();
-				})
-				.then(function (payload) {
-					if (!payload || !payload.success) {
-						var msg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: config.i18n.activateError;
-						window.alert(msg);
-						return;
-					}
-
-					state.activeSlug = (payload.data && payload.data.activeSlug) ? payload.data.activeSlug : slug;
-					state.selectedSlug = state.activeSlug;
-					syncListSelectionUI();
-					renderDetailPane();
-					if (statusEl && payload.data && payload.data.message) {
-						statusEl.textContent = payload.data.message;
-					}
-				})
-				.catch(function () {
-					window.alert(config.i18n.activateError);
-				})
-				.finally(function () {
-					setWorkspaceBusy(false);
-					syncListSelectionUI();
-				});
-		}
-
-		function saveSelectedThemeSettings() {
-			var theme = state.themes[state.selectedSlug];
-			if (isBusy || !theme || !areSettingsDirty()) {
-				return;
-			}
-
-			var currentValues = readCurrentFormSettings(theme);
-			setWorkspaceBusy(true);
-			if (statusEl) {
-				statusEl.textContent = '';
-			}
-
-			var body = new URLSearchParams();
-			body.append('action', o.actions.saveSettings);
-			body.append('nonce', config.nonce);
-			body.append('theme', theme.slug);
-
-			Object.keys(currentValues).forEach(function (key) {
-				var val = currentValues[key];
-				if (typeof val === 'boolean') {
-					body.append('settings[' + key + ']', val ? '1' : '0');
-				} else {
-					body.append('settings[' + key + ']', String(val));
+				var radio = row.querySelector('.' + prefix + '-active-radio');
+				if (radio) {
+					radio.checked = isActive;
 				}
 			});
+			updateActionButtons();
+		}
 
-			fetch(config.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-				},
-				body: body.toString(),
-			})
-				.then(function (res) {
-					return res.json();
-				})
+		function selectThemeRow(slug, force) {
+			if (!slug) {
+				return;
+			}
+			if (!force && slug !== state.selectedSlug && !confirmDiscardIfDirty()) {
+				return;
+			}
+			var themeObj = getThemeBySlug(slug);
+			if (!themeObj) {
+				return;
+			}
+			state.selectedSlug = slug;
+			syncListSelectionVisuals();
+			renderDetails(themeObj);
+		}
+
+		function activateThemeSlug(slug) {
+			if (state.busy || !slug || !config.ajaxUrl || !config.nonce) {
+				return;
+			}
+			if (slug === state.activeSlug) {
+				selectThemeRow(slug, false);
+				return;
+			}
+			if (slug !== state.selectedSlug && !confirmDiscardIfDirty()) {
+				syncListSelectionVisuals();
+				return;
+			}
+
+			setBusy(true);
+
+			postAjax(
+				config.ajaxUrl,
+				config.nonce,
+				actions.activate,
+				{ theme: slug },
+				i18n.activateError || 'Could not activate theme.'
+			)
 				.then(function (payload) {
-					if (!payload || !payload.success) {
-						var msg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: config.i18n.saveError;
-						window.alert(msg);
-						return;
+					if (!payload || !payload.success || !payload.data) {
+						throw new Error((payload && payload.data && payload.data.message) || i18n.activateError || 'Error');
 					}
-
-					theme.settingsValues = (payload.data && payload.data.settings) ? payload.data.settings : currentValues;
-					renderSettingsFields(theme);
-					if (statusEl) {
-						statusEl.textContent = (payload.data && payload.data.message) || config.i18n.saveSuccess;
-					}
+					state.activeSlug = payload.data.activeSlug || slug;
+					state.selectedSlug = slug;
+					syncListSelectionVisuals();
+					renderDetails(getThemeBySlug(slug));
 				})
-				.catch(function () {
-					window.alert(config.i18n.saveError);
+				.catch(function (err) {
+					syncListSelectionVisuals();
+					window.alert(err && err.message ? err.message : (i18n.activateError || 'Could not activate theme.'));
 				})
 				.finally(function () {
-					setWorkspaceBusy(false);
+					setBusy(false);
 				});
 		}
 
-		function installThemeZip(file) {
-			if (isBusy || !file) {
+		function saveCurrentThemeSettings() {
+			if (state.busy || !state.selectedSlug || !config.ajaxUrl || !config.nonce) {
 				return;
 			}
 
-			if (sharedWorkspace && !sharedWorkspace.confirmDiscardIfDirty()) {
+			var slug = state.selectedSlug;
+			var currentValues = collectCurrentSettings();
+			var fields = { theme: slug };
+
+			Object.keys(currentValues).forEach(function (k) {
+				fields['settings[' + k + ']'] = currentValues[k];
+			});
+
+			setBusy(true);
+			setSaveStatus('', false);
+
+			postAjax(
+				config.ajaxUrl,
+				config.nonce,
+				actions.saveSettings,
+				fields,
+				i18n.saveError || 'Could not save theme settings.'
+			)
+				.then(function (payload) {
+					if (!payload || !payload.success || !payload.data) {
+						throw new Error((payload && payload.data && payload.data.message) || i18n.saveError || 'Error');
+					}
+					var savedSettings = payload.data.settings || currentValues;
+					var themeObj = getThemeBySlug(slug);
+					if (themeObj) {
+						themeObj.settingsValues = savedSettings;
+						renderDetails(themeObj);
+					}
+					setSaveStatus((payload.data && payload.data.message) || i18n.saveSuccess || 'Settings saved.', false);
+				})
+				.catch(function (err) {
+					setSaveStatus(err && err.message ? err.message : (i18n.saveError || 'Could not save theme settings.'), true);
+				})
+				.finally(function () {
+					setBusy(false);
+				});
+		}
+
+		function uploadThemeZip(fileList) {
+			if (!fileList || !fileList.length || state.busy || !config.ajaxUrl || !config.nonce) {
+				return;
+			}
+
+			var file = fileList[0];
+			var maxBytes = parseInt(config.maxUploadBytes, 10) || 0;
+			var maxLabel = config.maxUploadLabel || '';
+
+			if (maxBytes > 0 && file.size > maxBytes) {
+				var tpl = i18n.fileTooLarge || 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.';
+				window.alert(tpl.replace('%1$s', file.name).replace('%2$s', maxLabel));
 				if (zipInput) {
 					zipInput.value = '';
 				}
 				return;
 			}
-
-			var maxBytes = Number(config.maxUploadBytes) || 0;
-			if (maxBytes > 0 && typeof file.size === 'number' && file.size > maxBytes) {
-				var msg = (config.i18n.fileTooLarge || 'File "%1$s" exceeds %2$s.')
-					.replace('%1$s', file.name)
-					.replace('%2$s', config.maxUploadLabel || '');
-				window.alert(msg);
-				if (zipInput) {
-					zipInput.value = '';
-				}
-				return;
-			}
-
-			setWorkspaceBusy(true);
 
 			var formData = new FormData();
-			formData.append('action', o.actions.installZip);
+			formData.append('action', actions.installZip);
 			formData.append('nonce', config.nonce);
-			formData.append('theme_zip', file);
+			formData.append('theme_zip', file, file.name);
+
+			setBusy(true);
 
 			fetch(config.ajaxUrl, {
 				method: 'POST',
@@ -2583,29 +2202,22 @@
 				body: formData,
 			})
 				.then(function (res) {
-					return res.json();
+					return parseJsonResponse(res, i18n.installError || 'Could not install theme ZIP archive.');
 				})
 				.then(function (payload) {
 					if (!payload || !payload.success) {
-						var errMsg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: config.i18n.installError;
-						window.alert(errMsg);
-						setWorkspaceBusy(false);
-						return;
+						throw new Error((payload && payload.data && payload.data.message) || i18n.installError || 'Error');
 					}
-
-					var installedSlug = (payload.data && payload.data.slug) ? payload.data.slug : '';
 					var nextUrl = new URL(window.location.href);
-					nextUrl.searchParams.set('fg_message', 'theme_installed');
-					if (installedSlug) {
-						nextUrl.searchParams.set('theme', installedSlug);
+					if (payload.data && payload.data.slug) {
+						nextUrl.searchParams.set('theme', payload.data.slug);
 					}
-					window.location.href = nextUrl.toString();
+					nextUrl.searchParams.set('fg_message', 'theme_installed');
+					window.location.assign(nextUrl.toString());
 				})
-				.catch(function () {
-					window.alert(config.i18n.installError);
-					setWorkspaceBusy(false);
+				.catch(function (err) {
+					setBusy(false);
+					window.alert(err && err.message ? err.message : (i18n.installError || 'Could not install theme ZIP archive.'));
 				})
 				.finally(function () {
 					if (zipInput) {
@@ -2615,152 +2227,198 @@
 		}
 
 		function deleteSelectedTheme() {
-			var theme = state.themes[state.selectedSlug];
-			if (isBusy || !theme) {
+			if (state.busy || !state.selectedSlug || !config.ajaxUrl || !config.nonce) {
+				return;
+			}
+			if (state.selectedSlug === state.activeSlug) {
+				window.alert(i18n.cannotDeleteAct || 'Cannot delete the currently active theme.');
 				return;
 			}
 
-			if (theme.slug === state.activeSlug) {
-				window.alert(config.i18n.cannotDeleteAct);
+			var themeObj = getThemeBySlug(state.selectedSlug);
+			var themeName = (themeObj && themeObj.name) || state.selectedSlug;
+			var confirmTpl = i18n.confirmDelete || 'Are you sure you want to permanently delete the "%s" theme?';
+
+			if (!window.confirm(confirmTpl.replace('%s', themeName))) {
 				return;
 			}
 
-			var confirmMsg = (config.i18n.confirmDelete || 'Delete "%s"?').replace('%s', theme.name);
-			if (!window.confirm(confirmMsg)) {
-				return;
-			}
+			var slugToDelete = state.selectedSlug;
+			var row = getRowBySlug(slugToDelete);
+			setBusy(true);
 
-			setWorkspaceBusy(true);
-
-			var body = new URLSearchParams();
-			body.append('action', o.actions.deleteTheme);
-			body.append('nonce', config.nonce);
-			body.append('theme', theme.slug);
-
-			fetch(config.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-				},
-				body: body.toString(),
-			})
-				.then(function (res) {
-					return res.json();
-				})
+			postAjax(
+				config.ajaxUrl,
+				config.nonce,
+				actions.deleteTheme,
+				{ theme: slugToDelete },
+				i18n.deleteError || 'Could not delete the selected theme.'
+			)
 				.then(function (payload) {
 					if (!payload || !payload.success) {
-						var errMsg = (payload && payload.data && payload.data.message)
-							? payload.data.message
-							: config.i18n.deleteError;
-						window.alert(errMsg);
-						setWorkspaceBusy(false);
-						return;
+						throw new Error((payload && payload.data && payload.data.message) || i18n.deleteError || 'Error');
 					}
-
-					var nextUrl = new URL(window.location.href);
-					nextUrl.searchParams.delete('theme');
-					nextUrl.searchParams.set('fg_message', 'theme_deleted');
-					window.location.href = nextUrl.toString();
+					delete themesMap[slugToDelete];
+					if (row && row.parentNode) {
+						row.parentNode.removeChild(row);
+					}
+					state.dirty = false;
+					var fallbackSlug = state.activeSlug;
+					if (!getRowBySlug(fallbackSlug)) {
+						var remaining = getRows();
+						fallbackSlug = remaining.length ? remaining[0].getAttribute('data-slug') : '';
+					}
+					if (fallbackSlug) {
+						selectThemeRow(fallbackSlug, true);
+					} else {
+						state.selectedSlug = '';
+						renderDetails(null);
+					}
 				})
-				.catch(function () {
-					window.alert(config.i18n.deleteError);
-					setWorkspaceBusy(false);
+				.catch(function (err) {
+					window.alert(err && err.message ? err.message : (i18n.deleteError || 'Could not delete the selected theme.'));
+				})
+				.finally(function () {
+					setBusy(false);
 				});
-		}
-
-		var lastRadioActionAt = 0;
-
-		function handleRadioActivation(radio) {
-			if (!radio || isBusy) {
-				return;
-			}
-			var now = Date.now();
-			if (now - lastRadioActionAt < 150) {
-				return;
-			}
-			lastRadioActionAt = now;
-
-			var targetSlug = radio.value || '';
-			radio.checked = (targetSlug === state.activeSlug);
-			activateTheme(targetSlug);
-		}
-
-		if (addThemeBtn && zipInput) {
-			addThemeBtn.addEventListener('click', function () {
-				if (!isBusy) {
-					zipInput.click();
-				}
-			});
-
-			zipInput.addEventListener('change', function () {
-				if (zipInput.files && zipInput.files.length > 0) {
-					installThemeZip(zipInput.files[0]);
-				}
-			});
-		}
-
-		if (deleteThemeBtn) {
-			deleteThemeBtn.addEventListener('click', deleteSelectedTheme);
 		}
 
 		if (listBody) {
 			listBody.addEventListener('click', function (e) {
-				var radio = e.target.closest('.' + p + '-active-radio');
+				var radio = e.target.closest('.' + prefix + '-active-radio');
 				if (radio) {
 					e.stopPropagation();
-					handleRadioActivation(radio);
 					return;
 				}
-
-				var row = e.target.closest('.' + p + '-row');
-				if (row && row.dataset.slug) {
-					selectTheme(row.dataset.slug);
+				var row = e.target.closest('.fg-row');
+				if (!row) {
+					return;
+				}
+				var slug = row.getAttribute('data-slug') || '';
+				if (slug) {
+					selectThemeRow(slug, false);
 				}
 			});
 
 			listBody.addEventListener('change', function (e) {
-				var radio = e.target.closest('.' + p + '-active-radio');
-				if (radio) {
-					e.stopPropagation();
-					handleRadioActivation(radio);
+				var radio = e.target.closest('.' + prefix + '-active-radio');
+				if (!radio) {
+					return;
+				}
+				var slug = radio.value || (radio.closest('.fg-row') && radio.closest('.fg-row').getAttribute('data-slug')) || '';
+				if (slug) {
+					activateThemeSlug(slug);
 				}
 			});
 		}
 
-		if (form) {
-			form.addEventListener('submit', function (e) {
+		if (settingsFieldsWrap) {
+			settingsFieldsWrap.addEventListener('input', checkDirtyState);
+			settingsFieldsWrap.addEventListener('change', checkDirtyState);
+		}
+
+		if (detailsForm) {
+			detailsForm.addEventListener('submit', function (e) {
 				e.preventDefault();
-				saveSelectedThemeSettings();
+				saveCurrentThemeSettings();
 			});
 		}
 
-		if (copyShortcodeBtn && shortcodeInput) {
-			copyShortcodeBtn.addEventListener('click', function () {
-				copyTextWithFeedback(shortcodeInput.value, copyShortcodeBtn, config.i18n);
-			});
-		}
-
-		if (shortcodeInput) {
-			shortcodeInput.addEventListener('click', function () {
-				shortcodeInput.select();
-			});
-		}
-
-		document.addEventListener('keydown', function (e) {
-			if (isBusy || isEditableTarget(e.target)) {
-				return;
-			}
-			if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'Delete') {
-				var theme = state.themes[state.selectedSlug];
-				if (theme && theme.slug !== state.activeSlug) {
-					e.preventDefault();
-					deleteSelectedTheme();
+		if (uploadBtn && zipInput) {
+			uploadBtn.addEventListener('click', function () {
+				if (!state.busy) {
+					zipInput.click();
 				}
-			}
+			});
+			zipInput.addEventListener('change', function () {
+				uploadThemeZip(zipInput.files);
+			});
+		}
+
+		if (deleteBtn) {
+			deleteBtn.addEventListener('click', function () {
+				deleteSelectedTheme();
+			});
+		}
+
+		if (copyShortcodeBtn && detailsShortcode) {
+			copyShortcodeBtn.addEventListener('click', function () {
+				copyTextWithFeedback(detailsShortcode.value.trim(), copyShortcodeBtn, i18n);
+			});
+		}
+
+		initPanelResizer({
+			workspaceId: prefix + '-workspace',
+			leftPaneId: prefix + '-pane-list',
+			resizerId: prefix + '-resizer',
+			storageKey: opts.storageKey,
+			minLeftPx: 260,
+			minRightPx: 260,
 		});
 
-		syncListSelectionUI();
-		syncControls();
+		if (state.selectedSlug && getThemeBySlug(state.selectedSlug)) {
+			selectThemeRow(state.selectedSlug, true);
+		} else {
+			var firstRow = getRows()[0];
+			if (firstRow) {
+				selectThemeRow(firstRow.getAttribute('data-slug'), true);
+			} else {
+				updateActionButtons();
+			}
+		}
 	}
+
+	function initSettingsShortcodeCopy() {
+		var config = window.fgSettingsConfig || {};
+		var i18n = config.i18n || {};
+		var copyButtons = document.querySelectorAll('.fg-copy-shortcode-btn[data-copy-target]');
+		if (!copyButtons.length) {
+			return;
+		}
+		copyButtons.forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var targetId = btn.getAttribute('data-copy-target');
+				var targetEl = targetId ? document.getElementById(targetId) : null;
+				if (!targetEl) {
+					return;
+				}
+				var text = targetEl.value !== undefined ? targetEl.value : targetEl.textContent;
+				copyTextWithFeedback(String(text || '').trim(), btn, i18n);
+			});
+		});
+	}
+
+	document.addEventListener('DOMContentLoaded', function () {
+		initGalleryExplorer();
+
+		initThemeManagerWorkspace({
+			prefix: 'fg-gt',
+			configGlobal: 'fgGalleryThemesConfig',
+			storageKey: 'fg_gallery_themes_left_ratio',
+			folderPrefix: 'gallery-themes/',
+			shortcodeAttr: 'gallery',
+			actions: {
+				activate: 'fg_activate_gallery_theme',
+				saveSettings: 'fg_save_gallery_theme_settings',
+				installZip: 'fg_install_gallery_theme_zip',
+				deleteTheme: 'fg_delete_gallery_theme',
+			},
+		});
+
+		initThemeManagerWorkspace({
+			prefix: 'fg-lt',
+			configGlobal: 'fgLightboxThemesConfig',
+			storageKey: 'fg_lightbox_themes_left_ratio',
+			folderPrefix: 'lightbox-themes/',
+			shortcodeAttr: 'lightbox',
+			actions: {
+				activate: 'fg_activate_lightbox_theme',
+				saveSettings: 'fg_save_lightbox_theme_settings',
+				installZip: 'fg_install_lightbox_theme_zip',
+				deleteTheme: 'fg_delete_lightbox_theme',
+			},
+		});
+
+		initSettingsShortcodeCopy();
+	});
 })(window, document);

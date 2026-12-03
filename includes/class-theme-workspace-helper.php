@@ -25,6 +25,18 @@ class FG_Theme_Workspace_Helper {
 	}
 
 	/**
+	 * Copy missing bundled themes or update outdated ones from plugin bundle to uploads target.
+	 *
+	 * @param string   $source_dir Source themes directory inside plugin.
+	 * @param string   $target_dir Target themes directory inside uploads.
+	 * @param string[] $slugs      Bundled theme folder slugs to manage.
+	 * @return void
+	 */
+	public static function sync_bundled_themes( $source_dir, $target_dir, array $slugs ) {
+		FG_Storage::sync_bundled_themes( $slugs, $source_dir, $target_dir, true );
+	}
+
+	/**
 	 * Normalize and validate a relative asset path inside a theme directory.
 	 *
 	 * @param mixed  $raw_file  Raw filename from theme.json.
@@ -61,7 +73,7 @@ class FG_Theme_Workspace_Helper {
 		if (
 			false === $real_theme ||
 			false === $real_file ||
-			0 !== strpos( $real_file, $real_theme . DIRECTORY_SEPARATOR ) ||
+			0 !== strpos( $real_file, rtrim( $real_theme, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR ) ||
 			! is_file( $real_file )
 		) {
 			return '';
@@ -175,7 +187,7 @@ class FG_Theme_Workspace_Helper {
 				$entry['options'] = $options;
 			}
 
-			$entry['default']    = self::sanitize_setting_value( $entry['default'], $entry );
+			$entry['default']     = self::sanitize_setting_value( $entry['default'], $entry );
 			$schema[ $clean_key ] = $entry;
 		}
 
@@ -246,7 +258,7 @@ class FG_Theme_Workspace_Helper {
 			return array();
 		}
 
-		$entries = @scandir( $themes_dir );
+		$entries = @scandir( $themes_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $entries ) {
 			return array();
 		}
@@ -277,7 +289,7 @@ class FG_Theme_Workspace_Helper {
 			$decoded   = array();
 			$json_path = trailingslashit( $theme_dir ) . 'theme.json';
 			if ( is_file( $json_path ) ) {
-				$raw        = @file_get_contents( $json_path );
+				$raw        = @file_get_contents( $json_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 				$json_array = is_string( $raw ) ? json_decode( $raw, true ) : null;
 				if ( is_array( $json_array ) ) {
 					$decoded = $json_array;
@@ -312,6 +324,14 @@ class FG_Theme_Workspace_Helper {
 				}
 			}
 
+			$screenshot_url = '';
+			foreach ( array( 'screenshot.png', 'screenshot.jpg', 'screenshot.webp' ) as $shot ) {
+				if ( is_file( trailingslashit( $theme_dir ) . $shot ) ) {
+					$screenshot_url = trailingslashit( $themes_url ) . rawurlencode( $entry ) . '/' . $shot;
+					break;
+				}
+			}
+
 			$meta['dir']             = $theme_dir;
 			$meta['url']             = trailingslashit( $themes_url ) . rawurlencode( $entry );
 			$meta['template']        = $template;
@@ -320,6 +340,7 @@ class FG_Theme_Workspace_Helper {
 			$meta['script_deps']     = $script_deps;
 			$meta['has_style']       = ! empty( $styles );
 			$meta['has_script']      = ! empty( $scripts );
+			$meta['screenshot_url']  = $screenshot_url;
 			$meta['settings_schema'] = self::parse_settings_schema( $decoded );
 			$meta['has_settings']    = ! empty( $meta['settings_schema'] );
 			$themes[ $slug ]         = $meta;
@@ -386,7 +407,14 @@ class FG_Theme_Workspace_Helper {
 
 		$clean = array();
 		foreach ( $schema as $key => $field ) {
-			$submitted     = array_key_exists( $key, $raw ) ? $raw[ $key ] : $field['default'];
+			if ( array_key_exists( $key, $raw ) ) {
+				$submitted = $raw[ $key ];
+			} elseif ( isset( $field['type'] ) && 'boolean' === $field['type'] ) {
+				$submitted = false;
+			} else {
+				$submitted = $field['default'];
+			}
+
 			$clean[ $key ] = self::sanitize_setting_value( $submitted, $field );
 		}
 
@@ -395,146 +423,20 @@ class FG_Theme_Workspace_Helper {
 	}
 
 	/**
-	 * Install a theme from a ZIP archive containing a single root folder (e.g. masonry/theme.json).
+	 * Install a theme from a ZIP archive via FG_Zip_Importer.
 	 *
 	 * @param string $zip_path   Uploaded ZIP file path.
 	 * @param string $themes_dir Target themes directory.
 	 * @return array{ok: bool, slug?: string, error?: string}
 	 */
 	public static function install_theme_from_zip( $zip_path, $themes_dir ) {
-		if ( ! class_exists( 'ZipArchive' ) ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'ZipArchive extension is not available on the server.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		if ( ! is_file( $zip_path ) || ! is_readable( $zip_path ) ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'Uploaded ZIP file could not be read.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		if ( ! wp_mkdir_p( $themes_dir ) ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'Target themes directory could not be created.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$zip    = new ZipArchive();
-		$opened = $zip->open( $zip_path );
-		if ( true !== $opened ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'Invalid or corrupted ZIP archive.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$root_folders = array();
-		$has_json     = false;
-		$has_template = false;
-
-		for ( $i = 0; $i < $zip->numFiles; $i++ ) {
-			$entry_name = $zip->getNameIndex( $i );
-			if ( ! is_string( $entry_name ) || '' === $entry_name ) {
-				continue;
-			}
-
-			$normalized = str_replace( '\\', '/', $entry_name );
-			if ( false !== strpos( $normalized, "\0" ) || false !== strpos( $normalized, '../' ) || '..' === $normalized ) {
-				$zip->close();
-				return array(
-					'ok'    => false,
-					'error' => __( 'ZIP archive contains unsafe paths.', 'admiror-folder-gallery' ),
-				);
-			}
-
-			$trimmed = trim( $normalized, '/' );
-			if ( '' === $trimmed ) {
-				continue;
-			}
-
-			$parts = explode( '/', $trimmed );
-			$top   = $parts[0];
-			if ( '' === $top || '.' === $top || '__MACOSX' === $top || '.DS_Store' === $top ) {
-				continue;
-			}
-
-			$root_folders[ $top ] = true;
-
-			if ( count( $parts ) === 2 && 'theme.json' === $parts[1] ) {
-				$has_json = true;
-			}
-			if ( count( $parts ) === 2 && 'template.php' === $parts[1] ) {
-				$has_template = true;
-			}
-		}
-
-		if ( 1 !== count( $root_folders ) ) {
-			$zip->close();
-			return array(
-				'ok'    => false,
-				'error' => __( 'ZIP archive must contain a single theme folder (for example: masonry/theme.json).', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$raw_folder_name = (string) key( $root_folders );
-		$slug            = sanitize_key( $raw_folder_name );
-		if ( '' === $slug || $slug !== $raw_folder_name ) {
-			$zip->close();
-			return array(
-				'ok'    => false,
-				'error' => __( 'Theme folder name must contain only lowercase letters, numbers, or underscores.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		if ( ! $has_json || ! $has_template ) {
-			$zip->close();
-			return array(
-				'ok'    => false,
-				'error' => __( 'Theme folder must include theme.json and template.php.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$real_themes_dir = realpath( $themes_dir );
-		if ( false === $real_themes_dir ) {
-			$zip->close();
-			return array(
-				'ok'    => false,
-				'error' => __( 'Target themes directory is invalid.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$target_dir = $real_themes_dir . DIRECTORY_SEPARATOR . $slug;
-		if ( file_exists( $target_dir ) ) {
-			$zip->close();
-			return array(
-				'ok'    => false,
-				'error' => __( 'A theme with this folder name already exists.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$extracted = $zip->extractTo( $real_themes_dir );
-		$zip->close();
-
-		if ( ! $extracted || ! is_dir( $target_dir ) ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'Failed to extract theme archive.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		// Remove macOS metadata folder if accidentally extracted inside target.
-		$macosx_dir = $target_dir . DIRECTORY_SEPARATOR . '__MACOSX';
-		if ( is_dir( $macosx_dir ) ) {
-			self::delete_directory_recursive( $macosx_dir );
+		if ( class_exists( 'FG_Zip_Importer' ) ) {
+			return FG_Zip_Importer::install_theme_zip( $zip_path, $themes_dir );
 		}
 
 		return array(
-			'ok'   => true,
-			'slug' => $slug,
+			'ok'    => false,
+			'error' => __( 'Theme ZIP importer is unavailable.', 'admiror-folder-gallery' ),
 		);
 	}
 
@@ -576,7 +478,7 @@ class FG_Theme_Workspace_Helper {
 		$target_dir = realpath( $real_themes_dir . DIRECTORY_SEPARATOR . $slug );
 		if (
 			false === $target_dir ||
-			0 !== strpos( $target_dir, $real_themes_dir . DIRECTORY_SEPARATOR ) ||
+			0 !== strpos( $target_dir, rtrim( $real_themes_dir, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR ) ||
 			! is_dir( $target_dir )
 		) {
 			return array(
@@ -606,11 +508,15 @@ class FG_Theme_Workspace_Helper {
 	 * @return bool
 	 */
 	public static function delete_directory_recursive( $dir ) {
+		if ( class_exists( 'FG_Zip_Importer' ) ) {
+			return FG_Zip_Importer::delete_directory_recursive( $dir );
+		}
+
 		if ( ! is_dir( $dir ) ) {
 			return false;
 		}
 
-		$items = @scandir( $dir );
+		$items = @scandir( $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $items ) {
 			return false;
 		}

@@ -89,8 +89,8 @@ class FG_Frontend_Shortcode {
 			}
 		}
 
-		$base_dir = FG_Storage::get_base_dir();
-		$base_url = FG_Storage::get_base_url();
+		$base_dir = FG_Storage::get_galleries_dir();
+		$base_url = FG_Storage::get_galleries_url();
 
 		if ( is_wp_error( $base_dir ) || is_wp_error( $base_url ) ) {
 			return '<p>' . esc_html__( 'Gallery storage is not available.', 'admiror-folder-gallery' ) . '</p>';

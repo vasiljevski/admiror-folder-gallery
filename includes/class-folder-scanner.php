@@ -32,14 +32,32 @@ class FG_Scanner {
 	}
 
 	/**
+	 * Verify that a target path is equal to or strictly inside a base directory.
+	 *
+	 * @param string $real_target Resolved target path.
+	 * @param string $real_base   Resolved base path.
+	 * @param bool   $allow_root  Whether target equal to base is allowed.
+	 * @return bool
+	 */
+	private static function is_within_base( $real_target, $real_base, $allow_root = true ) {
+		if ( false === $real_target || false === $real_base ) {
+			return false;
+		}
+		if ( $real_target === $real_base ) {
+			return (bool) $allow_root;
+		}
+		return 0 === strpos( $real_target, rtrim( $real_base, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR );
+	}
+
+	/**
 	 * Scan a directory and return sorted folders and images synced with manifest.json.
 	 *
-	 * @param string $relative_path Relative path inside folder-gallery (empty for root).
+	 * @param string $relative_path Relative path inside galleries (empty for root).
 	 * @return array|WP_Error
 	 */
 	public static function scan( $relative_path = '' ) {
-		$base_dir = FG_Storage::get_base_dir();
-		$base_url = FG_Storage::get_base_url();
+		$base_dir = FG_Storage::get_galleries_dir();
+		$base_url = FG_Storage::get_galleries_url();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -52,26 +70,19 @@ class FG_Scanner {
 		$target_dir    = '' === $relative_path ? $base_dir : trailingslashit( $base_dir ) . $relative_path;
 		$target_url    = '' === $relative_path ? $base_url : trailingslashit( $base_url ) . $relative_path;
 
-		// Ensure the resolved path stays inside the base gallery directory.
 		$real_base   = realpath( $base_dir );
 		$real_target = realpath( $target_dir );
 
-		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) ) {
+		if ( ! self::is_within_base( $real_target, $real_base, true ) ) {
 			return new WP_Error(
 				'folder_gallery_invalid_path',
 				__( 'Invalid folder path.', 'admiror-folder-gallery' )
 			);
 		}
 
-		// Ensure an empty index.html exists in the scanned folder to block directory listing.
-		$index_file    = $real_target . DIRECTORY_SEPARATOR . 'index.html';
-		$wp_filesystem = self::get_filesystem();
-		if ( ! file_exists( $index_file ) && null !== $wp_filesystem && $wp_filesystem->is_writable( $real_target ) ) {
-			$chmod = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
-			$wp_filesystem->put_contents( $index_file, '', $chmod );
-		}
+		FG_Storage::ensure_dir_with_index( $real_target );
 
-		$items = @scandir( $real_target );
+		$items = @scandir( $real_target ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $items ) {
 			return new WP_Error(
 				'folder_gallery_read_failed',
@@ -84,7 +95,6 @@ class FG_Scanner {
 		$disk_image_names = array();
 
 		foreach ( $items as $item ) {
-			// Skip current/parent directory entries, hidden files/folders, manifest.json, and generated size variants.
 			if (
 				'.' === $item[0] ||
 				FG_Manifest::FILENAME === $item ||
@@ -115,17 +125,15 @@ class FG_Scanner {
 			}
 		}
 
-		// Read and sync manifest.json for the current folder against actual images on disk.
 		$manifest = FG_Manifest::read_and_sync( $real_target, $disk_image_names, true );
 
-		// Ensure small and medium size variants exist and match current Settings dimensions.
 		FG_Image_Sizes::process_directory( $real_target, false, $manifest );
 
 		$folders = array();
 		foreach ( $raw_folders as $f ) {
 			$item         = $f['name'];
 			$full_path    = $f['full_path'];
-			$mtime        = @filemtime( $full_path );
+			$mtime        = @filemtime( $full_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			$sub_manifest = FG_Manifest::read_raw_manifest( $full_path );
 
 			$folders[] = array(
@@ -145,8 +153,8 @@ class FG_Scanner {
 			$item      = $img['name'];
 			$ext       = $img['ext'];
 			$full_path = $img['full_path'];
-			$mtime     = @filemtime( $full_path );
-			$filesize  = @filesize( $full_path );
+			$mtime     = @filemtime( $full_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			$filesize  = @filesize( $full_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			$dim_info  = FG_Image_Sizes::inspect_image_dimensions( $full_path );
 
 			$img_meta = isset( $manifest['images'][ $item ] ) && is_array( $manifest['images'][ $item ] )
@@ -174,7 +182,6 @@ class FG_Scanner {
 			);
 		}
 
-		// Natural case-insensitive sort by name.
 		usort(
 			$folders,
 			function ( $a, $b ) {
@@ -312,11 +319,11 @@ class FG_Scanner {
 	/**
 	 * Force regenerate small and medium variants for all images in a folder.
 	 *
-	 * @param string $relative_path Relative path inside folder-gallery (empty for root).
+	 * @param string $relative_path Relative path inside galleries (empty for root).
 	 * @return array|WP_Error
 	 */
 	public static function regenerate_folder_sizes( $relative_path ) {
-		$base_dir = FG_Storage::get_base_dir();
+		$base_dir = FG_Storage::get_galleries_dir();
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
 		}
@@ -327,7 +334,7 @@ class FG_Scanner {
 		$real_base   = realpath( $base_dir );
 		$real_target = realpath( $target_dir );
 
-		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) || ! is_dir( $real_target ) ) {
+		if ( ! self::is_within_base( $real_target, $real_base, true ) || ! is_dir( $real_target ) ) {
 			return new WP_Error(
 				'folder_gallery_invalid_folder_path',
 				__( 'Invalid folder path.', 'admiror-folder-gallery' )
@@ -348,7 +355,7 @@ class FG_Scanner {
 	 * @return int
 	 */
 	private static function count_images_in_dir( $dir_path ) {
-		$items = @scandir( $dir_path );
+		$items = @scandir( $dir_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $items ) {
 			return 0;
 		}
@@ -376,13 +383,13 @@ class FG_Scanner {
 	}
 
 	/**
-	 * Delete a file or folder (recursively) inside the base gallery directory.
+	 * Delete a file or folder (recursively) inside the galleries directory.
 	 *
-	 * @param string $relative_path Relative path inside folder-gallery.
+	 * @param string $relative_path Relative path inside galleries.
 	 * @return true|WP_Error
 	 */
 	public static function delete( $relative_path ) {
-		$base_dir = FG_Storage::get_base_dir();
+		$base_dir = FG_Storage::get_galleries_dir();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -401,13 +408,7 @@ class FG_Scanner {
 		$real_base   = realpath( $base_dir );
 		$real_target = realpath( $target_path );
 
-		// Ensure the target exists and is strictly inside (not equal to) the base directory.
-		if (
-			false === $real_base ||
-			false === $real_target ||
-			$real_target === $real_base ||
-			0 !== strpos( $real_target, $real_base . DIRECTORY_SEPARATOR )
-		) {
+		if ( ! self::is_within_base( $real_target, $real_base, false ) ) {
 			return new WP_Error(
 				'folder_gallery_invalid_delete_path',
 				__( 'Invalid item path for deletion.', 'admiror-folder-gallery' )
@@ -415,7 +416,7 @@ class FG_Scanner {
 		}
 
 		if ( is_dir( $real_target ) ) {
-			if ( ! self::delete_directory_recursive( $real_target ) ) {
+			if ( ! FG_Zip_Importer::delete_directory_recursive( $real_target ) ) {
 				return new WP_Error(
 					'folder_gallery_delete_dir_failed',
 					__( 'Could not delete the selected folder.', 'admiror-folder-gallery' )
@@ -448,85 +449,14 @@ class FG_Scanner {
 	}
 
 	/**
-	 * Recursively remove a directory and all of its contents.
-	 *
-	 * @param string $dir_path Real absolute path to directory.
-	 * @return bool
-	 */
-	private static function delete_directory_recursive( $dir_path ) {
-		$items = @scandir( $dir_path );
-		if ( false === $items ) {
-			return false;
-		}
-
-		foreach ( $items as $item ) {
-			if ( '.' === $item || '..' === $item ) {
-				continue;
-			}
-
-			$full_path = $dir_path . DIRECTORY_SEPARATOR . $item;
-
-			if ( is_dir( $full_path ) ) {
-				if ( ! self::delete_directory_recursive( $full_path ) ) {
-					return false;
-				}
-			} else {
-				wp_delete_file( $full_path );
-				if ( file_exists( $full_path ) ) {
-					return false;
-				}
-			}
-		}
-
-		$wp_filesystem = self::get_filesystem();
-		if ( null !== $wp_filesystem ) {
-			return (bool) $wp_filesystem->rmdir( $dir_path, false );
-		}
-
-		return false;
-	}
-
-	/**
-	 * Move or copy a file using WP_Filesystem when available, with safe PHP fallback.
-	 *
-	 * @param string $source      Source file path.
-	 * @param string $destination Destination file path.
-	 * @param bool   $delete_src  Whether to remove source after copy fallback.
-	 * @return bool
-	 */
-	private static function transfer_file_safe( $source, $destination, $delete_src = false ) {
-		if ( ! file_exists( $source ) ) {
-			return false;
-		}
-
-		$wp_filesystem = self::get_filesystem();
-		if ( null !== $wp_filesystem && $wp_filesystem->move( $source, $destination, true ) ) {
-			return file_exists( $destination );
-		}
-
-		if ( @rename( $source, $destination ) ) {
-			return file_exists( $destination );
-		}
-
-		if ( @copy( $source, $destination ) ) {
-			if ( $delete_src ) {
-				wp_delete_file( $source );
-			}
-			return file_exists( $destination );
-		}
-
-		return false;
-	}
-
-	/**
 	 * Upload one or more image files into the target relative directory without adding Media attachments.
 	 *
-	 * @param string $relative_path Relative path inside folder-gallery (empty for root).
+	 * @param string $relative_path Relative path inside galleries (empty for root).
 	 * @param array  $files         Normalized array of uploaded file entries from $_FILES.
 	 * @return array|WP_Error       Summary with uploaded count and any per-file errors.
 	 */
 	public static function upload_images( $relative_path, $files ) {
-		$base_dir = FG_Storage::get_base_dir();
+		$base_dir = FG_Storage::get_galleries_dir();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -538,7 +468,7 @@ class FG_Scanner {
 		$real_base   = realpath( $base_dir );
 		$real_target = realpath( $target_dir );
 
-		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) || ! is_dir( $real_target ) ) {
+		if ( ! self::is_within_base( $real_target, $real_base, true ) || ! is_dir( $real_target ) ) {
 			return new WP_Error(
 				'folder_gallery_invalid_upload_path',
 				__( 'Invalid target folder for upload.', 'admiror-folder-gallery' )
@@ -556,6 +486,7 @@ class FG_Scanner {
 			'gif'          => 'image/gif',
 		);
 
+		$max_bytes      = (int) wp_max_upload_size();
 		$uploaded       = 0;
 		$errors         = array();
 		$uploaded_names = array();
@@ -564,6 +495,7 @@ class FG_Scanner {
 			$original_name = isset( $file['name'] ) ? $file['name'] : '';
 			$upload_error  = isset( $file['error'] ) ? (int) $file['error'] : UPLOAD_ERR_NO_FILE;
 			$tmp_name      = isset( $file['tmp_name'] ) ? (string) $file['tmp_name'] : '';
+			$file_size     = isset( $file['size'] ) ? (int) $file['size'] : 0;
 
 			if ( UPLOAD_ERR_OK !== $upload_error || '' === $tmp_name ) {
 				$errors[] = self::format_upload_error( $upload_error, $original_name );
@@ -575,6 +507,17 @@ class FG_Scanner {
 					/* translators: %s: file name */
 					__( 'Invalid uploaded file: %s', 'admiror-folder-gallery' ),
 					$original_name
+				);
+				continue;
+			}
+
+			$real_size = $file_size > 0 ? $file_size : (int) @filesize( $tmp_name ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			if ( $max_bytes > 0 && $real_size > $max_bytes ) {
+				$errors[] = sprintf(
+					/* translators: 1: file name, 2: formatted maximum upload size */
+					__( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
+					$original_name,
+					size_format( $max_bytes )
 				);
 				continue;
 			}
@@ -592,7 +535,7 @@ class FG_Scanner {
 				'type'     => isset( $file['type'] ) ? $file['type'] : '',
 				'tmp_name' => $tmp_name,
 				'error'    => $upload_error,
-				'size'     => isset( $file['size'] ) ? (int) $file['size'] : 0,
+				'size'     => $real_size,
 			);
 
 			$filter_dir = static function ( $dirs ) use ( $real_target ) {
@@ -628,7 +571,11 @@ class FG_Scanner {
 				$saved_file = $destination;
 			}
 
-			if ( ! file_exists( $saved_file ) ) {
+			$real_saved = realpath( $saved_file );
+			if ( false === $real_saved || ! self::is_within_base( $real_saved, $real_target, false ) || ! file_exists( $real_saved ) ) {
+				if ( file_exists( $saved_file ) ) {
+					wp_delete_file( $saved_file );
+				}
 				$errors[] = sprintf(
 					/* translators: %s: file name */
 					__( 'Could not save file: %s', 'admiror-folder-gallery' ),
@@ -637,7 +584,7 @@ class FG_Scanner {
 				continue;
 			}
 
-			$destination = $saved_file;
+			$destination = $real_saved;
 			$unique_name = basename( $destination );
 
 			FG_Image_Sizes::generate_for_image( $destination, true );
@@ -646,16 +593,7 @@ class FG_Scanner {
 		}
 
 		if ( $uploaded > 0 ) {
-			$manifest = FG_Manifest::read_raw_manifest( $real_target );
-			foreach ( $uploaded_names as $u_name ) {
-				if ( ! isset( $manifest['images'][ $u_name ] ) ) {
-					$manifest['images'][ $u_name ] = array(
-						'title'       => '',
-						'description' => '',
-					);
-				}
-			}
-			FG_Manifest::write( $real_target, $manifest );
+			FG_Manifest::ensure_images_registered( $real_target, $uploaded_names );
 		}
 
 		if ( 0 === $uploaded && ! empty( $errors ) ) {
@@ -669,126 +607,25 @@ class FG_Scanner {
 	}
 
 	/**
-	 * Extract and import allowed folders and images from a ZIP archive using WordPress ZIP/filesystem APIs.
+	 * Delegate ZIP archive import to FG_Zip_Importer.
 	 *
-	 * @param string $relative_path Relative path inside folder-gallery (empty for root).
+	 * @param string $relative_path Relative path inside galleries (empty for root).
 	 * @param array  $file          Uploaded file entry from $_FILES.
 	 * @return array|WP_Error
 	 */
-	public static function upload_zip( $relative_path, $file ) {
-		$base_dir = FG_Storage::get_base_dir();
-		if ( is_wp_error( $base_dir ) ) {
-			return $base_dir;
-		}
-
-		$relative_path = trim( str_replace( '\\', '/', $relative_path ), '/' );
-		$target_dir    = '' === $relative_path ? $base_dir : trailingslashit( $base_dir ) . $relative_path;
-
-		$real_base   = realpath( $base_dir );
-		$real_target = realpath( $target_dir );
-
-		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) || ! is_dir( $real_target ) ) {
-			return new WP_Error(
-				'folder_gallery_invalid_zip_target',
-				__( 'Invalid target folder for ZIP upload.', 'admiror-folder-gallery' )
-			);
-		}
-
-		$original_name = isset( $file['name'] ) ? $file['name'] : 'archive.zip';
-		$upload_error  = isset( $file['error'] ) ? (int) $file['error'] : UPLOAD_ERR_NO_FILE;
-		$tmp_name      = isset( $file['tmp_name'] ) ? (string) $file['tmp_name'] : '';
-
-		if ( UPLOAD_ERR_OK !== $upload_error ) {
-			return new WP_Error(
-				'folder_gallery_zip_upload_error',
-				self::format_upload_error( $upload_error, $original_name )
-			);
-		}
-
-		if ( '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
-			return new WP_Error(
-				'folder_gallery_zip_missing_tmp',
-				sprintf(
-					/* translators: %s: archive file name */
-					__( 'Temporary uploaded file is missing for ZIP archive: %s', 'admiror-folder-gallery' ),
-					$original_name
-				)
-			);
-		}
-
-		$ext = strtolower( pathinfo( $original_name, PATHINFO_EXTENSION ) );
-		if ( 'zip' !== $ext ) {
-			return new WP_Error(
-				'folder_gallery_not_a_zip',
-				__( 'Please select a valid .zip file.', 'admiror-folder-gallery' )
-			);
-		}
-
-		if ( ! function_exists( 'unzip_file' ) || ! function_exists( 'wp_tempnam' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-
-		$wp_filesystem = self::get_filesystem();
-		if ( null === $wp_filesystem ) {
-			return new WP_Error(
-				'folder_gallery_fs_unavailable',
-				__( 'WordPress filesystem API is not available for ZIP extraction.', 'admiror-folder-gallery' )
-			);
-		}
-
-		// Stage the uploaded archive via WordPress temp file helper before unzip_file().
-		$staged_zip = wp_tempnam( $original_name );
-		if ( ! $staged_zip || ! self::transfer_file_safe( $tmp_name, $staged_zip, false ) ) {
-			if ( $staged_zip && file_exists( $staged_zip ) ) {
-				wp_delete_file( $staged_zip );
-			}
-			return new WP_Error(
-				'folder_gallery_zip_stage_failed',
-				__( 'Could not prepare temporary ZIP archive.', 'admiror-folder-gallery' )
-			);
-		}
-
-		$temp_root = trailingslashit( get_temp_dir() ) . 'fg-zip-' . wp_generate_password( 12, false );
-		if ( ! wp_mkdir_p( $temp_root ) ) {
-			wp_delete_file( $staged_zip );
-			return new WP_Error(
-				'folder_gallery_temp_dir_failed',
-				__( 'Could not prepare temporary directory for ZIP extraction.', 'admiror-folder-gallery' )
-			);
-		}
-
-		$unzipped = unzip_file( $staged_zip, $temp_root );
-		wp_delete_file( $staged_zip );
-
-		if ( is_wp_error( $unzipped ) ) {
-			self::delete_directory_recursive( $temp_root );
-			return new WP_Error(
-				'folder_gallery_zip_extract_failed',
-				$unzipped->get_error_message()
-			);
-		}
-
-		$stats = array(
-			'images_imported' => 0,
-			'folders_created' => 0,
-			'skipped_files'   => 0,
-		);
-
-		self::import_extracted_directory( $temp_root, $real_target, $stats );
-		self::delete_directory_recursive( $temp_root );
-
-		return $stats;
+	public static function upload_zip( $relative_path, array $file ) {
+		return FG_Zip_Importer::import_zip( $relative_path, $file );
 	}
 
 	/**
 	 * Create a new subfolder inside the target relative directory.
 	 *
-	 * @param string $relative_path Relative path inside folder-gallery (empty for root).
+	 * @param string $relative_path Relative path inside galleries (empty for root).
 	 * @param string $folder_name   Requested folder name.
 	 * @return array|WP_Error
 	 */
 	public static function create_folder( $relative_path, $folder_name ) {
-		$base_dir = FG_Storage::get_base_dir();
+		$base_dir = FG_Storage::get_galleries_dir();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -800,14 +637,13 @@ class FG_Scanner {
 		$real_base   = realpath( $base_dir );
 		$real_target = realpath( $target_dir );
 
-		if ( false === $real_base || false === $real_target || 0 !== strpos( $real_target, $real_base ) || ! is_dir( $real_target ) ) {
+		if ( ! self::is_within_base( $real_target, $real_base, true ) || ! is_dir( $real_target ) ) {
 			return new WP_Error(
 				'folder_gallery_invalid_parent_path',
 				__( 'Invalid parent folder path.', 'admiror-folder-gallery' )
 			);
 		}
 
-		// Sanitize folder name so no path traversal or unsafe characters get through.
 		$clean_name = sanitize_file_name( trim( (string) $folder_name ) );
 		if ( '' === $clean_name || '.' === $clean_name || '..' === $clean_name ) {
 			return new WP_Error(
@@ -832,18 +668,7 @@ class FG_Scanner {
 			);
 		}
 
-		// Add an empty index.html to prevent directory listing and initialize manifest.json.
-		$index_file    = $new_folder_path . DIRECTORY_SEPARATOR . 'index.html';
-		$wp_filesystem = self::get_filesystem();
-		if ( ! file_exists( $index_file ) && null !== $wp_filesystem ) {
-			$chmod = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
-			$wp_filesystem->put_contents( $index_file, '', $chmod );
-		}
-
-		FG_Manifest::write(
-			$new_folder_path,
-			FG_Manifest::default_manifest()
-		);
+		FG_Zip_Importer::prepare_gallery_folder( $new_folder_path );
 
 		return array(
 			'name' => $clean_name,
@@ -852,14 +677,14 @@ class FG_Scanner {
 	}
 
 	/**
-	 * Copy a file or folder (recursively) into the target folder inside folder-gallery.
+	 * Copy a file or folder (recursively) into the target folder inside galleries.
 	 *
 	 * @param string $source_relative_path        Relative path of item to copy.
 	 * @param string $target_folder_relative_path Relative path of destination folder (empty for root).
 	 * @return array|WP_Error
 	 */
 	public static function paste_item( $source_relative_path, $target_folder_relative_path ) {
-		$base_dir = FG_Storage::get_base_dir();
+		$base_dir = FG_Storage::get_galleries_dir();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -881,12 +706,8 @@ class FG_Scanner {
 		$real_target = realpath( $target_dir );
 
 		if (
-			false === $real_base ||
-			false === $real_source ||
-			false === $real_target ||
-			$real_source === $real_base ||
-			0 !== strpos( $real_source, $real_base . DIRECTORY_SEPARATOR ) ||
-			( $real_target !== $real_base && 0 !== strpos( $real_target, $real_base . DIRECTORY_SEPARATOR ) ) ||
+			! self::is_within_base( $real_source, $real_base, false ) ||
+			! self::is_within_base( $real_target, $real_base, true ) ||
 			! is_dir( $real_target )
 		) {
 			return new WP_Error(
@@ -898,7 +719,6 @@ class FG_Scanner {
 		$source_name = basename( $real_source );
 
 		if ( is_dir( $real_source ) ) {
-			// Prevent copying a folder into itself or into one of its own descendants.
 			$source_prefix = $real_source . DIRECTORY_SEPARATOR;
 			$target_check  = $real_target . DIRECTORY_SEPARATOR;
 			if ( $real_target === $real_source || 0 === strpos( $target_check, $source_prefix ) ) {
@@ -971,7 +791,7 @@ class FG_Scanner {
 
 		FG_Image_Sizes::process_directory( $dir_path, true );
 
-		$items = @scandir( $dir_path );
+		$items = @scandir( $dir_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $items ) {
 			return;
 		}
@@ -999,7 +819,7 @@ class FG_Scanner {
 			return false;
 		}
 
-		$items = @scandir( $source_dir );
+		$items = @scandir( $source_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $items ) {
 			return false;
 		}
@@ -1066,9 +886,9 @@ class FG_Scanner {
 	}
 
 	/**
-	 * Delete multiple files or folders inside the base gallery directory.
+	 * Delete multiple files or folders inside the galleries directory.
 	 *
-	 * @param string[] $relative_paths List of relative paths inside folder-gallery.
+	 * @param string[] $relative_paths List of relative paths inside galleries.
 	 * @return array|WP_Error
 	 */
 	public static function delete_items( $relative_paths ) {
@@ -1102,110 +922,6 @@ class FG_Scanner {
 	}
 
 	/**
-	 * Recursively copy allowed image files and subfolders from an extracted temp folder.
-	 *
-	 * @param string $source_dir Temporary extracted directory path.
-	 * @param string $dest_dir   Real target directory inside folder-gallery.
-	 * @param array  $stats      Counters updated by reference.
-	 * @return void
-	 */
-	private static function import_extracted_directory( $source_dir, $dest_dir, &$stats ) {
-		$items = @scandir( $source_dir );
-		if ( false === $items ) {
-			return;
-		}
-
-		$allowed_mimes = array(
-			'jpg|jpeg|jpe' => 'image/jpeg',
-			'png'          => 'image/png',
-			'webp'         => 'image/webp',
-			'gif'          => 'image/gif',
-		);
-
-		$wp_filesystem = self::get_filesystem();
-		$imported_here = array();
-
-		foreach ( $items as $item ) {
-			if ( '.' === $item || '..' === $item || '.' === $item[0] || '__MACOSX' === $item ) {
-				continue;
-			}
-
-			$src_path = $source_dir . DIRECTORY_SEPARATOR . $item;
-
-			if ( is_dir( $src_path ) ) {
-				$clean_folder = sanitize_file_name( $item );
-				if ( '' === $clean_folder || '.' === $clean_folder || '..' === $clean_folder ) {
-					continue;
-				}
-
-				$new_dest_dir = $dest_dir . DIRECTORY_SEPARATOR . $clean_folder;
-				if ( ! file_exists( $new_dest_dir ) ) {
-					if ( wp_mkdir_p( $new_dest_dir ) ) {
-						$stats['folders_created']++;
-						$index_file = $new_dest_dir . DIRECTORY_SEPARATOR . 'index.html';
-						if ( ! file_exists( $index_file ) && null !== $wp_filesystem ) {
-							$chmod = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
-							$wp_filesystem->put_contents( $index_file, '', $chmod );
-						}
-						FG_Manifest::write(
-							$new_dest_dir,
-							FG_Manifest::default_manifest()
-						);
-					} else {
-						continue;
-					}
-				}
-
-				$real_new_dest = realpath( $new_dest_dir );
-				if ( false !== $real_new_dest ) {
-					self::import_extracted_directory( $src_path, $real_new_dest, $stats );
-				}
-			} elseif ( is_file( $src_path ) ) {
-				if ( FG_Image_Sizes::is_generated_variant( $item ) ) {
-					$stats['skipped_files']++;
-					continue;
-				}
-
-				$clean_name = sanitize_file_name( $item );
-				if ( '' === $clean_name ) {
-					$stats['skipped_files']++;
-					continue;
-				}
-
-				$checked = wp_check_filetype_and_ext( $src_path, $clean_name, $allowed_mimes );
-				if ( empty( $checked['ext'] ) || empty( $checked['type'] ) ) {
-					$stats['skipped_files']++;
-					continue;
-				}
-
-				$unique_name = wp_unique_filename( $dest_dir, $clean_name );
-				$dest_file   = $dest_dir . DIRECTORY_SEPARATOR . $unique_name;
-
-				if ( null !== $wp_filesystem && $wp_filesystem->copy( $src_path, $dest_file, true ) ) {
-					FG_Image_Sizes::generate_for_image( $dest_file, true );
-					$stats['images_imported']++;
-					$imported_here[] = $unique_name;
-				} else {
-					$stats['skipped_files']++;
-				}
-			}
-		}
-
-		if ( ! empty( $imported_here ) ) {
-			$manifest = FG_Manifest::read_raw_manifest( $dest_dir );
-			foreach ( $imported_here as $u_name ) {
-				if ( ! isset( $manifest['images'][ $u_name ] ) ) {
-					$manifest['images'][ $u_name ] = array(
-						'title'       => '',
-						'description' => '',
-					);
-				}
-			}
-			FG_Manifest::write( $dest_dir, $manifest );
-		}
-	}
-
-	/**
 	 * Convert a PHP file upload error code into a user-friendly message.
 	 *
 	 * @param int    $error_code PHP UPLOAD_ERR_* constant.
@@ -1230,14 +946,14 @@ class FG_Scanner {
 	}
 
 	/**
-	 * Rename a file or folder inside the base gallery directory.
+	 * Rename a file or folder inside the galleries directory.
 	 *
-	 * @param string $relative_path Relative path of the item inside folder-gallery.
+	 * @param string $relative_path Relative path of the item inside galleries.
 	 * @param string $new_name      Requested new name.
 	 * @return array|WP_Error
 	 */
 	public static function rename_item( $relative_path, $new_name ) {
-		$base_dir = FG_Storage::get_base_dir();
+		$base_dir = FG_Storage::get_galleries_dir();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -1255,12 +971,7 @@ class FG_Scanner {
 		$real_base   = realpath( $base_dir );
 		$real_target = realpath( $target_path );
 
-		if (
-			false === $real_base ||
-			false === $real_target ||
-			$real_target === $real_base ||
-			0 !== strpos( $real_target, $real_base . DIRECTORY_SEPARATOR )
-		) {
+		if ( ! self::is_within_base( $real_target, $real_base, false ) ) {
 			return new WP_Error(
 				'folder_gallery_invalid_rename_path',
 				__( 'Invalid item path for renaming.', 'admiror-folder-gallery' )
@@ -1271,7 +982,6 @@ class FG_Scanner {
 		$raw_name   = trim( (string) $new_name );
 		$is_file    = is_file( $real_target );
 
-		// Preserve file extension for images if the user types only the base name.
 		if ( $is_file ) {
 			$current_ext = strtolower( pathinfo( $real_target, PATHINFO_EXTENSION ) );
 			$new_ext     = strtolower( pathinfo( $raw_name, PATHINFO_EXTENSION ) );
@@ -1332,14 +1042,14 @@ class FG_Scanner {
 	/**
 	 * Save title and description for a folder or image inside manifest.json.
 	 *
-	 * @param string $relative_path Relative path inside folder-gallery.
+	 * @param string $relative_path Relative path inside galleries.
 	 * @param string $kind          'folder' or 'image'.
 	 * @param string $title         New display title.
 	 * @param string $description   New HTML description.
 	 * @return array|WP_Error
 	 */
 	public static function save_details( $relative_path, $kind, $title, $description ) {
-		$base_dir = FG_Storage::get_base_dir();
+		$base_dir = FG_Storage::get_galleries_dir();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -1357,12 +1067,7 @@ class FG_Scanner {
 		$real_base   = realpath( $base_dir );
 		$real_target = realpath( $target_path );
 
-		if (
-			false === $real_base ||
-			false === $real_target ||
-			$real_target === $real_base ||
-			0 !== strpos( $real_target, $real_base . DIRECTORY_SEPARATOR )
-		) {
+		if ( ! self::is_within_base( $real_target, $real_base, false ) ) {
 			return new WP_Error(
 				'folder_gallery_invalid_details_path',
 				__( 'Item not found or outside gallery directory.', 'admiror-folder-gallery' )

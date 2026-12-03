@@ -66,6 +66,117 @@ class FG_Image_Sizes {
 	}
 
 	/**
+	 * Initialize and return the WordPress filesystem instance.
+	 *
+	 * @return WP_Filesystem_Base|null
+	 */
+	private static function get_filesystem() {
+		global $wp_filesystem;
+
+		if ( ! is_object( $wp_filesystem ) ) {
+			if ( ! function_exists( 'WP_Filesystem' ) ) {
+				require_once ABSPATH . 'wp-admin/includes/file.php';
+			}
+			WP_Filesystem();
+		}
+
+		return is_object( $wp_filesystem ) ? $wp_filesystem : null;
+	}
+
+	/**
+	 * Verify that a target file or directory resolves strictly inside the galleries root directory.
+	 *
+	 * @param string $path   Filesystem path to file or directory.
+	 * @param bool   $is_dir Whether $path represents a directory.
+	 * @return string|false Real normalized path inside galleries, or false if outside/invalid.
+	 */
+	private static function resolve_safe_gallery_path( $path, $is_dir = false ) {
+		if ( ! is_string( $path ) || '' === $path || ! class_exists( 'FG_Storage' ) ) {
+			return false;
+		}
+
+		$base_dir = FG_Storage::get_galleries_dir();
+		if ( is_wp_error( $base_dir ) ) {
+			return false;
+		}
+
+		$real_base = realpath( $base_dir );
+		if ( false === $real_base ) {
+			return false;
+		}
+
+		$base_prefix = rtrim( $real_base, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR;
+
+		if ( $is_dir ) {
+			$real_target = realpath( $path );
+			if ( false === $real_target ) {
+				return false;
+			}
+			if ( $real_target !== $real_base && 0 !== strpos( $real_target . DIRECTORY_SEPARATOR, $base_prefix ) ) {
+				return false;
+			}
+			return $real_target;
+		}
+
+		$parent_dir  = dirname( $path );
+		$real_parent = realpath( $parent_dir );
+		if ( false === $real_parent ) {
+			return false;
+		}
+
+		if ( $real_parent !== $real_base && 0 !== strpos( $real_parent . DIRECTORY_SEPARATOR, $base_prefix ) ) {
+			return false;
+		}
+
+		$filename = basename( $path );
+		if ( '' === $filename || '.' === $filename || '..' === $filename ) {
+			return false;
+		}
+
+		$candidate = $real_parent . DIRECTORY_SEPARATOR . $filename;
+		if ( file_exists( $candidate ) ) {
+			$real_file = realpath( $candidate );
+			if ( false === $real_file || 0 !== strpos( $real_file, $base_prefix ) ) {
+				return false;
+			}
+			return $real_file;
+		}
+
+		return $candidate;
+	}
+
+	/**
+	 * Copy a file using WP_Filesystem with strict path validation.
+	 *
+	 * @param string $src_path Source file path.
+	 * @param string $dst_path Destination file path.
+	 * @return bool
+	 */
+	private static function copy_file_safe( $src_path, $dst_path ) {
+		$safe_src = self::resolve_safe_gallery_path( $src_path, false );
+		$safe_dst = self::resolve_safe_gallery_path( $dst_path, false );
+
+		if ( false === $safe_src || false === $safe_dst || ! is_file( $safe_src ) ) {
+			return false;
+		}
+
+		$wp_filesystem = self::get_filesystem();
+		if ( null === $wp_filesystem ) {
+			return false;
+		}
+
+		if ( $wp_filesystem->copy( $safe_src, $safe_dst, true ) && is_file( $safe_dst ) ) {
+			return true;
+		}
+
+		if ( file_exists( $safe_dst ) ) {
+			wp_delete_file( $safe_dst );
+		}
+
+		return false;
+	}
+
+	/**
 	 * Lightweight metadata & megapixel check without decoding the image bitmap into RAM.
 	 *
 	 * @param string $file_path Full filesystem path to image.
@@ -80,11 +191,12 @@ class FG_Image_Sizes {
 			'readable'   => false,
 		);
 
-		if ( ! is_file( $file_path ) ) {
+		$safe_path = self::resolve_safe_gallery_path( $file_path, false );
+		if ( false === $safe_path || ! is_file( $safe_path ) ) {
 			return $info;
 		}
 
-		$size = function_exists( 'wp_getimagesize' ) ? @wp_getimagesize( $file_path ) : @getimagesize( $file_path );
+		$size = function_exists( 'wp_getimagesize' ) ? @wp_getimagesize( $safe_path ) : @getimagesize( $safe_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( ! is_array( $size ) || empty( $size[0] ) || empty( $size[1] ) ) {
 			return $info;
 		}
@@ -145,17 +257,23 @@ class FG_Image_Sizes {
 	 * @return bool
 	 */
 	private static function create_resized_variant( $src_path, $dst_path, $src_w, $src_h, $target_h, $force ) {
-		if ( $force && file_exists( $dst_path ) ) {
-			wp_delete_file( $dst_path );
+		$safe_src = self::resolve_safe_gallery_path( $src_path, false );
+		$safe_dst = self::resolve_safe_gallery_path( $dst_path, false );
+
+		if ( false === $safe_src || false === $safe_dst || ! is_file( $safe_src ) ) {
+			return false;
 		}
 
-		// Do not upscale images shorter than or equal to target height; copy source instead.
+		if ( $force && file_exists( $safe_dst ) ) {
+			wp_delete_file( $safe_dst );
+		}
+
 		if ( $src_h <= $target_h ) {
-			return (bool) @copy( $src_path, $dst_path );
+			return self::copy_file_safe( $safe_src, $safe_dst );
 		}
 
 		$new_w  = max( 1, (int) round( $src_w * ( $target_h / $src_h ) ) );
-		$editor = wp_get_image_editor( $src_path );
+		$editor = wp_get_image_editor( $safe_src );
 		if ( is_wp_error( $editor ) ) {
 			return false;
 		}
@@ -163,8 +281,8 @@ class FG_Image_Sizes {
 		$ok      = false;
 		$resized = $editor->resize( $new_w, $target_h, false );
 		if ( ! is_wp_error( $resized ) ) {
-			$saved = $editor->save( $dst_path );
-			if ( ! is_wp_error( $saved ) && is_file( $dst_path ) ) {
+			$saved = $editor->save( $safe_dst );
+			if ( ! is_wp_error( $saved ) && is_file( $safe_dst ) ) {
 				$ok = true;
 			}
 		}
@@ -196,12 +314,13 @@ class FG_Image_Sizes {
 			'skipped' => false,
 		);
 
-		if ( ! is_file( $file_path ) ) {
+		$safe_file = self::resolve_safe_gallery_path( $file_path, false );
+		if ( false === $safe_file || ! is_file( $safe_file ) ) {
 			return $result;
 		}
 
-		$dir      = dirname( $file_path );
-		$filename = basename( $file_path );
+		$dir      = dirname( $safe_file );
+		$filename = basename( $safe_file );
 
 		if ( self::is_generated_variant( $filename ) ) {
 			return $result;
@@ -226,8 +345,7 @@ class FG_Image_Sizes {
 			return $result;
 		}
 
-		// Lightweight header check BEFORE opening wp_get_image_editor() so huge bitmaps never exhaust PHP RAM.
-		$meta = self::inspect_image_dimensions( $file_path );
+		$meta = self::inspect_image_dimensions( $safe_file );
 		if ( ! $meta['readable'] || $meta['too_large'] ) {
 			$result['skipped'] = true;
 			return $result;
@@ -240,10 +358,9 @@ class FG_Image_Sizes {
 			wp_raise_memory_limit( 'image' );
 		}
 
-		// 1. Generate medium first from original if needed.
 		if ( $need_medium ) {
 			$result['medium'] = self::create_resized_variant(
-				$file_path,
+				$safe_file,
 				$med_dst,
 				$orig_w,
 				$orig_h,
@@ -252,14 +369,13 @@ class FG_Image_Sizes {
 			);
 		}
 
-		// 2. Generate small from medium when available (uses a fraction of RAM), otherwise from original.
 		if ( $need_small ) {
-			$small_src   = $file_path;
+			$small_src   = $safe_file;
 			$small_src_w = $orig_w;
 			$small_src_h = $orig_h;
 
 			if ( $result['medium'] && is_file( $med_dst ) && $medium_h >= $small_h ) {
-				$med_dims = @wp_getimagesize( $med_dst );
+				$med_dims = function_exists( 'wp_getimagesize' ) ? @wp_getimagesize( $med_dst ) : @getimagesize( $med_dst ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 				if ( is_array( $med_dims ) && ! empty( $med_dims[0] ) && ! empty( $med_dims[1] ) ) {
 					$small_src   = $med_dst;
 					$small_src_w = (int) $med_dims[0];
@@ -289,12 +405,13 @@ class FG_Image_Sizes {
 	 * @return void
 	 */
 	public static function process_directory( $dir_path, $force = false, $manifest = null ) {
-		if ( ! is_dir( $dir_path ) ) {
+		$safe_dir = self::resolve_safe_gallery_path( $dir_path, true );
+		if ( false === $safe_dir || ! is_dir( $safe_dir ) ) {
 			return;
 		}
 
 		if ( null === $manifest ) {
-			$manifest = FG_Manifest::read_raw_manifest( $dir_path );
+			$manifest = FG_Manifest::read_raw_manifest( $safe_dir );
 		}
 
 		$cur_small  = self::get_small_height();
@@ -306,7 +423,7 @@ class FG_Image_Sizes {
 		$force_small  = $force || ( $saved_small !== $cur_small );
 		$force_medium = $force || ( $saved_medium !== $cur_medium );
 
-		$items = @scandir( $dir_path );
+		$items = @scandir( $safe_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $items ) {
 			return;
 		}
@@ -322,7 +439,7 @@ class FG_Image_Sizes {
 				continue;
 			}
 
-			$full_path = $dir_path . DIRECTORY_SEPARATOR . $item;
+			$full_path = $safe_dir . DIRECTORY_SEPARATOR . $item;
 			if ( ! is_file( $full_path ) ) {
 				continue;
 			}
@@ -336,7 +453,7 @@ class FG_Image_Sizes {
 		}
 
 		if ( $force_small || $force_medium ) {
-			FG_Manifest::update_sizes_meta( $dir_path, $cur_small, $cur_medium );
+			FG_Manifest::update_sizes_meta( $safe_dir, $cur_small, $cur_medium );
 		}
 	}
 
@@ -352,10 +469,21 @@ class FG_Image_Sizes {
 			return;
 		}
 
+		$safe_dir = self::resolve_safe_gallery_path( $dir_path, true );
+		if ( false === $safe_dir || ! is_dir( $safe_dir ) ) {
+			return;
+		}
+
+		$clean_name = sanitize_file_name( (string) $filename );
+		if ( '' === $clean_name ) {
+			return;
+		}
+
 		foreach ( array( 'small', 'medium' ) as $size ) {
-			$variant_path = trailingslashit( $dir_path ) . self::get_variant_filename( $filename, $size );
-			if ( file_exists( $variant_path ) ) {
-				wp_delete_file( $variant_path );
+			$variant_path = $safe_dir . DIRECTORY_SEPARATOR . self::get_variant_filename( $clean_name, $size );
+			$safe_variant = self::resolve_safe_gallery_path( $variant_path, false );
+			if ( false !== $safe_variant && file_exists( $safe_variant ) ) {
+				wp_delete_file( $safe_variant );
 			}
 		}
 	}
@@ -369,8 +497,17 @@ class FG_Image_Sizes {
 	 * @return void
 	 */
 	public static function rename_for_image( $dir_path, $old_name, $new_name ) {
-		self::delete_for_image( $dir_path, $old_name );
-		$new_file = trailingslashit( $dir_path ) . $new_name;
+		$safe_dir = self::resolve_safe_gallery_path( $dir_path, true );
+		if ( false === $safe_dir || ! is_dir( $safe_dir ) ) {
+			return;
+		}
+
+		self::delete_for_image( $safe_dir, $old_name );
+		$clean_new = sanitize_file_name( (string) $new_name );
+		if ( '' === $clean_new ) {
+			return;
+		}
+		$new_file = $safe_dir . DIRECTORY_SEPARATOR . $clean_new;
 		if ( is_file( $new_file ) ) {
 			self::generate_for_image( $new_file, true, true );
 		}
@@ -385,15 +522,17 @@ class FG_Image_Sizes {
 	 * @return array{small: array, medium: array}
 	 */
 	public static function get_variants_info( $dir_path, $dir_url, $filename ) {
-		$info = array();
+		$info     = array();
+		$safe_dir = self::resolve_safe_gallery_path( $dir_path, true );
 
 		foreach ( array( 'small', 'medium' ) as $size ) {
 			$var_name = self::get_variant_filename( $filename, $size );
-			$var_path = trailingslashit( $dir_path ) . $var_name;
+			$var_path = false !== $safe_dir ? $safe_dir . DIRECTORY_SEPARATOR . $var_name : '';
+			$safe_var = '' !== $var_path ? self::resolve_safe_gallery_path( $var_path, false ) : false;
 
-			if ( is_file( $var_path ) ) {
-				$mtime = @filemtime( $var_path );
-				$dims  = @getimagesize( $var_path );
+			if ( false !== $safe_var && is_file( $safe_var ) ) {
+				$mtime = @filemtime( $safe_var ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				$dims  = function_exists( 'wp_getimagesize' ) ? @wp_getimagesize( $safe_var ) : @getimagesize( $safe_var ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 				$url   = trailingslashit( $dir_url ) . rawurlencode( $var_name );
 				if ( $mtime ) {
 					$url = add_query_arg( 'v', (int) $mtime, $url );
