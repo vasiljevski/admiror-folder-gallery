@@ -791,7 +791,7 @@ class FG_Admin_Menu {
 			'folder-gallery',
 			array( $this, 'render_galleries_page' ),
 			$menu_icon,
-			25
+			81.9
 		);
 
 		add_submenu_page(
