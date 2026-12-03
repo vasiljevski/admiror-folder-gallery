@@ -8,7 +8,7 @@ require_once __DIR__ . '/page-themes-shared.php';
 
 call_user_func(
 	static function () use ( $themes, $active_slug, $selected_slug ) {
-		fg_render_theme_manager_page(
+		folder_gallery_render_theme_manager_page(
 			array(
 				'themes'          => $themes,
 				'active_slug'     => $active_slug,

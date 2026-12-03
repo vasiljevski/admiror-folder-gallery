@@ -2,27 +2,30 @@
 
 ## Root & Assets
 
-* **`admiror-folder-gallery.php`** — Main plugin entry file containing the WordPress plugin header (name, version, author, license) that loads the core classes and initializes the plugin.
-* **`README.md` / `LICENSE` / `index.html`** — Repository documentation, GPL license file, and an empty `index.html` to prevent direct directory listing on the server.
-* **`gallery-themes/` & `lightbox-themes/`** — Built-in themes controlling gallery layout on the frontend and full-size image viewing inside the lightbox.
-* **`public/`** — Public CSS, JavaScript, and assets enqueued on the frontend when a gallery shortcode is rendered.
+* **`admiror-folder-gallery.php`** — Main plugin entry file defining constants (`FOLDER_GALLERY_VERSION`, `FOLDER_GALLERY_PATH`, `FOLDER_GALLERY_URL`), initializing `FG_Plugin`, registering activation storage setup (`FG_Storage::ensure_base_dir_exists`), enqueuing `plugins.php` styles via `wp_register_style()` / `wp_add_inline_style()` / `wp_enqueue_style()`, and adding plugin row meta links.
+* **`README.md` / `LICENSE` / `index.html`** — Plugin documentation, GPLv2 or later license file, and `index.html` files across directories to prevent directory listing.
+* **`gallery-themes/` & `lightbox-themes/`** — Bundled gallery themes (`masonry`, `simple`, `stpageflip`, `swiper`) and lightbox themes (`glightbox`) with `theme.json` and `template.php`, synced into the uploads storage directory and enqueued via `wp_enqueue_style()` and `wp_enqueue_script()`.
+* **`public/`** — Public frontend assets and helper files.
 
 ## Plugin Core (`includes/`)
 
-* **`class-plugin.php`** — Central plugin orchestrator; registers WordPress hooks, loads dependencies, and wires together admin, AJAX, and frontend components.
-* **`class-storage.php`** — Manages the base gallery directory (`folder-gallery` inside `uploads`), validates paths, and checks write permissions and storage status.
-* **`class-folder-scanner.php`** — Scans folders and images on disk, syncs them with `manifest.json`, and executes file and archive operations (image/ZIP imports, folder creation, copy/paste, renaming, deletion, and saving item details).
-* **`class-uploader.php`** — Handles admin AJAX endpoints (`fg_upload_images`, `fg_upload_zip`), validates nonces and user capabilities, sanitizes upload payloads, and delegates file processing to `FG_Scanner`.
-* **`class-folder-manifest.php`** — Reads, updates, and writes `manifest.json` inside each folder (storing titles, descriptions, selected sorting mode, and custom image order).
-* **`class-image-sizes.php`** — Generates, updates, and deletes `small` and `medium` image variants, inspects megapixel dimensions, and flags oversized images.
-* **`class-settings.php`** — Registers and persists general plugin settings (variant dimensions, megapixel limit, default themes, and gallery behavior).
-* **`class-gallery-theme-manager.php`** — Loads, validates, and installs (including via ZIP upload) gallery layout themes.
-* **`class-lightbox-theme-manager.php`** — Loads, validates, and installs themes for displaying enlarged images inside the lightbox viewer.
-* **`class-theme-workspace-helper.php`** — Helper class for working with theme files and editing themes directly from the admin workspace editor.
-* **`class-frontend-shortcode.php`** — Registers and renders the `[folder_gallery]` shortcode on the frontend based on the selected folder, sorting, and theme.
+* **`class-plugin.php`** — Loads dependencies (`FG_Storage`, `FG_Zip_Importer`, `FG_Folder_Scanner`, `FG_Folder_Manifest`, `FG_Image_Sizes`, `FG_Theme_Workspace_Helper`, `FG_Gallery_Theme_Manager`, `FG_Lightbox_Theme_Manager`, `FG_Settings`, `FG_Frontend_Shortcode`, `FG_Uploader`, `FG_Admin_Menu`), ensures base storage directories exist, syncs bundled gallery and lightbox themes, and initializes admin and shortcode components.
+* **`class-storage.php`** — Manages plugin storage under `wp_upload_dir()` (`admiror-folder-gallery/galleries`, `gallery-themes`, `lightbox-themes`), enforces strict `realpath()` path validation with trailing directory separators, writes `index.html` protection files, and syncs bundled themes using `WP_Filesystem`.
+* **`class-zip-importer.php`** — Validates ZIP paths, blocks unsafe paths and disallowed/executable entries, streams/imports gallery archives into `uploads/admiror-folder-gallery/galleries`, merges `manifest.json` metadata, and installs theme ZIP archives into `uploads/admiror-folder-gallery/{gallery-themes|lightbox-themes}`.
+* **`class-folder-scanner.php` & `class-scanner.php`** — Scans folders and image files on disk, sorts items (`custom`, `name_asc`, `name_desc`, `date_desc`, `date_asc`), syncs with `manifest.json`, and handles folder/image operations.
+* **`class-uploader.php`** — Registers and handles `wp_ajax_fg_upload_images` and `wp_ajax_fg_upload_zip` with nonce (`fg_scan_folder_nonce`) and `manage_options` capability checks, sanitizing upload fields and delegating to `FG_Scanner`.
+* **`class-folder-manifest.php`** — Reads, sanitizes (`wp_kses` / `sanitize_text_field`), syncs, and writes `manifest.json` via `WP_Filesystem` strictly within validated gallery directories (`FG_Storage::resolve_safe_gallery_dir()`), storing folder/image titles, descriptions, sorting mode, `custom_order`, and `sizes_meta`.
+* **`class-image-sizes.php`** — Manages `small` and `medium` image variants, height/megapixel settings, variant detection, and regeneration.
+* **`class-settings.php`** — Manages plugin options (`fg_show_breadcrumb`, `fg_show_subfolders`) and boolean flag parsing.
+* **`class-gallery-theme-manager.php`** — Discovers, resolves, activates, configures, deletes, and renders gallery themes, enqueuing theme styles and scripts and appending active lightbox output.
+* **`class-lightbox-theme-manager.php`** — Discovers, resolves, activates, configures, deletes, and renders lightbox themes (such as `glightbox`), building `data-fg-lightbox-*` link attributes and enqueuing theme assets.
+* **`class-theme-workspace-helper.php`** — Discovers theme metadata/schemas, reads and updates per-theme settings options, and deletes non-active themes.
+* **`class-frontend-shortcode.php`** — Registers and renders `[folder_gallery]` (`path`, `gallery`, `lightbox`, `sort`, `breadcrumb`, `subfolders`) with strict path boundary checks (`realpath()`), multi-instance query isolation (`fg_path`, `fg_path_2`, ...), breadcrumb generation, and scroll-position preservation via `wp_register_script()` / `wp_add_inline_script()` / `wp_enqueue_script()`.
 
 ## Administration (`admin/`)
 
-* **`class-admin-menu.php`** — Creates WordPress admin menu pages, enqueues admin CSS/JS assets, renders admin view templates, and handles explorer/theme AJAX and form actions.
-* **`views/page-galleries.php`** — HTML/PHP template for the admin gallery file explorer (navigation bar, toolbar, folder/image table, and details panel for editing titles and descriptions).
-* **`assets/js/admin.js`** — Client-side logic for the admin interface: folder navigation, AJAX calls for image/ZIP uploads, drag-and-drop sorting, keyboard shortcuts (Copy/Paste/Rename/Delete), and saving item details.
+* **`class-admin-menu.php`** — Registers the top-level menu (`Admiror Folder Gallery` at position `81.9`) and submenus (`Galleries`, `Gallery Themes`, `Lightbox Themes`, `Settings`), enqueues admin CSS/JS (`folder-gallery-admin`, `quicktags`) and localized config objects (`fgAdminConfig`, `fgGalleryThemesConfig`, `fgLightboxThemesConfig`, `fgSettingsConfig`), renders admin views, and handles AJAX and `admin-post.php` actions with nonce and `manage_options` verification.
+* **`views/page-galleries.php`** — Admin gallery explorer view (upload/MP limits, navigation bar, breadcrumbs, shortcode copy control, toolbar, folder/image table with `S`/`M` variant previews, and details editor).
+* **`views/page-gallery-themes.php`, `views/page-lightbox-themes.php`, & `views/page-themes-shared.php`** — Master-detail theme manager UI for activating, uploading ZIPs, deleting non-active themes, and editing per-theme settings with nonce protection.
+* **`views/page-settings.php`** — Admin settings form (`fg_save_settings` with `wp_nonce_field( 'fg_save_settings_nonce' )`) for image variant heights, large image MP limit, and default breadcrumb/subfolder display.
+* **`assets/css/admin.css` & `assets/js/admin.js`** — Admin styles and client-side explorer/theme manager interactivity.

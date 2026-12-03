@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @param array $args Page configuration.
  */
-function fg_render_theme_manager_page( array $args ) {
+function folder_gallery_render_theme_manager_page( array $args ) {
 	$themes        = isset( $args['themes'] ) && is_array( $args['themes'] ) ? $args['themes'] : array();
 	$active_slug   = isset( $args['active_slug'] ) ? (string) $args['active_slug'] : '';
 	$selected_slug = isset( $args['selected_slug'] ) ? (string) $args['selected_slug'] : '';
