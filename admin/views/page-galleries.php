@@ -6,9 +6,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 call_user_func(
 	static function () use ( $storage_status, $scan_result ) {
-	$fg_date_format  = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
-	$fg_max_image_mp = FG_Image_Sizes::get_max_image_mp();
-	?>
+		$fg_date_format  = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+		$fg_max_image_mp = FG_Image_Sizes::get_max_image_mp();
+		?>
 	<div class="wrap fg-wrap">
 		<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
 
@@ -63,7 +63,7 @@ call_user_func(
 						<span class="dashicons dashicons-admin-home fg-breadcrumb-root-icon" aria-hidden="true"></span>
 						<ol class="fg-breadcrumb-list" id="fg-breadcrumb-list">
 							<li class="fg-breadcrumb-item is-current">
-								<a href="#" data-path=""><?php esc_html_e( 'folder-gallery', 'admiror-folder-gallery' ); ?></a>
+								<a href="#" data-path=""><?php esc_html_e( 'galleries', 'admiror-folder-gallery' ); ?></a>
 							</li>
 						</ol>
 					</nav>
@@ -79,7 +79,7 @@ call_user_func(
 				<div class="fg-toolbar" role="toolbar" aria-label="<?php esc_attr_e( 'Gallery actions', 'admiror-folder-gallery' ); ?>">
 					<button type="button" class="button fg-toolbar-btn" data-action="upload-image">
 						<span class="dashicons dashicons-format-image" aria-hidden="true"></span>
-						<span><?php esc_html_e( 'New Image', 'admiror-folder-gallery' ); ?></span>
+						<span><?php esc_html_e( 'Upload Images', 'admiror-folder-gallery' ); ?></span>
 					</button>
 
 					<button type="button" class="button fg-toolbar-btn" data-action="upload-zip">
@@ -135,15 +135,15 @@ call_user_func(
 					<div class="fg-toolbar-sort fg-dropdown">
 						<button type="button" class="button fg-toolbar-btn fg-dropdown-toggle" id="fg-sort-btn" aria-expanded="false">
 							<span id="fg-sort-icon" class="dashicons dashicons-randomize" aria-hidden="true"></span>
-							<span id="fg-sort-label">Custom</span>
+							<span id="fg-sort-label"><?php esc_html_e( 'Custom', 'admiror-folder-gallery' ); ?></span>
 							<span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
 						</button>
 						<ul class="fg-dropdown-menu" id="fg-sort-menu" role="menu" hidden>
-							<li><button type="button" class="fg-dropdown-item" data-value="custom">Custom</button></li>
-							<li><button type="button" class="fg-dropdown-item" data-value="name_asc">Name (A–Z)</button></li>
-							<li><button type="button" class="fg-dropdown-item" data-value="name_desc">Name (Z–A)</button></li>
-							<li><button type="button" class="fg-dropdown-item" data-value="date_desc">Date (Newest first)</button></li>
-							<li><button type="button" class="fg-dropdown-item" data-value="date_asc">Date (Oldest first)</button></li>
+							<li><button type="button" class="fg-dropdown-item" data-value="custom"><?php esc_html_e( 'Custom', 'admiror-folder-gallery' ); ?></button></li>
+							<li><button type="button" class="fg-dropdown-item" data-value="name_asc"><?php esc_html_e( 'Name (A–Z)', 'admiror-folder-gallery' ); ?></button></li>
+							<li><button type="button" class="fg-dropdown-item" data-value="name_desc"><?php esc_html_e( 'Name (Z–A)', 'admiror-folder-gallery' ); ?></button></li>
+							<li><button type="button" class="fg-dropdown-item" data-value="date_desc"><?php esc_html_e( 'Date (Newest first)', 'admiror-folder-gallery' ); ?></button></li>
+							<li><button type="button" class="fg-dropdown-item" data-value="date_asc"><?php esc_html_e( 'Date (Oldest first)', 'admiror-folder-gallery' ); ?></button></li>
 						</ul>
 					</div>
 

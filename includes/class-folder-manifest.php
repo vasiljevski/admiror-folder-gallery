@@ -11,6 +11,63 @@ class FG_Manifest {
 	const DEFAULT_SORTING = 'custom';
 
 	/**
+	 * Resolve and validate that a target directory is strictly inside the galleries root.
+	 *
+	 * @param string $dir_path Candidate directory path.
+	 * @return string|false Real normalized directory path, or false if invalid/outside.
+	 */
+	private static function resolve_safe_dir( $dir_path ) {
+		if ( class_exists( 'FG_Storage' ) ) {
+			return FG_Storage::resolve_safe_gallery_dir( $dir_path, true );
+		}
+		return false;
+	}
+
+	/**
+	 * Register newly added image filenames in manifest.json without overwriting existing entries.
+	 *
+	 * @param string   $dir_path  Real directory path on disk.
+	 * @param string[] $filenames Image filenames to ensure exist in manifest.
+	 * @return bool
+	 */
+	public static function ensure_images_registered( $dir_path, array $filenames ) {
+		$safe_dir = self::resolve_safe_dir( $dir_path );
+		if ( false === $safe_dir ) {
+			return false;
+		}
+
+		$added    = false;
+		$manifest = self::read_raw_manifest( $safe_dir );
+
+		foreach ( $filenames as $raw_name ) {
+			if ( ! is_string( $raw_name ) || '' === $raw_name ) {
+				continue;
+			}
+			$key = basename( $raw_name );
+			if ( ! self::is_supported_image_file( $key ) ) {
+				continue;
+			}
+			if ( ! isset( $manifest['images'][ $key ] ) ) {
+				$manifest['images'][ $key ] = array(
+					'title'       => '',
+					'description' => '',
+				);
+				$added = true;
+			}
+			if ( ! in_array( $key, $manifest['custom_order'], true ) ) {
+				$manifest['custom_order'][] = $key;
+				$added                      = true;
+			}
+		}
+
+		if ( ! $added ) {
+			return true;
+		}
+
+		return self::write( $safe_dir, $manifest );
+	}
+
+	/**
 	 * Allowed sorting modes.
 	 *
 	 * @return string[]
@@ -33,7 +90,7 @@ class FG_Manifest {
 	 * @return string
 	 */
 	public static function sanitize_sorting( $sorting, $fallback = self::DEFAULT_SORTING ) {
-		$val     = sanitize_key( (string) $sorting );
+		$val     = sanitize_key( is_scalar( $sorting ) ? (string) $sorting : '' );
 		$allowed = self::get_allowed_sortings();
 		if ( in_array( $val, $allowed, true ) ) {
 			return $val;
@@ -88,12 +145,50 @@ class FG_Manifest {
 	/**
 	 * Sanitize HTML description string.
 	 *
-	 * @param string $html Raw HTML input.
+	 * @param mixed $html Raw HTML input.
 	 * @return string
 	 */
 	public static function sanitize_description( $html ) {
-		$clean = wp_kses( (string) $html, self::get_allowed_description_tags() );
+		$raw   = is_scalar( $html ) ? (string) $html : '';
+		$clean = wp_kses( $raw, self::get_allowed_description_tags() );
 		return trim( $clean );
+	}
+
+	/**
+	 * Sanitize image metadata map keyed by filename.
+	 *
+	 * @param mixed $raw_images Raw images array.
+	 * @return array<string, array{title: string, description: string}>
+	 */
+	private static function sanitize_images_map( $raw_images ) {
+		if ( ! is_array( $raw_images ) ) {
+			return array();
+		}
+
+		$clean = array();
+		foreach ( $raw_images as $img_name => $meta ) {
+			if ( ! is_string( $img_name ) || '' === $img_name ) {
+				continue;
+			}
+			$key = basename( $img_name );
+			if ( ! self::is_supported_image_file( $key ) ) {
+				continue;
+			}
+			$meta_arr  = is_array( $meta ) ? $meta : array();
+			$title_val = isset( $meta_arr['title'] ) && is_scalar( $meta_arr['title'] )
+				? sanitize_text_field( (string) $meta_arr['title'] )
+				: '';
+			$desc_val  = isset( $meta_arr['description'] )
+				? self::sanitize_description( $meta_arr['description'] )
+				: '';
+
+			$clean[ $key ] = array(
+				'title'       => $title_val,
+				'description' => $desc_val,
+			);
+		}
+
+		return $clean;
 	}
 
 	/**
@@ -152,18 +247,23 @@ class FG_Manifest {
 	 * @return array
 	 */
 	public static function read_raw_manifest( $dir_path ) {
-		$manifest  = self::default_manifest();
-		$file_path = trailingslashit( $dir_path ) . self::FILENAME;
+		$manifest = self::default_manifest();
+		$safe_dir = self::resolve_safe_dir( $dir_path );
+		if ( false === $safe_dir ) {
+			return $manifest;
+		}
 
-		if ( file_exists( $file_path ) && is_readable( $file_path ) ) {
-			$raw = file_get_contents( $file_path );
+		$file_path = $safe_dir . DIRECTORY_SEPARATOR . self::FILENAME;
+
+		if ( is_file( $file_path ) && is_readable( $file_path ) ) {
+			$raw = file_get_contents( $file_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			if ( false !== $raw && '' !== trim( $raw ) ) {
 				$decoded = json_decode( $raw, true );
 				if ( is_array( $decoded ) ) {
-					if ( isset( $decoded['title'] ) && is_string( $decoded['title'] ) ) {
-						$manifest['title'] = sanitize_text_field( $decoded['title'] );
+					if ( isset( $decoded['title'] ) && is_scalar( $decoded['title'] ) ) {
+						$manifest['title'] = sanitize_text_field( (string) $decoded['title'] );
 					}
-					if ( isset( $decoded['description'] ) && is_string( $decoded['description'] ) ) {
+					if ( isset( $decoded['description'] ) ) {
 						$manifest['description'] = self::sanitize_description( $decoded['description'] );
 					}
 					if ( isset( $decoded['sorting'] ) ) {
@@ -178,21 +278,8 @@ class FG_Manifest {
 							'medium_height' => isset( $decoded['sizes_meta']['medium_height'] ) ? (int) $decoded['sizes_meta']['medium_height'] : 0,
 						);
 					}
-					if ( isset( $decoded['images'] ) && is_array( $decoded['images'] ) ) {
-						foreach ( $decoded['images'] as $img_name => $meta ) {
-							if ( ! is_string( $img_name ) || '' === $img_name ) {
-								continue;
-							}
-							$clean_key = basename( $img_name );
-							if ( ! self::is_supported_image_file( $clean_key ) ) {
-								continue;
-							}
-							$meta_arr  = is_array( $meta ) ? $meta : array();
-							$manifest['images'][ $clean_key ] = array(
-								'title'       => isset( $meta_arr['title'] ) ? sanitize_text_field( (string) $meta_arr['title'] ) : '',
-								'description' => isset( $meta_arr['description'] ) ? self::sanitize_description( (string) $meta_arr['description'] ) : '',
-							);
-						}
+					if ( isset( $decoded['images'] ) ) {
+						$manifest['images'] = self::sanitize_images_map( $decoded['images'] );
 					}
 				}
 			}
@@ -210,14 +297,18 @@ class FG_Manifest {
 	 * @return array
 	 */
 	public static function read_and_sync( $dir_path, $disk_image_names = array(), $write_if_changed = false ) {
-		$file_path = trailingslashit( $dir_path ) . self::FILENAME;
-		$changed   = ! file_exists( $file_path );
-		$manifest  = self::read_raw_manifest( $dir_path );
+		$safe_dir = self::resolve_safe_dir( $dir_path );
+		if ( false === $safe_dir ) {
+			return self::default_manifest();
+		}
 
-		// Filter disk image names to supported images only.
+		$file_path = $safe_dir . DIRECTORY_SEPARATOR . self::FILENAME;
+		$changed   = ! file_exists( $file_path );
+		$manifest  = self::read_raw_manifest( $safe_dir );
+
 		$valid_disk_images = array_values(
 			array_filter(
-				$disk_image_names,
+				is_array( $disk_image_names ) ? $disk_image_names : array(),
 				array( __CLASS__, 'is_supported_image_file' )
 			)
 		);
@@ -240,7 +331,6 @@ class FG_Manifest {
 			}
 		}
 
-		// Sync custom_order: keep existing disk images in their current order, append new ones at the end.
 		$synced_order = array();
 		$seen_order   = array();
 
@@ -264,7 +354,7 @@ class FG_Manifest {
 		$manifest['custom_order'] = $synced_order;
 
 		if ( $write_if_changed && $changed ) {
-			self::write( $dir_path, $manifest );
+			self::write( $safe_dir, $manifest );
 		}
 
 		return $manifest;
@@ -279,31 +369,45 @@ class FG_Manifest {
 	 * @return bool
 	 */
 	public static function update_sizes_meta( $dir_path, $small_height, $medium_height ) {
-		$manifest               = self::read_raw_manifest( $dir_path );
+		$safe_dir = self::resolve_safe_dir( $dir_path );
+		if ( false === $safe_dir ) {
+			return false;
+		}
+
+		$manifest               = self::read_raw_manifest( $safe_dir );
 		$manifest['sizes_meta'] = array(
 			'small_height'  => (int) $small_height,
 			'medium_height' => (int) $medium_height,
 		);
-		return self::write( $dir_path, $manifest );
+		return self::write( $safe_dir, $manifest );
 	}
 
 	/**
 	 * Update folder sorting mode and optionally custom_order in manifest.json.
 	 *
-	 * @param string     $dir_path     Real directory path on disk.
-	 * @param string     $sorting      New sorting mode.
+	 * @param string        $dir_path     Real directory path on disk.
+	 * @param string        $sorting      New sorting mode.
 	 * @param string[]|null $custom_order Optional custom order list to save.
 	 * @return array|WP_Error
 	 */
 	public static function update_sorting( $dir_path, $sorting, $custom_order = null ) {
-		$manifest            = self::read_raw_manifest( $dir_path );
+		$safe_dir = self::resolve_safe_dir( $dir_path );
+		if ( false === $safe_dir ) {
+			return new WP_Error(
+				'folder_gallery_invalid_manifest_dir',
+				__( 'Invalid directory path for manifest update.', 'admiror-folder-gallery' )
+			);
+		}
+
+		$manifest            = self::read_raw_manifest( $safe_dir );
 		$manifest['sorting'] = self::sanitize_sorting( $sorting, self::DEFAULT_SORTING );
 
 		if ( null !== $custom_order ) {
 			$manifest['custom_order'] = self::sanitize_custom_order( $custom_order );
 		}
 
-		if ( ! self::write( $dir_path, $manifest ) ) {
+		if ( ! self::write( $safe_dir, $manifest ) ) {
+			self::log_write_failure( 'update_sorting', $safe_dir );
 			return new WP_Error(
 				'folder_gallery_sorting_write_failed',
 				__( 'Could not save sorting settings to manifest.json.', 'admiror-folder-gallery' )
@@ -335,6 +439,18 @@ class FG_Manifest {
 	}
 
 	/**
+	 * Log manifest write failure when WP_DEBUG_LOG is enabled.
+	 *
+	 * @param string $context  Operation context.
+	 * @param string $dir_path Directory path.
+	 */
+	private static function log_write_failure( $context, $dir_path ) {
+		if ( defined( 'WP_DEBUG' ) && WP_DEBUG && function_exists( 'error_log' ) ) {
+			error_log( sprintf( '[FG_Manifest] Failed to write manifest (%s) in: %s', $context, (string) $dir_path ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		}
+	}
+
+	/**
 	 * Write manifest.json safely via WP_Filesystem.
 	 *
 	 * @param string $dir_path Real directory path on disk.
@@ -342,35 +458,17 @@ class FG_Manifest {
 	 * @return bool
 	 */
 	public static function write( $dir_path, $manifest ) {
-		if ( ! is_dir( $dir_path ) ) {
+		$safe_dir = self::resolve_safe_dir( $dir_path );
+		if ( false === $safe_dir ) {
 			return false;
 		}
 
 		$wp_filesystem = self::get_filesystem();
-		if ( null === $wp_filesystem || ! $wp_filesystem->is_writable( $dir_path ) ) {
+		if ( null === $wp_filesystem || ! $wp_filesystem->is_writable( $safe_dir ) ) {
 			return false;
 		}
 
-		$clean_images = array();
-		if ( isset( $manifest['images'] ) && is_array( $manifest['images'] ) ) {
-			foreach ( $manifest['images'] as $img_name => $meta ) {
-				if ( ! is_string( $img_name ) || '' === $img_name ) {
-					continue;
-				}
-				$key = basename( $img_name );
-				if ( ! self::is_supported_image_file( $key ) ) {
-					continue;
-				}
-				$meta_arr  = is_array( $meta ) ? $meta : array();
-				$title_val = isset( $meta_arr['title'] ) ? sanitize_text_field( (string) $meta_arr['title'] ) : '';
-				$desc_val  = isset( $meta_arr['description'] ) ? self::sanitize_description( (string) $meta_arr['description'] ) : '';
-
-				$clean_images[ $key ] = array(
-					'title'       => $title_val,
-					'description' => $desc_val,
-				);
-			}
-		}
+		$clean_images = self::sanitize_images_map( isset( $manifest['images'] ) ? $manifest['images'] : array() );
 
 		$sizes_meta = isset( $manifest['sizes_meta'] ) && is_array( $manifest['sizes_meta'] )
 			? $manifest['sizes_meta']
@@ -382,8 +480,8 @@ class FG_Manifest {
 
 		$payload = array(
 			'version'      => self::VERSION,
-			'title'        => isset( $manifest['title'] ) ? sanitize_text_field( (string) $manifest['title'] ) : '',
-			'description'  => isset( $manifest['description'] ) ? self::sanitize_description( (string) $manifest['description'] ) : '',
+			'title'        => isset( $manifest['title'] ) && is_scalar( $manifest['title'] ) ? sanitize_text_field( (string) $manifest['title'] ) : '',
+			'description'  => isset( $manifest['description'] ) ? self::sanitize_description( $manifest['description'] ) : '',
 			'sorting'      => isset( $manifest['sorting'] ) ? self::sanitize_sorting( $manifest['sorting'], self::DEFAULT_SORTING ) : self::DEFAULT_SORTING,
 			'custom_order' => $custom_order,
 			'sizes_meta'   => array(
@@ -398,7 +496,7 @@ class FG_Manifest {
 			return false;
 		}
 
-		$file_path = trailingslashit( $dir_path ) . self::FILENAME;
+		$file_path = $safe_dir . DIRECTORY_SEPARATOR . self::FILENAME;
 		$chmod     = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
 
 		return (bool) $wp_filesystem->put_contents( $file_path, $json . PHP_EOL, $chmod );
@@ -410,20 +508,29 @@ class FG_Manifest {
 	 * @param string $dir_path    Real directory path containing the target (or being the folder itself).
 	 * @param string $kind        'folder' or 'image'.
 	 * @param string $item_name   Image filename (when kind === 'image') or unused when kind === 'folder'.
-	 * @param string $title       New title (can be empty).
+	 * @param string $title       New display title (can be empty).
 	 * @param string $description New HTML description.
 	 * @return array|WP_Error
 	 */
 	public static function update_item_details( $dir_path, $kind, $item_name, $title, $description ) {
-		$clean_title = sanitize_text_field( (string) $title );
-		$clean_desc  = self::sanitize_description( (string) $description );
+		$safe_dir = self::resolve_safe_dir( $dir_path );
+		if ( false === $safe_dir ) {
+			return new WP_Error(
+				'folder_gallery_invalid_manifest_dir',
+				__( 'Invalid directory path.', 'admiror-folder-gallery' )
+			);
+		}
+
+		$clean_title = is_scalar( $title ) ? sanitize_text_field( (string) $title ) : '';
+		$clean_desc  = self::sanitize_description( $description );
 
 		if ( 'folder' === $kind ) {
-			$manifest                = self::read_raw_manifest( $dir_path );
+			$manifest                = self::read_raw_manifest( $safe_dir );
 			$manifest['title']       = $clean_title;
 			$manifest['description'] = $clean_desc;
 
-			if ( ! self::write( $dir_path, $manifest ) ) {
+			if ( ! self::write( $safe_dir, $manifest ) ) {
+				self::log_write_failure( 'update_folder_details', $safe_dir );
 				return new WP_Error(
 					'folder_gallery_manifest_write_failed',
 					__( 'Could not save folder details to manifest.json.', 'admiror-folder-gallery' )
@@ -437,27 +544,35 @@ class FG_Manifest {
 		}
 
 		$disk_images = array();
-		$entries     = scandir( $dir_path );
+		$entries     = @scandir( $safe_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( is_array( $entries ) ) {
 			foreach ( $entries as $entry ) {
 				if ( '.' === $entry || '..' === $entry ) {
 					continue;
 				}
-				if ( is_file( $dir_path . DIRECTORY_SEPARATOR . $entry ) && self::is_supported_image_file( $entry ) ) {
+				if ( is_file( $safe_dir . DIRECTORY_SEPARATOR . $entry ) && self::is_supported_image_file( $entry ) ) {
 					$disk_images[] = $entry;
 				}
 			}
 		}
 
-		$manifest = self::read_and_sync( $dir_path, $disk_images, false );
-		$img_key  = basename( (string) $item_name );
+		$manifest = self::read_and_sync( $safe_dir, $disk_images, false );
+		$img_key  = basename( is_scalar( $item_name ) ? (string) $item_name : '' );
+
+		if ( '' === $img_key || ! self::is_supported_image_file( $img_key ) ) {
+			return new WP_Error(
+				'folder_gallery_invalid_image_name',
+				__( 'Invalid image filename.', 'admiror-folder-gallery' )
+			);
+		}
 
 		$manifest['images'][ $img_key ] = array(
 			'title'       => $clean_title,
 			'description' => $clean_desc,
 		);
 
-		if ( ! self::write( $dir_path, $manifest ) ) {
+		if ( ! self::write( $safe_dir, $manifest ) ) {
+			self::log_write_failure( 'update_image_details', $safe_dir );
 			return new WP_Error(
 				'folder_gallery_manifest_write_failed',
 				__( 'Could not save image details to manifest.json.', 'admiror-folder-gallery' )
@@ -473,11 +588,17 @@ class FG_Manifest {
 	 * @param string $parent_dir Real path of parent directory.
 	 * @param string $old_name   Old filename.
 	 * @param string $new_name   New filename.
+	 * @return bool
 	 */
 	public static function handle_image_rename( $parent_dir, $old_name, $new_name ) {
-		$old_key  = basename( (string) $old_name );
-		$new_key  = basename( (string) $new_name );
-		$manifest = self::read_raw_manifest( $parent_dir );
+		$safe_dir = self::resolve_safe_dir( $parent_dir );
+		if ( false === $safe_dir ) {
+			return false;
+		}
+
+		$old_key  = basename( is_scalar( $old_name ) ? (string) $old_name : '' );
+		$new_key  = basename( is_scalar( $new_name ) ? (string) $new_name : '' );
+		$manifest = self::read_raw_manifest( $safe_dir );
 
 		if ( isset( $manifest['images'][ $old_key ] ) ) {
 			$meta = $manifest['images'][ $old_key ];
@@ -509,7 +630,11 @@ class FG_Manifest {
 			$manifest['custom_order'] = $updated_order;
 		}
 
-		self::write( $parent_dir, $manifest );
+		$written = self::write( $safe_dir, $manifest );
+		if ( ! $written ) {
+			self::log_write_failure( 'rename', $safe_dir );
+		}
+		return $written;
 	}
 
 	/**
@@ -517,10 +642,16 @@ class FG_Manifest {
 	 *
 	 * @param string $parent_dir Real path of parent directory.
 	 * @param string $file_name  Deleted filename.
+	 * @return bool
 	 */
 	public static function handle_image_delete( $parent_dir, $file_name ) {
-		$key      = basename( (string) $file_name );
-		$manifest = self::read_raw_manifest( $parent_dir );
+		$safe_dir = self::resolve_safe_dir( $parent_dir );
+		if ( false === $safe_dir ) {
+			return false;
+		}
+
+		$key      = basename( is_scalar( $file_name ) ? (string) $file_name : '' );
+		$manifest = self::read_raw_manifest( $safe_dir );
 		$changed  = false;
 
 		if ( isset( $manifest['images'][ $key ] ) ) {
@@ -543,9 +674,15 @@ class FG_Manifest {
 			}
 		}
 
-		if ( $changed ) {
-			self::write( $parent_dir, $manifest );
+		if ( ! $changed ) {
+			return true;
 		}
+
+		$written = self::write( $safe_dir, $manifest );
+		if ( ! $written ) {
+			self::log_write_failure( 'delete', $safe_dir );
+		}
+		return $written;
 	}
 
 	/**
@@ -555,11 +692,18 @@ class FG_Manifest {
 	 * @param string $src_name Source image filename.
 	 * @param string $dst_dir  Destination folder real path.
 	 * @param string $dst_name Destination image filename.
+	 * @return bool
 	 */
 	public static function copy_image_metadata( $src_dir, $src_name, $dst_dir, $dst_name ) {
-		$src_key      = basename( (string) $src_name );
-		$dst_key      = basename( (string) $dst_name );
-		$src_manifest = self::read_raw_manifest( $src_dir );
+		$safe_src_dir = self::resolve_safe_dir( $src_dir );
+		$safe_dst_dir = self::resolve_safe_dir( $dst_dir );
+		if ( false === $safe_src_dir || false === $safe_dst_dir ) {
+			return false;
+		}
+
+		$src_key      = basename( is_scalar( $src_name ) ? (string) $src_name : '' );
+		$dst_key      = basename( is_scalar( $dst_name ) ? (string) $dst_name : '' );
+		$src_manifest = self::read_raw_manifest( $safe_src_dir );
 
 		$meta = isset( $src_manifest['images'][ $src_key ] )
 			? $src_manifest['images'][ $src_key ]
@@ -568,11 +712,16 @@ class FG_Manifest {
 				'description' => '',
 			);
 
-		$dst_manifest                       = self::read_raw_manifest( $dst_dir );
+		$dst_manifest                       = self::read_raw_manifest( $safe_dst_dir );
 		$dst_manifest['images'][ $dst_key ] = $meta;
 		if ( ! in_array( $dst_key, $dst_manifest['custom_order'], true ) ) {
 			$dst_manifest['custom_order'][] = $dst_key;
 		}
-		self::write( $dst_dir, $dst_manifest );
+
+		$written = self::write( $safe_dst_dir, $dst_manifest );
+		if ( ! $written ) {
+			self::log_write_failure( 'copy_metadata', $safe_dst_dir );
+		}
+		return $written;
 	}
 }
