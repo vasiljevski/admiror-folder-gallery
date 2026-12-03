@@ -66,7 +66,7 @@ class FG_Scanner {
 			return $base_url;
 		}
 
-		$relative_path = trim( str_replace( '\', '/', $relative_path ), '/' );
+		$relative_path = trim( str_replace( '\\', '/', $relative_path ), '/' );
 		$target_dir    = '' === $relative_path ? $base_dir : trailingslashit( $base_dir ) . $relative_path;
 		$target_url    = '' === $relative_path ? $base_url : trailingslashit( $base_url ) . $relative_path;
 
@@ -298,7 +298,7 @@ class FG_Scanner {
 			return $base_dir;
 		}
 
-		$relative_path = trim( str_replace( '\', '/', (string) $relative_path ), '/' );
+		$relative_path = trim( str_replace( '\\', '/', (string) $relative_path ), '/' );
 		$target_dir    = '' === $relative_path ? $base_dir : trailingslashit( $base_dir ) . $relative_path;
 
 		$real_base   = realpath( $base_dir );
@@ -365,7 +365,7 @@ class FG_Scanner {
 			return $base_dir;
 		}
 
-		$relative_path = trim( str_replace( '\', '/', $relative_path ), '/' );
+		$relative_path = trim( str_replace( '\\', '/', $relative_path ), '/' );
 		if ( '' === $relative_path ) {
 			return new WP_Error(
 				'folder_gallery_cannot_delete_root',
@@ -432,7 +432,7 @@ class FG_Scanner {
 			return $base_dir;
 		}
 
-		$relative_path = trim( str_replace( '\', '/', $relative_path ), '/' );
+		$relative_path = trim( str_replace( '\\', '/', $relative_path ), '/' );
 		$target_dir    = '' === $relative_path ? $base_dir : trailingslashit( $base_dir ) . $relative_path;
 
 		$real_base   = realpath( $base_dir );
@@ -601,7 +601,7 @@ class FG_Scanner {
 			return $base_dir;
 		}
 
-		$relative_path = trim( str_replace( '\', '/', $relative_path ), '/' );
+		$relative_path = trim( str_replace( '\\', '/', $relative_path ), '/' );
 		$target_dir    = '' === $relative_path ? $base_dir : trailingslashit( $base_dir ) . $relative_path;
 
 		$real_base   = realpath( $base_dir );
@@ -660,8 +660,8 @@ class FG_Scanner {
 			return $base_dir;
 		}
 
-		$source_rel = trim( str_replace( '\', '/', $source_relative_path ), '/' );
-		$target_rel = trim( str_replace( '\', '/', $target_folder_relative_path ), '/' );
+		$source_rel = trim( str_replace( '\\', '/', $source_relative_path ), '/' );
+		$target_rel = trim( str_replace( '\\', '/', $target_folder_relative_path ), '/' );
 
 		if ( '' === $source_rel ) {
 			return new WP_Error(
@@ -929,7 +929,7 @@ class FG_Scanner {
 			return $base_dir;
 		}
 
-		$relative_path = trim( str_replace( '\', '/', $relative_path ), '/' );
+		$relative_path = trim( str_replace( '\\', '/', $relative_path ), '/' );
 		if ( '' === $relative_path ) {
 			return new WP_Error(
 				'folder_gallery_cannot_rename_root',
@@ -1001,7 +1001,7 @@ class FG_Scanner {
 		$parent_rel = dirname( $relative_path );
 		$new_rel    = ( '.' === $parent_rel || '' === $parent_rel )
 			? $clean_name
-			: trim( str_replace( '\', '/', $parent_rel ), '/' ) . '/' . $clean_name;
+			: trim( str_replace( '\\', '/', $parent_rel ), '/' ) . '/' . $clean_name;
 
 		return array(
 			'name' => $clean_name,
@@ -1025,7 +1025,7 @@ class FG_Scanner {
 			return $base_dir;
 		}
 
-		$relative_path = trim( str_replace( '\', '/', (string) $relative_path ), '/' );
+		$relative_path = trim( str_replace( '\\', '/', (string) $relative_path ), '/' );
 		if ( '' === $relative_path ) {
 			return new WP_Error(
 				'folder_gallery_invalid_details_path',

@@ -1,7 +1,24 @@
-# Admiror Folder Gallery
+=== Admiror Folder Gallery ===
+Contributors: kekeljevic
+Tags: gallery, folder, images, lightbox, responsive
+Requires at least: 7.1
+Tested up to: 7.1
+Requires PHP: 7.4
+Stable tag: 0.2.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Free and open-source WordPress plugin (`GPLv2 or later`) that creates responsive galleries directly from folders of images in `wp-content/uploads/folder-gallery/`.
+Create responsive galleries directly from image folders in uploads with gallery themes, lightbox themes, sorting, and metadata manifests.
 
-- **Website:** https://wordpress-folder-gallery.com
-- **Support the project (Ko-fi):** https://ko-fi.com/F7W62BDISX
+== Description ==
 
+Free and open-source WordPress plugin that creates responsive galleries directly from folders of images in `wp-content/uploads/`.
+
+* **Website:** https://admiror-design-studio.com/
+* **Support the project (Ko-fi):** https://ko-fi.com/F7W62BDISX
+
+== Installation ==
+
+1. Upload the plugin folder to `/wp-content/plugins/` or install it through WordPress.
+2. Activate **Admiror Folder Gallery** in the Plugins menu.
+3. Manage folders, images, themes, and settings from the **Admiror Folder Gallery** admin menu.

@@ -100,7 +100,7 @@ class FG_Admin_Menu {
 			wp_send_json_error( array( 'message' => $resolved->get_error_message() ), 400 );
 		}
 
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Uploaded files are validated and moved below.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Uploaded files are validated and handled via wp_handle_upload() below.
 		$files = isset( $_FILES['images'] ) ? $_FILES['images'] : null;
 		if ( ! is_array( $files ) || empty( $files['name'] ) || ! is_array( $files['name'] ) ) {
 			wp_send_json_error(
@@ -120,6 +120,7 @@ class FG_Admin_Menu {
 			'webp'         => 'image/webp',
 		);
 
+		$real_target    = $resolved['real_target'];
 		$uploaded_count = 0;
 		$errors         = array();
 		$count          = count( $files['name'] );
@@ -129,9 +130,10 @@ class FG_Admin_Menu {
 			if ( UPLOAD_ERR_NO_FILE === $err_code ) {
 				continue;
 			}
+
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Temporary file path must remain un-sanitized.
-			$tmp_name = isset( $files['tmp_name'][ $i ] ) ? (string) $files['tmp_name'][ $i ] : '';
-			$raw_name = isset( $files['name'][ $i ] ) ? wp_unslash( (string) $files['name'][ $i ] ) : '';
+			$tmp_name   = isset( $files['tmp_name'][ $i ] ) ? (string) $files['tmp_name'][ $i ] : '';
+			$raw_name   = isset( $files['name'][ $i ] ) ? wp_unslash( (string) $files['name'][ $i ] ) : '';
 			$clean_name = sanitize_file_name( $raw_name );
 
 			if ( UPLOAD_ERR_OK !== $err_code || '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
@@ -143,33 +145,36 @@ class FG_Admin_Menu {
 				continue;
 			}
 
-			$filetype = wp_check_filetype_and_ext( $tmp_name, $clean_name, $allowed_mimes );
-			if ( empty( $filetype['ext'] ) || empty( $filetype['type'] ) ) {
+			$unique_name = wp_unique_filename( $real_target, '' !== $clean_name ? $clean_name : 'image' );
+			$single_file = array(
+				'name'     => $unique_name,
+				'type'     => isset( $files['type'][ $i ] ) ? sanitize_mime_type( wp_unslash( (string) $files['type'][ $i ] ) ) : '',
+				'tmp_name' => $tmp_name,
+				'error'    => $err_code,
+				'size'     => isset( $files['size'][ $i ] ) ? (int) $files['size'][ $i ] : 0,
+			);
+
+			$filter_dir = static function ( $dirs ) use ( $real_target ) {
+				$dirs['path']   = $real_target;
+				$dirs['subdir'] = '';
+				return $dirs;
+			};
+
+			add_filter( 'upload_dir', $filter_dir, 999 );
+			$handled = wp_handle_upload(
+				$single_file,
+				array(
+					'test_form' => false,
+					'mimes'     => $allowed_mimes,
+				)
+			);
+			remove_filter( 'upload_dir', $filter_dir, 999 );
+
+			if ( ! is_array( $handled ) || ! empty( $handled['error'] ) || empty( $handled['file'] ) ) {
 				$errors[] = sprintf(
 					/* translators: %s: uploaded file name */
 					__( 'Unsupported image format for "%s".', 'admiror-folder-gallery' ),
-					$clean_name
-				);
-				continue;
-			}
-
-			$dest_file = trailingslashit( $resolved['real_target'] ) . $clean_name;
-			if ( file_exists( $dest_file ) ) {
-				$base_part = pathinfo( $clean_name, PATHINFO_FILENAME );
-				$ext_part  = pathinfo( $clean_name, PATHINFO_EXTENSION );
-				$suffix    = 1;
-				do {
-					$dest_file = trailingslashit( $resolved['real_target'] ) . $base_part . '-' . $suffix . ( $ext_part ? '.' . $ext_part : '' );
-					$suffix++;
-				} while ( file_exists( $dest_file ) );
-			}
-
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_move_uploaded_file
-			if ( ! move_uploaded_file( $tmp_name, $dest_file ) ) {
-				$errors[] = sprintf(
-					/* translators: %s: uploaded file name */
-					__( 'Could not save "%s" to target folder.', 'admiror-folder-gallery' ),
-					$clean_name
+					'' !== $clean_name ? $clean_name : $unique_name
 				);
 				continue;
 			}
@@ -178,7 +183,7 @@ class FG_Admin_Menu {
 		}
 
 		if ( class_exists( 'FG_Image_Sizes' ) && method_exists( 'FG_Image_Sizes', 'generate_folder_sizes' ) ) {
-			FG_Image_Sizes::generate_folder_sizes( $resolved['real_target'] );
+			FG_Image_Sizes::generate_folder_sizes( $real_target );
 		}
 
 		if ( 0 === $uploaded_count && ! empty( $errors ) ) {

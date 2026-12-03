@@ -289,7 +289,7 @@ class FG_Zip_Importer {
 			'skipped_files'   => 0,
 		);
 
-		$imported_by_dir = array();
+		$imported_by_dir  = array();
 		$manifests_by_dir = array();
 
 		for ( $i = 0; $i < $zip->numFiles; $i++ ) {
@@ -338,7 +338,7 @@ class FG_Zip_Importer {
 
 			$contents = '';
 			while ( ! feof( $stream ) ) {
-				$chunk = fread( $stream, 65536 );
+				$chunk = fread( $stream, 65536 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- Reading ZipArchive stream resource.
 				if ( false === $chunk ) {
 					break;
 				}
@@ -347,7 +347,7 @@ class FG_Zip_Importer {
 					break;
 				}
 			}
-			fclose( $stream );
+			fclose( $stream ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closing ZipArchive stream resource.
 
 			if ( '' === $contents || ( $max_bytes > 0 && strlen( $contents ) > $max_bytes ) ) {
 				$stats['skipped_files']++;
@@ -561,7 +561,7 @@ class FG_Zip_Importer {
 
 			$contents = '';
 			while ( ! feof( $stream ) ) {
-				$chunk = fread( $stream, 65536 );
+				$chunk = fread( $stream, 65536 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- Reading ZipArchive stream resource.
 				if ( false === $chunk ) {
 					break;
 				}
@@ -570,7 +570,7 @@ class FG_Zip_Importer {
 					break;
 				}
 			}
-			fclose( $stream );
+			fclose( $stream ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closing ZipArchive stream resource.
 
 			if ( $max_bytes > 0 && strlen( $contents ) > $max_bytes ) {
 				continue;
@@ -593,8 +593,8 @@ class FG_Zip_Importer {
 			);
 		}
 
-		$slug_keys = array_keys( $root_slugs );
-		$slug      = $slug_keys[0];
+		$slug_keys  = array_keys( $root_slugs );
+		$slug       = $slug_keys[0];
 		$target_dir = $real_themes_dir . DIRECTORY_SEPARATOR . $slug;
 
 		if ( file_exists( $target_dir ) ) {
