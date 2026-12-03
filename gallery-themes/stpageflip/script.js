@@ -52,9 +52,10 @@
 			maxWidth: baseWidth * 2,
 			minHeight: 340,
 			maxHeight: baseHeight * 2,
-			maxShadowOpacity: 0.45,
+			maxShadowOpacity: 0.4,
 			showCover: showCover,
 			mobileScrollSupport: true,
+			swipeDistance: 65,
 			usePortrait: true
 		});
 
@@ -68,6 +69,9 @@
 
 		function updateControls() {
 			var current = typeof pageFlip.getCurrentPageIndex === 'function' ? pageFlip.getCurrentPageIndex() : 0;
+			if (current < 0) {
+				current = 0;
+			}
 			if (statusEl) {
 				statusEl.textContent = (current + 1) + ' / ' + totalPages;
 			}
@@ -81,19 +85,85 @@
 
 		if (prevBtn) {
 			prevBtn.addEventListener('click', function () {
-				pageFlip.flipPrev();
+				if (typeof pageFlip.flipPrev === 'function') {
+					pageFlip.flipPrev();
+				}
 			});
 		}
 
 		if (nextBtn) {
 			nextBtn.addEventListener('click', function () {
-				pageFlip.flipNext();
+				if (typeof pageFlip.flipNext === 'function') {
+					pageFlip.flipNext();
+				}
 			});
 		}
+
+		// Ispravljanje obrnutog horizontalnog swipe smera na touch uredjajima
+		var touchStartX = null;
+		var touchStartY = null;
+
+		stageEl.addEventListener('touchstart', function (e) {
+			if (!e.touches || e.touches.length !== 1) {
+				touchStartX = null;
+				touchStartY = null;
+				return;
+			}
+			touchStartX = e.touches[0].clientX;
+			touchStartY = e.touches[0].clientY;
+		}, { capture: true, passive: true });
+
+		stageEl.addEventListener('touchend', function (e) {
+			if (touchStartX === null || touchStartY === null || !e.changedTouches || !e.changedTouches.length) {
+				touchStartX = null;
+				touchStartY = null;
+				return;
+			}
+
+			var dx = e.changedTouches[0].clientX - touchStartX;
+			var dy = e.changedTouches[0].clientY - touchStartY;
+			touchStartX = null;
+			touchStartY = null;
+
+			if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= 40) {
+				e.stopPropagation();
+				if (typeof e.stopImmediatePropagation === 'function') {
+					e.stopImmediatePropagation();
+				}
+				if (dx < 0 && typeof pageFlip.flipNext === 'function') {
+					pageFlip.flipNext();
+				} else if (dx > 0 && typeof pageFlip.flipPrev === 'function') {
+					pageFlip.flipPrev();
+				}
+			}
+		}, { capture: true });
 
 		pageFlip.on('flip', updateControls);
 		pageFlip.on('changeOrientation', updateControls);
 		updateControls();
+
+		// Osvezi samo kada se stvarno promeni sirina stage-a (ignorisi promene visine adresne trake na mobilnom)
+		var lastWidth = stageEl.clientWidth;
+		var resizeTimer = null;
+
+		window.addEventListener('resize', function () {
+			window.clearTimeout(resizeTimer);
+			resizeTimer = window.setTimeout(function () {
+				var currentWidth = stageEl.clientWidth;
+				if (Math.abs(currentWidth - lastWidth) < 4) {
+					return;
+				}
+				lastWidth = currentWidth;
+				var savedIndex = typeof pageFlip.getCurrentPageIndex === 'function' ? pageFlip.getCurrentPageIndex() : 0;
+				if (typeof pageFlip.update === 'function') {
+					pageFlip.update();
+				}
+				if (savedIndex > 0 && typeof pageFlip.turnToPage === 'function') {
+					pageFlip.turnToPage(savedIndex);
+				}
+				updateControls();
+			}, 150);
+		});
 	}
 
 	function initAll() {

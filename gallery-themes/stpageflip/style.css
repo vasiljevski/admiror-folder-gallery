@@ -218,3 +218,10 @@
 	font-size: 0.8rem;
 	opacity: 0.78;
 }
+
+.fg-theme-flipbook__stage,
+.fg-theme-flipbook__book,
+.fg-theme-flipbook__book .stf__wrapper {
+	touch-action: pan-y pinch-zoom;
+	overscroll-behavior-x: contain;
+}

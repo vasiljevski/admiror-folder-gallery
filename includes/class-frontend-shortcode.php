@@ -21,6 +21,13 @@ class FG_Frontend_Shortcode {
 	private static $instance_counter = 0;
 
 	/**
+	 * Tracks whether the shared scroll-preservation script has been enqueued.
+	 *
+	 * @var bool
+	 */
+	private static $scroll_script_enqueued = false;
+
+	/**
 	 * Register shortcode hook.
 	 */
 	public function init() {
@@ -268,7 +275,117 @@ class FG_Frontend_Shortcode {
 		$gallery_data['group_id']           = 'fg-group-' . $instance_id . '-' . substr( md5( $current_rel ), 0, 8 );
 		$gallery_data['requested_lightbox'] = $atts['lightbox'];
 
+		self::enqueue_scroll_script();
+
 		return FG_Gallery_Theme_Manager::render( $gallery_data, $atts['gallery'] );
+	}
+
+	/**
+	 * Enqueue the shared frontend scroll-preservation script once per page.
+	 */
+	private static function enqueue_scroll_script() {
+		if ( self::$scroll_script_enqueued ) {
+			return;
+		}
+		self::$scroll_script_enqueued = true;
+
+		$handle = 'folder-gallery-scroll-preserve';
+
+		if ( ! wp_script_is( $handle, 'registered' ) ) {
+			wp_register_script( $handle, false, array(), '1.0.0', true );
+		}
+
+		$inline_js = <<<'JS'
+(function (window, document) {
+	'use strict';
+
+	var STORAGE_PREFIX = 'fg_scroll_position:';
+
+	function getStorageKey() {
+		return STORAGE_PREFIX + window.location.pathname;
+	}
+
+	function saveScrollPosition() {
+		try {
+			window.sessionStorage.setItem(getStorageKey(), String(window.scrollY || window.pageYOffset || 0));
+		} catch (err) {}
+	}
+
+	function restoreScrollPosition() {
+		var saved = null;
+		try {
+			saved = window.sessionStorage.getItem(getStorageKey());
+			if (saved !== null) {
+				window.sessionStorage.removeItem(getStorageKey());
+			}
+		} catch (err) {
+			return;
+		}
+
+		if (saved === null) {
+			return;
+		}
+
+		var targetY = parseInt(saved, 10);
+		if (Number.isNaN(targetY) || targetY <= 0) {
+			return;
+		}
+
+		window.requestAnimationFrame(function () {
+			window.scrollTo(0, targetY);
+			window.setTimeout(function () {
+				window.scrollTo(0, targetY);
+			}, 120);
+		});
+	}
+
+	document.addEventListener('click', function (event) {
+		if (
+			event.defaultPrevented ||
+			event.button !== 0 ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey
+		) {
+			return;
+		}
+
+		var target = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+		if (!target || !target.closest('.fg-gallery')) {
+			return;
+		}
+
+		if (target.hasAttribute('data-fg-lightbox-item')) {
+			return;
+		}
+
+		if (target.target && target.target.toLowerCase() === '_blank') {
+			return;
+		}
+
+		var url;
+		try {
+			url = new URL(target.href, window.location.href);
+		} catch (err) {
+			return;
+		}
+
+		if (url.origin === window.location.origin && url.pathname === window.location.pathname) {
+			saveScrollPosition();
+		}
+	});
+
+	if (document.readyState === 'complete') {
+		restoreScrollPosition();
+	} else {
+		window.addEventListener('load', restoreScrollPosition);
+	}
+})(window, document);
+JS;
+
+		wp_add_inline_script( $handle, $inline_js );
+		wp_enqueue_script( $handle );
 	}
 
 	/**
