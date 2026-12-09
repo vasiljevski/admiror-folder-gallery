@@ -25,9 +25,9 @@
 		}
 
 		var msnry = createMasonryInstance(grid, {
-			itemSelector: '.fg-theme-masonry__item',
-			columnWidth: '.fg-theme-masonry__sizer',
-			gutter: '.fg-theme-masonry__gutter',
+			itemSelector: '.afgp-theme-masonry__item',
+			columnWidth: '.afgp-theme-masonry__sizer',
+			gutter: '.afgp-theme-masonry__gutter',
 			percentPosition: true
 		});
 
@@ -81,6 +81,6 @@
 	}
 
 	document.addEventListener('DOMContentLoaded', function () {
-		document.querySelectorAll('[data-fg-masonry]').forEach(initMasonryGrid);
+		document.querySelectorAll('[data-afgp-masonry]').forEach(initMasonryGrid);
 	});
 })();

@@ -23,21 +23,21 @@
 		}
 
 		var groupId = galleryEl.dataset.fgGalleryId || '';
-		var items = Array.from(galleryEl.querySelectorAll('a[data-fg-lightbox-item="1"]'));
+		var items = Array.from(galleryEl.querySelectorAll('a[data-afgp-lightbox-item="1"]'));
 		if (items.length === 0) {
 			return;
 		}
 
 		var configEl = groupId
-			? document.querySelector('.fg-lightbox-config[data-fg-provider="glightbox"][data-fg-group="' + groupId + '"], .fg-lightbox-config[data-fg-lightbox-provider="glightbox"][data-fg-group="' + groupId + '"]')
+			? document.querySelector('.afgp-lightbox-config[data-afgp-provider="glightbox"][data-afgp-group="' + groupId + '"], .afgp-lightbox-config[data-afgp-lightbox-provider="glightbox"][data-afgp-group="' + groupId + '"]')
 			: null;
-		var opts = parseConfig(configEl ? configEl.dataset.fgConfig : '');
+		var opts = parseConfig(configEl ? configEl.dataset.afgpConfig : '');
 
 		var slides = [];
 		var indexBySrc = new Map();
 
 		items.forEach(function (link) {
-			var src = link.dataset.fgLightboxSrc || link.getAttribute('href') || '';
+			var src = link.dataset.afgpLightboxSrc || link.getAttribute('href') || '';
 			if (!src) {
 				return;
 			}
@@ -51,8 +51,8 @@
 				slides.push({
 					href: src,
 					type: 'image',
-					title: link.dataset.fgLightboxTitle || '',
-					description: link.dataset.fgLightboxDescription || '',
+					title: link.dataset.afgpLightboxTitle || '',
+					description: link.dataset.afgpLightboxDescription || '',
 					descPosition: opts.descPosition || 'bottom'
 				});
 			}
@@ -81,7 +81,7 @@
 				return;
 			}
 
-			var link = e.target.closest('a[data-fg-lightbox-item="1"]');
+			var link = e.target.closest('a[data-afgp-lightbox-item="1"]');
 			if (!link || !galleryEl.contains(link)) {
 				return;
 			}
@@ -99,7 +99,7 @@
 	}
 
 	function initAll() {
-		var galleries = document.querySelectorAll('.fg-gallery[data-fg-lightbox="glightbox"]');
+		var galleries = document.querySelectorAll('.afgp-gallery[data-afgp-lightbox="glightbox"]');
 		galleries.forEach(initGalleryLightbox);
 	}
 

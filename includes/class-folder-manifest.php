@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class FG_Manifest {
+class AFGP_Manifest {
 
 	const FILENAME        = 'manifest.json';
 	const VERSION         = 1;
@@ -17,8 +17,8 @@ class FG_Manifest {
 	 * @return string|false Real normalized directory path, or false if invalid/outside.
 	 */
 	private static function resolve_safe_dir( $dir_path ) {
-		if ( class_exists( 'FG_Storage' ) ) {
-			return FG_Storage::resolve_safe_gallery_dir( $dir_path, true );
+		if ( class_exists( 'AFGP_Storage' ) ) {
+			return AFGP_Storage::resolve_safe_gallery_dir( $dir_path, true );
 		}
 		return false;
 	}
@@ -394,7 +394,7 @@ class FG_Manifest {
 		$safe_dir = self::resolve_safe_dir( $dir_path );
 		if ( false === $safe_dir ) {
 			return new WP_Error(
-				'folder_gallery_invalid_manifest_dir',
+				'afgp_invalid_manifest_dir',
 				__( 'Invalid directory path for manifest update.', 'admiror-folder-gallery' )
 			);
 		}
@@ -409,7 +409,7 @@ class FG_Manifest {
 		if ( ! self::write( $safe_dir, $manifest ) ) {
 			self::log_write_failure( 'update_sorting', $safe_dir );
 			return new WP_Error(
-				'folder_gallery_sorting_write_failed',
+				'afgp_sorting_write_failed',
 				__( 'Could not save sorting settings to manifest.json.', 'admiror-folder-gallery' )
 			);
 		}
@@ -446,7 +446,7 @@ class FG_Manifest {
 	 */
 	private static function log_write_failure( $context, $dir_path ) {
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG && function_exists( 'error_log' ) ) {
-			error_log( sprintf( '[FG_Manifest] Failed to write manifest (%s) in: %s', $context, (string) $dir_path ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			error_log( sprintf( '[AFGP_Manifest] Failed to write manifest (%s) in: %s', $context, (string) $dir_path ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		}
 	}
 
@@ -516,7 +516,7 @@ class FG_Manifest {
 		$safe_dir = self::resolve_safe_dir( $dir_path );
 		if ( false === $safe_dir ) {
 			return new WP_Error(
-				'folder_gallery_invalid_manifest_dir',
+				'afgp_invalid_manifest_dir',
 				__( 'Invalid directory path.', 'admiror-folder-gallery' )
 			);
 		}
@@ -532,7 +532,7 @@ class FG_Manifest {
 			if ( ! self::write( $safe_dir, $manifest ) ) {
 				self::log_write_failure( 'update_folder_details', $safe_dir );
 				return new WP_Error(
-					'folder_gallery_manifest_write_failed',
+					'afgp_manifest_write_failed',
 					__( 'Could not save folder details to manifest.json.', 'admiror-folder-gallery' )
 				);
 			}
@@ -561,7 +561,7 @@ class FG_Manifest {
 
 		if ( '' === $img_key || ! self::is_supported_image_file( $img_key ) ) {
 			return new WP_Error(
-				'folder_gallery_invalid_image_name',
+				'afgp_invalid_image_name',
 				__( 'Invalid image filename.', 'admiror-folder-gallery' )
 			);
 		}
@@ -574,7 +574,7 @@ class FG_Manifest {
 		if ( ! self::write( $safe_dir, $manifest ) ) {
 			self::log_write_failure( 'update_image_details', $safe_dir );
 			return new WP_Error(
-				'folder_gallery_manifest_write_failed',
+				'afgp_manifest_write_failed',
 				__( 'Could not save image details to manifest.json.', 'admiror-folder-gallery' )
 			);
 		}

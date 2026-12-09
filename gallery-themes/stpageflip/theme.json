@@ -1,7 +1,7 @@
 {
 	"name": "StPageFlip Flipbook",
 	"description": "Interactive page-flip book gallery powered by StPageFlip with responsive sizing, hard covers, optional title, description, page numbers, and text alignment.",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"author": "Igor Kekeljevic",
 	"template": "template.php",
 	"styles": [

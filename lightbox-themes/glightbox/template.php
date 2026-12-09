@@ -23,10 +23,10 @@ call_user_func(
 	);
 	?>
 	<div
-		class="fg-lightbox-config"
-		data-fg-lightbox-provider="glightbox"
-		data-fg-group="<?php echo esc_attr( $group_id ); ?>"
-		data-fg-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>"
+		class="afgp-lightbox-config"
+		data-afgp-lightbox-provider="glightbox"
+		data-afgp-group="<?php echo esc_attr( $group_id ); ?>"
+		data-afgp-config="<?php echo esc_attr( wp_json_encode( $config ) ); ?>"
 		hidden
 	></div>
 		<?php

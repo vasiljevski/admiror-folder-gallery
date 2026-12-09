@@ -66,7 +66,7 @@
 	}
 
 	function initAll() {
-		document.querySelectorAll('[data-fg-swiper]').forEach(initCarousel);
+		document.querySelectorAll('[data-afgp-swiper]').forEach(initCarousel);
 	}
 
 	if (document.readyState === 'loading') {

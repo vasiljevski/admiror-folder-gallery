@@ -89,7 +89,7 @@ call_user_func(
 		}
 
 		$normalized_align = strtolower( trim( $raw_align ) );
-		$fg_text_align    = in_array( $normalized_align, $allowed_aligns, true ) ? $normalized_align : 'left';
+		$afgp_text_align    = in_array( $normalized_align, $allowed_aligns, true ) ? $normalized_align : 'left';
 
 		$folder_title = ! empty( $current_folder['title'] ) ? trim( (string) $current_folder['title'] ) : '';
 		$folder_desc  = ! empty( $current_folder['description'] ) ? trim( (string) $current_folder['description'] ) : '';
@@ -101,19 +101,19 @@ call_user_func(
 			'showCover' => $use_cover,
 		);
 
-		$wrapper_classes = 'fg-gallery fg-theme-flipbook fg-theme-flipbook--align-' . $fg_text_align;
-		$caption_class   = 'fg-theme-flipbook__caption fg-theme-flipbook__caption--' . $fg_text_align;
+		$wrapper_classes = 'afgp-gallery afgp-theme-flipbook afgp-theme-flipbook--align-' . $afgp_text_align;
+		$caption_class   = 'afgp-theme-flipbook__caption afgp-theme-flipbook__caption--' . $afgp_text_align;
 		$total_pages     = count( $images );
 		?>
 		<div
 			class="<?php echo esc_attr( $wrapper_classes ); ?>"
-			style="--fg-flipbook-text-align: <?php echo esc_attr( $fg_text_align ); ?>; --fg-flipbook-page-padding: <?php echo esc_attr( $page_padding ); ?>;"
+			style="--afgp-flipbook-text-align: <?php echo esc_attr( $afgp_text_align ); ?>; --afgp-flipbook-page-padding: <?php echo esc_attr( $page_padding ); ?>;"
 		>
 			<?php if ( ! empty( $breadcrumbs ) ) : ?>
-				<nav class="fg-theme-flipbook__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'admiror-folder-gallery' ); ?>">
-					<ol class="fg-theme-flipbook__breadcrumb-list">
+				<nav class="afgp-theme-flipbook__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'admiror-folder-gallery' ); ?>">
+					<ol class="afgp-theme-flipbook__breadcrumb-list">
 						<?php foreach ( $breadcrumbs as $crumb ) : ?>
-							<li class="fg-theme-flipbook__breadcrumb-item">
+							<li class="afgp-theme-flipbook__breadcrumb-item">
 								<?php if ( ! empty( $crumb['current'] ) ) : ?>
 									<span><?php echo esc_html( $crumb['label'] ); ?></span>
 								<?php else : ?>
@@ -126,27 +126,27 @@ call_user_func(
 			<?php endif; ?>
 
 			<?php if ( $has_header ) : ?>
-				<header class="fg-theme-flipbook__header">
+				<header class="afgp-theme-flipbook__header">
 					<?php if ( '' !== $folder_title ) : ?>
-						<h2 class="fg-theme-flipbook__heading"><?php echo esc_html( $folder_title ); ?></h2>
+						<h2 class="afgp-theme-flipbook__heading"><?php echo esc_html( $folder_title ); ?></h2>
 					<?php endif; ?>
 					<?php if ( '' !== $folder_desc ) : ?>
-						<div class="fg-theme-flipbook__description"><?php echo wp_kses_post( $folder_desc ); ?></div>
+						<div class="afgp-theme-flipbook__description"><?php echo wp_kses_post( $folder_desc ); ?></div>
 					<?php endif; ?>
 				</header>
 			<?php endif; ?>
 
 			<?php if ( ! empty( $folders ) ) : ?>
-				<div class="fg-theme-flipbook__folders">
+				<div class="afgp-theme-flipbook__folders">
 					<?php foreach ( $folders as $folder ) : ?>
 						<?php
 						$sub_label = ! empty( $folder['title'] ) ? trim( (string) $folder['title'] ) : trim( (string) $folder['name'] );
 						$sub_desc  = ! empty( $folder['description'] ) ? trim( (string) $folder['description'] ) : '';
 						?>
-						<a class="fg-theme-flipbook__folder-chip" href="<?php echo esc_url( $folder['url'] ); ?>">
-							<span class="fg-theme-flipbook__folder-title"><?php echo esc_html( $sub_label ); ?></span>
+						<a class="afgp-theme-flipbook__folder-chip" href="<?php echo esc_url( $folder['url'] ); ?>">
+							<span class="afgp-theme-flipbook__folder-title"><?php echo esc_html( $sub_label ); ?></span>
 							<?php if ( '' !== $sub_desc ) : ?>
-								<span class="fg-theme-flipbook__folder-desc"><?php echo wp_kses_post( $sub_desc ); ?></span>
+								<span class="afgp-theme-flipbook__folder-desc"><?php echo wp_kses_post( $sub_desc ); ?></span>
 							<?php endif; ?>
 						</a>
 					<?php endforeach; ?>
@@ -154,8 +154,8 @@ call_user_func(
 			<?php endif; ?>
 
 			<?php if ( ! empty( $images ) ) : ?>
-				<div class="fg-theme-flipbook__stage" data-fg-flipbook="<?php echo esc_attr( wp_json_encode( $flipbook_config ) ); ?>">
-					<div class="fg-theme-flipbook__book">
+				<div class="afgp-theme-flipbook__stage" data-afgp-flipbook="<?php echo esc_attr( wp_json_encode( $flipbook_config ) ); ?>">
+					<div class="afgp-theme-flipbook__book">
 						<?php foreach ( $images as $index => $image ) : ?>
 							<?php
 							$raw_title = isset( $image['title'] ) ? trim( (string) $image['title'] ) : '';
@@ -210,13 +210,13 @@ call_user_func(
 
 							$is_cover_page = $use_cover && ( 0 === $index || ( $total_pages - 1 ) === $index );
 							$density_attr  = $is_cover_page ? 'hard' : 'soft';
-							$page_classes  = 'fg-theme-flipbook__page' . ( $is_cover_page ? ' fg-theme-flipbook__page--cover' : '' );
+							$page_classes  = 'afgp-theme-flipbook__page' . ( $is_cover_page ? ' afgp-theme-flipbook__page--cover' : '' );
 							?>
 							<div class="<?php echo esc_attr( $page_classes ); ?>" data-density="<?php echo esc_attr( $density_attr ); ?>">
-								<div class="fg-theme-flipbook__page-inner">
-									<div class="fg-theme-flipbook__media">
+								<div class="afgp-theme-flipbook__page-inner">
+									<div class="afgp-theme-flipbook__media">
 										<img
-											class="fg-theme-flipbook__img"
+											class="afgp-theme-flipbook__img"
 											src="<?php echo esc_url( $display_img_url ); ?>"
 											alt="<?php echo esc_attr( $img_alt ); ?>"
 											<?php echo $index < 2 ? '' : 'loading="lazy"'; ?>
@@ -226,16 +226,16 @@ call_user_func(
 									<?php if ( $has_title || $has_desc ) : ?>
 										<div class="<?php echo esc_attr( $caption_class ); ?>">
 											<?php if ( $has_title ) : ?>
-												<h3 class="fg-theme-flipbook__title"><?php echo esc_html( $img_title ); ?></h3>
+												<h3 class="afgp-theme-flipbook__title"><?php echo esc_html( $img_title ); ?></h3>
 											<?php endif; ?>
 											<?php if ( $has_desc ) : ?>
-												<div class="fg-theme-flipbook__item-desc"><?php echo wp_kses_post( $img_desc ); ?></div>
+												<div class="afgp-theme-flipbook__item-desc"><?php echo wp_kses_post( $img_desc ); ?></div>
 											<?php endif; ?>
 										</div>
 									<?php endif; ?>
 
 									<?php if ( $show_page_number && ! ( $use_cover && 0 === $index ) ) : ?>
-										<div class="fg-theme-flipbook__page-number">
+										<div class="afgp-theme-flipbook__page-number">
 											<?php echo esc_html( (string) ( $index + 1 ) ); ?>
 										</div>
 									<?php endif; ?>
@@ -245,21 +245,21 @@ call_user_func(
 					</div>
 
 					<?php if ( $show_navigation ) : ?>
-						<div class="fg-theme-flipbook__controls">
-							<button type="button" class="fg-theme-flipbook__btn fg-theme-flipbook__btn--prev" aria-label="<?php esc_attr_e( 'Previous page', 'admiror-folder-gallery' ); ?>">
+						<div class="afgp-theme-flipbook__controls">
+							<button type="button" class="afgp-theme-flipbook__btn afgp-theme-flipbook__btn--prev" aria-label="<?php esc_attr_e( 'Previous page', 'admiror-folder-gallery' ); ?>">
 								&lsaquo;
 							</button>
-							<span class="fg-theme-flipbook__status" aria-live="polite">
+							<span class="afgp-theme-flipbook__status" aria-live="polite">
 								1 / <?php echo esc_html( (string) $total_pages ); ?>
 							</span>
-							<button type="button" class="fg-theme-flipbook__btn fg-theme-flipbook__btn--next" aria-label="<?php esc_attr_e( 'Next page', 'admiror-folder-gallery' ); ?>">
+							<button type="button" class="afgp-theme-flipbook__btn afgp-theme-flipbook__btn--next" aria-label="<?php esc_attr_e( 'Next page', 'admiror-folder-gallery' ); ?>">
 								&rsaquo;
 							</button>
 						</div>
 					<?php endif; ?>
 				</div>
 			<?php elseif ( empty( $folders ) ) : ?>
-				<p class="fg-theme-flipbook__empty"><?php esc_html_e( 'This folder is empty.', 'admiror-folder-gallery' ); ?></p>
+				<p class="afgp-theme-flipbook__empty"><?php esc_html_e( 'This folder is empty.', 'admiror-folder-gallery' ); ?></p>
 			<?php endif; ?>
 		</div>
 		<?php

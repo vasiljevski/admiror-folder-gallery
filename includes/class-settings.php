@@ -4,10 +4,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class FG_Settings {
+class AFGP_Settings {
 
-	const OPTION_SHOW_BREADCRUMB = 'fg_show_breadcrumb';
-	const OPTION_SHOW_SUBFOLDERS = 'fg_show_subfolders';
+	const OPTION_SHOW_BREADCRUMB = 'afgp_show_breadcrumb';
+	const OPTION_SHOW_SUBFOLDERS = 'afgp_show_subfolders';
 
 	/**
 	 * Whether breadcrumbs are shown by default on the frontend.

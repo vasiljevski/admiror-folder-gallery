@@ -13,16 +13,16 @@ call_user_func(
 
 		$raw_height = isset( $theme_settings['height'] ) ? strtolower( trim( (string) $theme_settings['height'] ) ) : 'auto';
 		if ( '' === $raw_height || 'auto' === $raw_height ) {
-			$fg_height = 'auto';
+			$afgp_height = 'auto';
 		} elseif ( preg_match( '/^\d+(?:\.\d+)?$/', $raw_height ) ) {
-			$fg_height = $raw_height . 'px';
+			$afgp_height = $raw_height . 'px';
 		} elseif ( preg_match( '/^\d+(?:\.\d+)?(?:px|rem|em|vh|svh|dvh|%)$/', $raw_height ) ) {
-			$fg_height = $raw_height;
+			$afgp_height = $raw_height;
 		} else {
-			$fg_height = 'auto';
+			$afgp_height = 'auto';
 		}
 
-		$fg_is_fixed_height = ( 'auto' !== $fg_height );
+		$afgp_is_fixed_height = ( 'auto' !== $afgp_height );
 
 		if ( array_key_exists( 'showtitle', $theme_settings ) ) {
 			$show_title = (bool) $theme_settings['showtitle'];
@@ -55,7 +55,7 @@ call_user_func(
 		}
 
 		$normalized_align = strtolower( trim( $raw_align ) );
-		$fg_text_align    = in_array( $normalized_align, $allowed_aligns, true ) ? $normalized_align : 'left';
+		$afgp_text_align    = in_array( $normalized_align, $allowed_aligns, true ) ? $normalized_align : 'left';
 
 		$folder_title = ! empty( $current_folder['title'] ) ? trim( (string) $current_folder['title'] ) : '';
 		$folder_desc  = ! empty( $current_folder['description'] ) ? trim( (string) $current_folder['description'] ) : '';
@@ -64,21 +64,21 @@ call_user_func(
 		$swiper_config = array(
 			'dots'       => $dots,
 			'autoplay'   => $autoplay,
-			'autoHeight' => ! $fg_is_fixed_height,
+			'autoHeight' => ! $afgp_is_fixed_height,
 		);
 
-		$wrapper_classes = 'fg-gallery fg-theme-swiper fg-theme-swiper--align-' . $fg_text_align . ( $fg_is_fixed_height ? ' fg-theme-swiper--fixed-height' : '' );
-		$caption_class   = 'fg-theme-swiper__caption fg-theme-swiper__caption--' . $fg_text_align;
+		$wrapper_classes = 'afgp-gallery afgp-theme-swiper afgp-theme-swiper--align-' . $afgp_text_align . ( $afgp_is_fixed_height ? ' afgp-theme-swiper--fixed-height' : '' );
+		$caption_class   = 'afgp-theme-swiper__caption afgp-theme-swiper__caption--' . $afgp_text_align;
 		?>
 		<div
 			class="<?php echo esc_attr( $wrapper_classes ); ?>"
-			style="--fg-swiper-height: <?php echo esc_attr( $fg_height ); ?>; --fg-swiper-text-align: <?php echo esc_attr( $fg_text_align ); ?>;"
+			style="--afgp-swiper-height: <?php echo esc_attr( $afgp_height ); ?>; --afgp-swiper-text-align: <?php echo esc_attr( $afgp_text_align ); ?>;"
 		>
 			<?php if ( ! empty( $breadcrumbs ) ) : ?>
-				<nav class="fg-theme-swiper__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'admiror-folder-gallery' ); ?>">
-					<ol class="fg-theme-swiper__breadcrumb-list">
+				<nav class="afgp-theme-swiper__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'admiror-folder-gallery' ); ?>">
+					<ol class="afgp-theme-swiper__breadcrumb-list">
 						<?php foreach ( $breadcrumbs as $crumb ) : ?>
-							<li class="fg-theme-swiper__breadcrumb-item">
+							<li class="afgp-theme-swiper__breadcrumb-item">
 								<?php if ( ! empty( $crumb['current'] ) ) : ?>
 									<span><?php echo esc_html( $crumb['label'] ); ?></span>
 								<?php else : ?>
@@ -91,27 +91,27 @@ call_user_func(
 			<?php endif; ?>
 
 			<?php if ( $has_header ) : ?>
-				<header class="fg-theme-swiper__header">
+				<header class="afgp-theme-swiper__header">
 					<?php if ( '' !== $folder_title ) : ?>
-						<h2 class="fg-theme-swiper__heading"><?php echo esc_html( $folder_title ); ?></h2>
+						<h2 class="afgp-theme-swiper__heading"><?php echo esc_html( $folder_title ); ?></h2>
 					<?php endif; ?>
 					<?php if ( '' !== $folder_desc ) : ?>
-						<div class="fg-theme-swiper__description"><?php echo wp_kses_post( $folder_desc ); ?></div>
+						<div class="afgp-theme-swiper__description"><?php echo wp_kses_post( $folder_desc ); ?></div>
 					<?php endif; ?>
 				</header>
 			<?php endif; ?>
 
 			<?php if ( ! empty( $folders ) ) : ?>
-				<div class="fg-theme-swiper__folders">
+				<div class="afgp-theme-swiper__folders">
 					<?php foreach ( $folders as $folder ) : ?>
 						<?php
 						$sub_label = ! empty( $folder['title'] ) ? trim( (string) $folder['title'] ) : trim( (string) $folder['name'] );
 						$sub_desc  = ! empty( $folder['description'] ) ? trim( (string) $folder['description'] ) : '';
 						?>
-						<a class="fg-theme-swiper__folder-chip" href="<?php echo esc_url( $folder['url'] ); ?>">
-							<span class="fg-theme-swiper__folder-title"><?php echo esc_html( $sub_label ); ?></span>
+						<a class="afgp-theme-swiper__folder-chip" href="<?php echo esc_url( $folder['url'] ); ?>">
+							<span class="afgp-theme-swiper__folder-title"><?php echo esc_html( $sub_label ); ?></span>
 							<?php if ( '' !== $sub_desc ) : ?>
-								<span class="fg-theme-swiper__folder-desc"><?php echo wp_kses_post( $sub_desc ); ?></span>
+								<span class="afgp-theme-swiper__folder-desc"><?php echo wp_kses_post( $sub_desc ); ?></span>
 							<?php endif; ?>
 						</a>
 					<?php endforeach; ?>
@@ -119,7 +119,7 @@ call_user_func(
 			<?php endif; ?>
 
 			<?php if ( ! empty( $images ) ) : ?>
-				<div class="swiper fg-theme-swiper__container" data-fg-swiper="<?php echo esc_attr( wp_json_encode( $swiper_config ) ); ?>">
+				<div class="swiper afgp-theme-swiper__container" data-afgp-swiper="<?php echo esc_attr( wp_json_encode( $swiper_config ) ); ?>">
 					<div class="swiper-wrapper">
 						<?php foreach ( $images as $index => $image ) : ?>
 							<?php
@@ -153,10 +153,10 @@ call_user_func(
 								? trim( (string) $image['alt'] )
 								: $img_title;
 							?>
-							<div class="swiper-slide fg-theme-swiper__slide">
-								<figure class="fg-theme-swiper__card">
+							<div class="swiper-slide afgp-theme-swiper__slide">
+								<figure class="afgp-theme-swiper__card">
 									<img
-										class="fg-theme-swiper__img"
+										class="afgp-theme-swiper__img"
 										src="<?php echo esc_url( $img_url ); ?>"
 										alt="<?php echo esc_attr( $img_alt ); ?>"
 										<?php echo 0 === $index ? '' : 'loading="lazy"'; ?>
@@ -164,10 +164,10 @@ call_user_func(
 									<?php if ( $has_title || $has_desc ) : ?>
 										<figcaption class="<?php echo esc_attr( $caption_class ); ?>">
 											<?php if ( $has_title ) : ?>
-												<h3 class="fg-theme-swiper__title"><?php echo esc_html( $img_title ); ?></h3>
+												<h3 class="afgp-theme-swiper__title"><?php echo esc_html( $img_title ); ?></h3>
 											<?php endif; ?>
 											<?php if ( $has_desc ) : ?>
-												<div class="fg-theme-swiper__item-desc"><?php echo wp_kses_post( $img_desc ); ?></div>
+												<div class="afgp-theme-swiper__item-desc"><?php echo wp_kses_post( $img_desc ); ?></div>
 											<?php endif; ?>
 										</figcaption>
 									<?php endif; ?>
@@ -184,7 +184,7 @@ call_user_func(
 					<div class="swiper-button-next" aria-label="<?php esc_attr_e( 'Next slide', 'admiror-folder-gallery' ); ?>"></div>
 				</div>
 			<?php elseif ( empty( $folders ) ) : ?>
-				<p class="fg-theme-swiper__empty"><?php esc_html_e( 'This folder is empty.', 'admiror-folder-gallery' ); ?></p>
+				<p class="afgp-theme-swiper__empty"><?php esc_html_e( 'This folder is empty.', 'admiror-folder-gallery' ); ?></p>
 			<?php endif; ?>
 		</div>
 		<?php

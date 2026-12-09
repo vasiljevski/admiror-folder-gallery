@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class FG_Frontend_Shortcode {
+class AFGP_Frontend_Shortcode {
 
 	/**
 	 * Allowed image extensions.
@@ -31,11 +31,11 @@ class FG_Frontend_Shortcode {
 	 * Register shortcode hook.
 	 */
 	public function init() {
-		add_shortcode( 'folder_gallery', array( $this, 'render_shortcode' ) );
+		add_shortcode( 'admiror_gallery', array( $this, 'render_shortcode' ) );
 	}
 
 	/**
-	 * Render [folder_gallery path="..." theme="..."] using the active theme.
+	 * Render [admiror_gallery path="..." theme="..."] using the active theme.
 	 *
 	 * @param array|string $atts Shortcode attributes.
 	 * @return string
@@ -43,7 +43,7 @@ class FG_Frontend_Shortcode {
 	public function render_shortcode( $atts ) {
 		self::$instance_counter++;
 		$instance_id = self::$instance_counter;
-		$query_key   = 1 === $instance_id ? 'fg_path' : 'fg_path_' . $instance_id;
+		$query_key   = 1 === $instance_id ? 'afgp_path' : 'afgp_path_' . $instance_id;
 
 		$atts = shortcode_atts(
 			array(
@@ -55,20 +55,20 @@ class FG_Frontend_Shortcode {
 				'subfolders' => '',
 			),
 			$atts,
-			'folder_gallery'
+			'admiror_gallery'
 		);
 
-		$default_breadcrumb = class_exists( 'FG_Settings' )
-			? FG_Settings::get_show_breadcrumb()
-			: (bool) get_option( 'fg_show_breadcrumb', 1 );
+		$default_breadcrumb = class_exists( 'AFGP_Settings' )
+			? AFGP_Settings::get_show_breadcrumb()
+			: (bool) get_option( 'afgp_show_breadcrumb', 1 );
 
-		$default_subfolders = class_exists( 'FG_Settings' )
-			? FG_Settings::get_show_subfolders()
-			: (bool) get_option( 'fg_show_subfolders', 1 );
+		$default_subfolders = class_exists( 'AFGP_Settings' )
+			? AFGP_Settings::get_show_subfolders()
+			: (bool) get_option( 'afgp_show_subfolders', 1 );
 
-		if ( class_exists( 'FG_Settings' ) ) {
-			$show_breadcrumb = FG_Settings::parse_bool_flag( $atts['breadcrumb'], $default_breadcrumb );
-			$show_subfolders = FG_Settings::parse_bool_flag( $atts['subfolders'], $default_subfolders );
+		if ( class_exists( 'AFGP_Settings' ) ) {
+			$show_breadcrumb = AFGP_Settings::parse_bool_flag( $atts['breadcrumb'], $default_breadcrumb );
+			$show_subfolders = AFGP_Settings::parse_bool_flag( $atts['subfolders'], $default_subfolders );
 		} else {
 			$raw_breadcrumb_att = strtolower( trim( (string) $atts['breadcrumb'] ) );
 			if ( in_array( $raw_breadcrumb_att, array( 'true', '1', 'yes', 'on' ), true ) ) {
@@ -89,8 +89,8 @@ class FG_Frontend_Shortcode {
 			}
 		}
 
-		$base_dir = FG_Storage::get_galleries_dir();
-		$base_url = FG_Storage::get_galleries_url();
+		$base_dir = AFGP_Storage::get_galleries_dir();
+		$base_url = AFGP_Storage::get_galleries_url();
 
 		if ( is_wp_error( $base_dir ) || is_wp_error( $base_url ) ) {
 			return '<p>' . esc_html__( 'Gallery storage is not available.', 'admiror-folder-gallery' ) . '</p>';
@@ -145,30 +145,30 @@ class FG_Frontend_Shortcode {
 			return '<p>' . esc_html__( 'Could not read gallery folder.', 'admiror-folder-gallery' ) . '</p>';
 		}
 
-		$manifest     = class_exists( 'FG_Manifest' )
-			? FG_Manifest::read_raw_manifest( $real_current_dir )
+		$manifest     = class_exists( 'AFGP_Manifest' )
+			? AFGP_Manifest::read_raw_manifest( $real_current_dir )
 			: array(
 				'sorting'      => 'custom',
 				'custom_order' => array(),
 				'images'       => array(),
 			);
-		$allowed_tags = class_exists( 'FG_Manifest' )
-			? FG_Manifest::get_allowed_description_tags()
+		$allowed_tags = class_exists( 'AFGP_Manifest' )
+			? AFGP_Manifest::get_allowed_description_tags()
 			: wp_kses_allowed_html( 'post' );
 
-		$manifest_sorting = class_exists( 'FG_Manifest' )
-			? FG_Manifest::sanitize_sorting( isset( $manifest['sorting'] ) ? $manifest['sorting'] : 'custom', 'custom' )
+		$manifest_sorting = class_exists( 'AFGP_Manifest' )
+			? AFGP_Manifest::sanitize_sorting( isset( $manifest['sorting'] ) ? $manifest['sorting'] : 'custom', 'custom' )
 			: 'custom';
 		$custom_order     = isset( $manifest['custom_order'] ) && is_array( $manifest['custom_order'] )
 			? $manifest['custom_order']
 			: array();
 
 		$raw_sort_att      = trim( (string) $atts['sort'] );
-		$effective_sorting = ( '' !== $raw_sort_att && class_exists( 'FG_Manifest' ) )
-			? FG_Manifest::sanitize_sorting( $raw_sort_att, $manifest_sorting )
+		$effective_sorting = ( '' !== $raw_sort_att && class_exists( 'AFGP_Manifest' ) )
+			? AFGP_Manifest::sanitize_sorting( $raw_sort_att, $manifest_sorting )
 			: $manifest_sorting;
 
-		$has_sizes_class = class_exists( 'FG_Image_Sizes' );
+		$has_sizes_class = class_exists( 'AFGP_Image_Sizes' );
 
 		$folders = array();
 		$images  = array();
@@ -178,7 +178,7 @@ class FG_Frontend_Shortcode {
 				continue;
 			}
 
-			if ( $has_sizes_class && FG_Image_Sizes::is_generated_variant( $item ) ) {
+			if ( $has_sizes_class && AFGP_Image_Sizes::is_generated_variant( $item ) ) {
 				continue;
 			}
 
@@ -189,8 +189,8 @@ class FG_Frontend_Shortcode {
 					continue;
 				}
 
-				$sub_manifest = class_exists( 'FG_Manifest' )
-					? FG_Manifest::read_raw_manifest( $full_path )
+				$sub_manifest = class_exists( 'AFGP_Manifest' )
+					? AFGP_Manifest::read_raw_manifest( $full_path )
 					: array();
 				$folder_rel   = '' === $current_rel ? $item : $current_rel . '/' . $item;
 				$folder_mtime = @filemtime( $full_path );
@@ -214,7 +214,7 @@ class FG_Frontend_Shortcode {
 					: array();
 
 				$variants = $has_sizes_class
-					? FG_Image_Sizes::get_variants_info( $real_current_dir, $current_url, $item )
+					? AFGP_Image_Sizes::get_variants_info( $real_current_dir, $current_url, $item )
 					: array();
 
 				$img_mtime = @filemtime( $full_path );
@@ -232,8 +232,8 @@ class FG_Frontend_Shortcode {
 			}
 		}
 
-		if ( class_exists( 'FG_Scanner' ) ) {
-			FG_Scanner::sort_items( $folders, $images, $effective_sorting, $custom_order );
+		if ( class_exists( 'AFGP_Scanner' ) ) {
+			AFGP_Scanner::sort_items( $folders, $images, $effective_sorting, $custom_order );
 		} else {
 			usort(
 				$folders,
@@ -272,12 +272,12 @@ class FG_Frontend_Shortcode {
 			'images'          => $images,
 		);
 
-		$gallery_data['group_id']           = 'fg-group-' . $instance_id . '-' . substr( md5( $current_rel ), 0, 8 );
+		$gallery_data['group_id']           = 'afgp-group-' . $instance_id . '-' . substr( md5( $current_rel ), 0, 8 );
 		$gallery_data['requested_lightbox'] = $atts['lightbox'];
 
 		self::enqueue_scroll_script();
 
-		return FG_Gallery_Theme_Manager::render( $gallery_data, $atts['gallery'] );
+		return AFGP_Gallery_Theme_Manager::render( $gallery_data, $atts['gallery'] );
 	}
 
 	/**
@@ -289,7 +289,7 @@ class FG_Frontend_Shortcode {
 		}
 		self::$scroll_script_enqueued = true;
 
-		$handle = 'folder-gallery-scroll-preserve';
+		$handle = 'afgp-scroll-preserve';
 
 		if ( ! wp_script_is( $handle, 'registered' ) ) {
 			wp_register_script( $handle, false, array(), '1.0.0', true );
@@ -299,7 +299,7 @@ class FG_Frontend_Shortcode {
 (function (window, document) {
 	'use strict';
 
-	var STORAGE_PREFIX = 'fg_scroll_position:';
+	var STORAGE_PREFIX = 'afgp_scroll_position:';
 
 	function getStorageKey() {
 		return STORAGE_PREFIX + window.location.pathname;
@@ -352,11 +352,11 @@ class FG_Frontend_Shortcode {
 		}
 
 		var target = event.target && event.target.closest ? event.target.closest('a[href]') : null;
-		if (!target || !target.closest('.fg-gallery')) {
+		if (!target || !target.closest('.afgp-gallery')) {
 			return;
 		}
 
-		if (target.hasAttribute('data-fg-lightbox-item')) {
+		if (target.hasAttribute('data-afgp-lightbox-item')) {
 			return;
 		}
 
@@ -442,8 +442,8 @@ JS;
 		$crumbs = array();
 
 		$root_disk     = '' === $root_rel ? $base_dir : trailingslashit( $base_dir ) . $root_rel;
-		$root_manifest = class_exists( 'FG_Manifest' )
-			? FG_Manifest::read_raw_manifest( $root_disk )
+		$root_manifest = class_exists( 'AFGP_Manifest' )
+			? AFGP_Manifest::read_raw_manifest( $root_disk )
 			: array();
 		$root_fallback = '' === $root_rel ? __( 'Gallery', 'admiror-folder-gallery' ) : basename( $root_rel );
 		$root_label    = ! empty( $root_manifest['title'] ) ? $root_manifest['title'] : $root_fallback;
@@ -474,8 +474,8 @@ JS;
 		foreach ( $segments as $index => $segment ) {
 			$running_rel  = '' === $running_rel ? $segment : $running_rel . '/' . $segment;
 			$seg_disk     = trailingslashit( $base_dir ) . $running_rel;
-			$seg_manifest = class_exists( 'FG_Manifest' )
-				? FG_Manifest::read_raw_manifest( $seg_disk )
+			$seg_manifest = class_exists( 'AFGP_Manifest' )
+				? AFGP_Manifest::read_raw_manifest( $seg_disk )
 				: array();
 			$seg_label    = ! empty( $seg_manifest['title'] ) ? $seg_manifest['title'] : $segment;
 

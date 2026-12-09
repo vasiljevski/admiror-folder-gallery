@@ -1,13 +1,13 @@
-.fg-theme-simple {
+.afgp-theme-simple {
 	margin: 1.5em 0;
 }
 
-.fg-theme-simple__breadcrumbs {
+.afgp-theme-simple__breadcrumbs {
 	margin-bottom: 12px;
 	font-size: 14px;
 }
 
-.fg-theme-simple__breadcrumb-list {
+.afgp-theme-simple__breadcrumb-list {
 	list-style: none;
 	margin: 0;
 	padding: 0;
@@ -17,7 +17,7 @@
 	gap: 6px;
 }
 
-.fg-theme-simple__breadcrumb-item {
+.afgp-theme-simple__breadcrumb-item {
 	margin: 0;
 	padding: 0;
 	display: inline-flex;
@@ -25,36 +25,36 @@
 	gap: 6px;
 }
 
-.fg-theme-simple__breadcrumb-item + .fg-theme-simple__breadcrumb-item::before {
+.afgp-theme-simple__breadcrumb-item + .afgp-theme-simple__breadcrumb-item::before {
 	content: "/";
 	opacity: 0.6;
 }
 
-.fg-theme-simple__table {
+.afgp-theme-simple__table {
 	width: 100%;
 	border-collapse: collapse;
 }
 
-.fg-theme-simple__table th,
-.fg-theme-simple__table td {
+.afgp-theme-simple__table th,
+.afgp-theme-simple__table td {
 	border: 1px solid #dcdcde;
 	padding: 8px 10px;
 	text-align: left;
 	vertical-align: top;
 }
 
-.fg-theme-simple__table th {
+.afgp-theme-simple__table th {
 	background: #f6f7f7;
 	font-weight: 600;
 }
 
-.fg-theme-simple__thumb {
+.afgp-theme-simple__thumb {
 	max-width: 96px;
 	height: auto;
 	display: block;
 }
 
-.fg-theme-simple__folder-badge {
+.afgp-theme-simple__folder-badge {
 	display: inline-block;
 	padding: 2px 6px;
 	font-size: 12px;

@@ -4,10 +4,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class FG_Gallery_Theme_Manager {
+class AFGP_Gallery_Theme_Manager {
 
-	const OPTION_ACTIVE_THEME          = 'folder_gallery_active_gallery_theme';
-	const OPTION_THEME_SETTINGS_PREFIX = 'folder_gallery_gallery_theme_settings_';
+	const OPTION_ACTIVE_THEME          = 'afgp_active_gallery_theme';
+	const OPTION_THEME_SETTINGS_PREFIX = 'afgp_gallery_theme_settings_';
 	const BUNDLED_THEMES               = array( 'masonry', 'simple', 'stpageflip', 'swiper' );
 
 	/**
@@ -32,9 +32,9 @@ class FG_Gallery_Theme_Manager {
 	 * @return string
 	 */
 	public static function get_themes_dir() {
-		$dir = FG_Storage::get_gallery_themes_dir();
+		$dir = AFGP_Storage::get_gallery_themes_dir();
 		if ( is_wp_error( $dir ) ) {
-			return trailingslashit( FOLDER_GALLERY_PATH ) . 'gallery-themes';
+			return trailingslashit( AFGP_PATH ) . 'gallery-themes';
 		}
 		return $dir;
 	}
@@ -45,20 +45,20 @@ class FG_Gallery_Theme_Manager {
 	 * @return string
 	 */
 	public static function get_themes_url() {
-		$url = FG_Storage::get_gallery_themes_url();
+		$url = AFGP_Storage::get_gallery_themes_url();
 		if ( is_wp_error( $url ) ) {
-			return trailingslashit( FOLDER_GALLERY_URL ) . 'gallery-themes';
+			return trailingslashit( AFGP_URL ) . 'gallery-themes';
 		}
 		return $url;
 	}
 
 	public static function sync_bundled_themes( $force_check = false ) {
-		$target_dir = FG_Storage::get_gallery_themes_dir();
+		$target_dir = AFGP_Storage::get_gallery_themes_dir();
 		if ( is_wp_error( $target_dir ) ) {
 			return;
 		}
-		$source_dir = trailingslashit( FOLDER_GALLERY_PATH ) . 'gallery-themes';
-		FG_Storage::sync_bundled_themes( self::BUNDLED_THEMES, $source_dir, $target_dir, $force_check );
+		$source_dir = trailingslashit( AFGP_PATH ) . 'gallery-themes';
+		AFGP_Storage::sync_bundled_themes( self::BUNDLED_THEMES, $source_dir, $target_dir, $force_check );
 		self::clear_cache();
 	}
 
@@ -73,7 +73,7 @@ class FG_Gallery_Theme_Manager {
 			return self::$themes_cache;
 		}
 
-		self::$themes_cache = FG_Theme_Workspace_Helper::discover_themes(
+		self::$themes_cache = AFGP_Theme_Workspace_Helper::discover_themes(
 			self::get_themes_dir(),
 			self::get_themes_url()
 		);
@@ -82,7 +82,7 @@ class FG_Gallery_Theme_Manager {
 	}
 
 	public static function install_theme_from_zip( $zip_path ) {
-		$result = FG_Zip_Importer::install_theme_zip(
+		$result = AFGP_Zip_Importer::install_theme_zip(
 			$zip_path,
 			self::get_themes_dir()
 		);
@@ -183,7 +183,7 @@ class FG_Gallery_Theme_Manager {
 	 * @return array<string, mixed>
 	 */
 	public static function get_theme_settings( $slug ) {
-		return FG_Theme_Workspace_Helper::get_theme_settings(
+		return AFGP_Theme_Workspace_Helper::get_theme_settings(
 			$slug,
 			self::get_available_themes(),
 			self::OPTION_THEME_SETTINGS_PREFIX
@@ -198,7 +198,7 @@ class FG_Gallery_Theme_Manager {
 	 * @return array<string, mixed>
 	 */
 	public static function update_theme_settings( $slug, array $raw ) {
-		return FG_Theme_Workspace_Helper::update_theme_settings(
+		return AFGP_Theme_Workspace_Helper::update_theme_settings(
 			$slug,
 			$raw,
 			self::get_available_themes(),
@@ -213,7 +213,7 @@ class FG_Gallery_Theme_Manager {
 	 * @return array{ok: bool, error?: string}
 	 */
 	public static function delete_theme( $slug ) {
-		$result = FG_Theme_Workspace_Helper::delete_theme(
+		$result = AFGP_Theme_Workspace_Helper::delete_theme(
 			$slug,
 			self::get_active_theme_slug(),
 			self::get_themes_dir(),
@@ -250,7 +250,7 @@ class FG_Gallery_Theme_Manager {
 			return '<p>' . esc_html__( 'No gallery theme is available.', 'admiror-folder-gallery' ) . '</p>';
 		}
 
-		$base_handle = 'folder-gallery-theme-' . $theme['slug'];
+		$base_handle = 'afgp-theme-' . $theme['slug'];
 
 		if ( ! empty( $theme['styles'] ) ) {
 			foreach ( $theme['styles'] as $index => $style_rel ) {
@@ -288,27 +288,27 @@ class FG_Gallery_Theme_Manager {
 		$gallery_data['theme_settings'] = self::get_theme_settings( $theme['slug'] );
 
 		$requested_lightbox = isset( $gallery_data['requested_lightbox'] ) ? (string) $gallery_data['requested_lightbox'] : '';
-		$lightbox_theme     = class_exists( 'FG_Lightbox_Theme_Manager' )
-			? FG_Lightbox_Theme_Manager::resolve_active_for_gallery( $requested_lightbox )
+		$lightbox_theme     = class_exists( 'AFGP_Lightbox_Theme_Manager' )
+			? AFGP_Lightbox_Theme_Manager::resolve_active_for_gallery( $requested_lightbox )
 			: null;
 
 		$gallery_data['lightbox']          = null !== $lightbox_theme ? $lightbox_theme['slug'] : '';
-		$gallery_data['lightbox_settings'] = ( null !== $lightbox_theme && class_exists( 'FG_Lightbox_Theme_Manager' ) )
-			? FG_Lightbox_Theme_Manager::get_theme_settings( $lightbox_theme['slug'] )
+		$gallery_data['lightbox_settings'] = ( null !== $lightbox_theme && class_exists( 'AFGP_Lightbox_Theme_Manager' ) )
+			? AFGP_Lightbox_Theme_Manager::get_theme_settings( $lightbox_theme['slug'] )
 			: array();
 
 		ob_start();
 		call_user_func(
-			static function ( $__fg_template, $gallery_data ) {
-				include $__fg_template;
+			static function ( $__afgp_template, $gallery_data ) {
+				include $__afgp_template;
 			},
 			$theme['template'],
 			$gallery_data
 		);
 		$gallery_html = (string) ob_get_clean();
 
-		if ( null !== $lightbox_theme && class_exists( 'FG_Lightbox_Theme_Manager' ) ) {
-			$gallery_html .= FG_Lightbox_Theme_Manager::render( $gallery_data, $requested_lightbox );
+		if ( null !== $lightbox_theme && class_exists( 'AFGP_Lightbox_Theme_Manager' ) ) {
+			$gallery_html .= AFGP_Lightbox_Theme_Manager::render( $gallery_data, $requested_lightbox );
 		}
 
 		return $gallery_html;

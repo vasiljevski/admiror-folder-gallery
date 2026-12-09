@@ -1,7 +1,7 @@
 {
 	"name": "Swiper Carousel",
 	"description": "Full-width single-slide carousel powered by Swiper with optional height, title, description, dots, autoplay, and text alignment.",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"author": "Admiror Folder Gallery",
 	"template": "template.php",
 	"styles": [
