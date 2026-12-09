@@ -31,18 +31,18 @@ call_user_func(
 	$images         = isset( $gallery_data['images'] ) && is_array( $gallery_data['images'] ) ? $gallery_data['images'] : array();
 	$lightbox_slug  = isset( $gallery_data['lightbox'] ) ? sanitize_key( (string) $gallery_data['lightbox'] ) : '';
 	$group_id       = isset( $gallery_data['group_id'] ) ? sanitize_key( (string) $gallery_data['group_id'] ) : '';
-	$has_lightbox   = '' !== $lightbox_slug && class_exists( 'FG_Lightbox_Theme_Manager' );
+	$has_lightbox   = '' !== $lightbox_slug && class_exists( 'AFGP_Lightbox_Theme_Manager' );
 	?>
 	<div
-		class="fg-gallery fg-theme-simple"
-		<?php if ( '' !== $group_id ) : ?>data-fg-gallery-id="<?php echo esc_attr( $group_id ); ?>"<?php endif; ?>
-		<?php if ( '' !== $lightbox_slug ) : ?>data-fg-lightbox="<?php echo esc_attr( $lightbox_slug ); ?>"<?php endif; ?>
+		class="afgp-gallery afgp-theme-simple"
+		<?php if ( '' !== $group_id ) : ?>data-afgp-gallery-id="<?php echo esc_attr( $group_id ); ?>"<?php endif; ?>
+		<?php if ( '' !== $lightbox_slug ) : ?>data-afgp-lightbox="<?php echo esc_attr( $lightbox_slug ); ?>"<?php endif; ?>
 	>
 		<?php if ( ! empty( $breadcrumbs ) ) : ?>
-			<nav class="fg-theme-simple__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'admiror-folder-gallery' ); ?>">
-				<ol class="fg-theme-simple__breadcrumb-list">
+			<nav class="afgp-theme-simple__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'admiror-folder-gallery' ); ?>">
+				<ol class="afgp-theme-simple__breadcrumb-list">
 					<?php foreach ( $breadcrumbs as $crumb ) : ?>
-						<li class="fg-theme-simple__breadcrumb-item">
+						<li class="afgp-theme-simple__breadcrumb-item">
 							<?php if ( ! empty( $crumb['current'] ) ) : ?>
 								<span><?php echo esc_html( $crumb['label'] ); ?></span>
 							<?php else : ?>
@@ -55,9 +55,9 @@ call_user_func(
 		<?php endif; ?>
 
 		<?php if ( empty( $folders ) && empty( $images ) ) : ?>
-			<p class="fg-theme-simple__empty"><?php esc_html_e( 'This gallery folder is empty.', 'admiror-folder-gallery' ); ?></p>
+			<p class="afgp-theme-simple__empty"><?php esc_html_e( 'This gallery folder is empty.', 'admiror-folder-gallery' ); ?></p>
 		<?php else : ?>
-			<table class="fg-theme-simple__table">
+			<table class="afgp-theme-simple__table">
 				<thead>
 					<tr>
 						<th><?php esc_html_e( 'Thumbnail', 'admiror-folder-gallery' ); ?></th>
@@ -70,7 +70,7 @@ call_user_func(
 					<?php foreach ( $folders as $folder ) : ?>
 						<tr>
 							<td>
-								<span class="fg-theme-simple__folder-badge"><?php esc_html_e( 'Folder', 'admiror-folder-gallery' ); ?></span>
+								<span class="afgp-theme-simple__folder-badge"><?php esc_html_e( 'Folder', 'admiror-folder-gallery' ); ?></span>
 							</td>
 							<td>
 								<a href="<?php echo esc_url( $folder['url'] ); ?>">
@@ -98,7 +98,7 @@ call_user_func(
 
 						$alt_text     = '' !== $image['title'] ? $image['title'] : $image['name'];
 						$raw_lb_attrs = $has_lightbox
-							? FG_Lightbox_Theme_Manager::get_link_attributes( $image, $gallery_data )
+							? AFGP_Lightbox_Theme_Manager::get_link_attributes( $image, $gallery_data )
 							: '';
 
 						$parsed_lb_attrs = array();
@@ -128,7 +128,7 @@ call_user_func(
 									?>
 								>
 									<img
-										class="fg-theme-simple__thumb"
+										class="afgp-theme-simple__thumb"
 										src="<?php echo esc_url( $small_url ); ?>"
 										alt="<?php echo esc_attr( $alt_text ); ?>"
 										loading="lazy"

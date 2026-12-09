@@ -45,8 +45,8 @@ Depending on how your theme template is invoked, check for the gallery data arra
 
 ## Best Practices for Custom Themes
 
-- **Always use a fallback to `url`:** Variants (`-fg-small`, `-fg-medium`) are generated based on configured max heights and may be missing on older or manually edited folders. Always fall back to `$image['url']` if a variant URL is empty or `exists` is false.
+- **Always use a fallback to `url`:** Variants (`-afgp-small`, `-afgp-medium`) are generated based on configured max heights and may be missing on older or manually edited folders. Always fall back to `$image['url']` if a variant URL is empty or `exists` is false.
 - **Provide template fallbacks for `theme_settings`:** Always read `$gallery_data['theme_settings']` safely with fallback defaults in `template.php` in case the template is rendered standalone or a setting is omitted.
 - **Scale by height cleanly:** Generated variants are scaled to a target max height without upscaling smaller originals; style containers with `width: auto; height: auto;` or `object-fit` so aspect ratios stay natural.
 - **Escape output properly:** Use `esc_url()` for image/link URLs, `esc_attr()` for attributes, `esc_html()` for plain text/titles, and `wp_kses_post()` for HTML descriptions.
-- **Scope your CSS:** Prefix all CSS classes (for example `.fg-mytheme-...`) so theme styles do not leak into the WordPress theme or other galleries on the page.
+- **Scope your CSS:** Prefix all CSS classes (for example `.afgp-mytheme-...`) so theme styles do not leak into the WordPress theme or other galleries on the page.

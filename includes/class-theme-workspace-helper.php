@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class FG_Theme_Workspace_Helper {
+class AFGP_Theme_Workspace_Helper {
 
 	/**
 	 * Initialize and return the WordPress filesystem instance.
@@ -33,7 +33,7 @@ class FG_Theme_Workspace_Helper {
 	 * @return void
 	 */
 	public static function sync_bundled_themes( $source_dir, $target_dir, array $slugs ) {
-		FG_Storage::sync_bundled_themes( $slugs, $source_dir, $target_dir, true );
+		AFGP_Storage::sync_bundled_themes( $slugs, $source_dir, $target_dir, true );
 	}
 
 	/**
@@ -423,15 +423,15 @@ class FG_Theme_Workspace_Helper {
 	}
 
 	/**
-	 * Install a theme from a ZIP archive via FG_Zip_Importer.
+	 * Install a theme from a ZIP archive via AFGP_Zip_Importer.
 	 *
 	 * @param string $zip_path   Uploaded ZIP file path.
 	 * @param string $themes_dir Target themes directory.
 	 * @return array{ok: bool, slug?: string, error?: string}
 	 */
 	public static function install_theme_from_zip( $zip_path, $themes_dir ) {
-		if ( class_exists( 'FG_Zip_Importer' ) ) {
-			return FG_Zip_Importer::install_theme_zip( $zip_path, $themes_dir );
+		if ( class_exists( 'AFGP_Zip_Importer' ) ) {
+			return AFGP_Zip_Importer::install_theme_zip( $zip_path, $themes_dir );
 		}
 
 		return array(
@@ -508,8 +508,8 @@ class FG_Theme_Workspace_Helper {
 	 * @return bool
 	 */
 	public static function delete_directory_recursive( $dir ) {
-		if ( class_exists( 'FG_Zip_Importer' ) ) {
-			return FG_Zip_Importer::delete_directory_recursive( $dir );
+		if ( class_exists( 'AFGP_Zip_Importer' ) ) {
+			return AFGP_Zip_Importer::delete_directory_recursive( $dir );
 		}
 
 		if ( ! is_dir( $dir ) ) {

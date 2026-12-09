@@ -141,7 +141,7 @@
 			return;
 		}
 
-		var storageKey = opts.storageKey || 'fg_workspace_left_ratio';
+		var storageKey = opts.storageKey || 'afgp_workspace_left_ratio';
 		var minLeftPx = opts.minLeftPx || 240;
 		var minRightPx = opts.minRightPx || 220;
 
@@ -190,20 +190,20 @@
 			}
 			dragging = false;
 			resizer.classList.remove('is-dragging');
-			document.body.classList.remove('fg-is-resizing');
+			document.body.classList.remove('afgp-is-resizing');
 		}
 
 		resizer.addEventListener('mousedown', function (e) {
 			e.preventDefault();
 			dragging = true;
 			resizer.classList.add('is-dragging');
-			document.body.classList.add('fg-is-resizing');
+			document.body.classList.add('afgp-is-resizing');
 		});
 
 		resizer.addEventListener('touchstart', function () {
 			dragging = true;
 			resizer.classList.add('is-dragging');
-			document.body.classList.add('fg-is-resizing');
+			document.body.classList.add('afgp-is-resizing');
 		}, { passive: true });
 
 		window.addEventListener('mousemove', onPointerMove);
@@ -227,35 +227,35 @@
 	function initGalleryExplorer() {
 		var config = window.fgAdminConfig || {};
 		var i18n = config.i18n || {};
-		var explorer = document.getElementById('fg-explorer');
-		var listPane = document.getElementById('fg-pane-list');
-		var breadcrumbList = document.getElementById('fg-breadcrumb-list');
-		var navBackBtn = document.getElementById('fg-nav-back');
-		var navShortcodeText = document.getElementById('fg-nav-shortcode-text');
-		var navCopyShortcodeBtn = document.getElementById('fg-nav-copy-shortcode');
-		var detailsShortcodeWrap = document.getElementById('fg-details-shortcode-wrap');
-		var detailsShortcodeInput = document.getElementById('fg-details-shortcode-input');
-		var detailsCopyShortcodeBtn = document.getElementById('fg-details-copy-shortcode');
-		var imageInput = document.getElementById('fg-image-input');
-		var zipInput = document.getElementById('fg-zip-input');
-		var toolbarBtns = document.querySelectorAll('.fg-toolbar-btn[data-action]');
-		var sortBtn = document.getElementById('fg-sort-btn');
-		var sortMenu = document.getElementById('fg-sort-menu');
-		var sortLabel = document.getElementById('fg-sort-label');
-		var sortIcon = document.getElementById('fg-sort-icon');
+		var explorer = document.getElementById('afgp-explorer');
+		var listPane = document.getElementById('afgp-pane-list');
+		var breadcrumbList = document.getElementById('afgp-breadcrumb-list');
+		var navBackBtn = document.getElementById('afgp-nav-back');
+		var navShortcodeText = document.getElementById('afgp-nav-shortcode-text');
+		var navCopyShortcodeBtn = document.getElementById('afgp-nav-copy-shortcode');
+		var detailsShortcodeWrap = document.getElementById('afgp-details-shortcode-wrap');
+		var detailsShortcodeInput = document.getElementById('afgp-details-shortcode-input');
+		var detailsCopyShortcodeBtn = document.getElementById('afgp-details-copy-shortcode');
+		var imageInput = document.getElementById('afgp-image-input');
+		var zipInput = document.getElementById('afgp-zip-input');
+		var toolbarBtns = document.querySelectorAll('.afgp-toolbar-btn[data-action]');
+		var sortBtn = document.getElementById('afgp-sort-btn');
+		var sortMenu = document.getElementById('afgp-sort-menu');
+		var sortLabel = document.getElementById('afgp-sort-label');
+		var sortIcon = document.getElementById('afgp-sort-icon');
 
-		var detailsPlaceholder = document.getElementById('fg-details-placeholder');
-		var detailsForm = document.getElementById('fg-details-form');
-		var detailsUpdateBtn = document.getElementById('fg-details-update-btn');
-		var detailsStatus = document.getElementById('fg-details-status');
-		var detailsFolderIcon = document.getElementById('fg-details-folder-icon');
-		var detailsImage = document.getElementById('fg-details-image');
-		var detailsFilename = document.getElementById('fg-details-filename');
-		var detailsDimensionsWrap = document.getElementById('fg-details-dimensions-wrap');
-		var detailsDimensions = document.getElementById('fg-details-dimensions');
-		var detailsTooLargeBadge = document.getElementById('fg-details-too-large-badge');
-		var detailsTitleInput = document.getElementById('fg-details-title');
-		var detailsDescInput = document.getElementById('fg-details-description');
+		var detailsPlaceholder = document.getElementById('afgp-details-placeholder');
+		var detailsForm = document.getElementById('afgp-details-form');
+		var detailsUpdateBtn = document.getElementById('afgp-details-update-btn');
+		var detailsStatus = document.getElementById('afgp-details-status');
+		var detailsFolderIcon = document.getElementById('afgp-details-folder-icon');
+		var detailsImage = document.getElementById('afgp-details-image');
+		var detailsFilename = document.getElementById('afgp-details-filename');
+		var detailsDimensionsWrap = document.getElementById('afgp-details-dimensions-wrap');
+		var detailsDimensions = document.getElementById('afgp-details-dimensions');
+		var detailsTooLargeBadge = document.getElementById('afgp-details-too-large-badge');
+		var detailsTitleInput = document.getElementById('afgp-details-title');
+		var detailsDescInput = document.getElementById('afgp-details-description');
 
 		if (!explorer || !listPane) {
 			return;
@@ -301,7 +301,7 @@
 				sortIcon.className = 'dashicons ' + (sortIcons[mode] || 'dashicons-randomize');
 			}
 			if (sortMenu) {
-				var items = sortMenu.querySelectorAll('.fg-dropdown-item');
+				var items = sortMenu.querySelectorAll('.afgp-dropdown-item');
 				items.forEach(function (item) {
 					var active = item.getAttribute('data-value') === mode;
 					item.classList.toggle('is-active', active);
@@ -321,10 +321,10 @@
 		function buildGalleryShortcode(folderPath) {
 			var clean = String(folderPath || '').replace(/^\/+|\/+$/g, '');
 			if (!clean) {
-				return '[folder_gallery]';
+				return '[admiror_gallery]';
 			}
 			var safeAttr = clean.replace(/"/g, '&quot;');
-			return '[folder_gallery folder="' + safeAttr + '"]';
+			return '[admiror_gallery folder="' + safeAttr + '"]';
 		}
 
 		function updateNavShortcode(folderPath) {
@@ -346,7 +346,7 @@
 			});
 		}
 
-		var clipboardStorageKey = 'fg_admin_clipboard_' + (config.userId || 0);
+		var clipboardStorageKey = 'afgp_admin_clipboard_' + (config.userId || 0);
 
 		function loadClipboardFromStorage() {
 			try {
@@ -371,7 +371,7 @@
 
 		state.clipboardItems = loadClipboardFromStorage();
 
-		var lastPathStorageKey = 'fg_admin_last_path_' + (config.userId || 0);
+		var lastPathStorageKey = 'afgp_admin_last_path_' + (config.userId || 0);
 
 		function loadLastFolderFromStorage() {
 			try {
@@ -397,7 +397,7 @@
 			}
 			try {
 				window.quicktags({
-					id: 'fg-details-description',
+					id: 'afgp-details-description',
 					buttons: 'strong,em,link,block,ul,ol,li,close',
 				});
 				if (window.QTags && typeof window.QTags._buttonsInit === 'function') {
@@ -469,7 +469,7 @@
 
 			var kind = row.getAttribute('data-kind') || 'image';
 			var path = row.getAttribute('data-path') || '';
-			var labelEl = row.querySelector('.fg-item-label');
+			var labelEl = row.querySelector('.afgp-item-label');
 			var name = labelEl ? labelEl.textContent : path.split('/').pop();
 			var title = row.getAttribute('data-title') || '';
 			var description = row.getAttribute('data-description') || '';
@@ -505,8 +505,8 @@
 					detailsShortcodeWrap.hidden = false;
 				}
 			} else {
-				var mediumImg = row.querySelector('td.fg-col-variant:last-child img.fg-variant-thumb');
-				var thumbImg = row.querySelector('.fg-thumb');
+				var mediumImg = row.querySelector('td.afgp-col-variant:last-child img.afgp-variant-thumb');
+				var thumbImg = row.querySelector('.afgp-thumb');
 				var previewSrc = (mediumImg && mediumImg.getAttribute('src')) || (thumbImg && thumbImg.getAttribute('src')) || '';
 				var imgWidth = parseInt(row.getAttribute('data-width') || '0', 10);
 				var imgHeight = parseInt(row.getAttribute('data-height') || '0', 10);
@@ -579,7 +579,7 @@
 		}
 
 		function getRows() {
-			return Array.prototype.slice.call(listPane.querySelectorAll('.fg-row'));
+			return Array.prototype.slice.call(listPane.querySelectorAll('.afgp-row'));
 		}
 
 		function getRowByPath(path) {
@@ -599,7 +599,7 @@
 					if (!row) {
 						return null;
 					}
-					var labelEl = row.querySelector('.fg-item-label');
+					var labelEl = row.querySelector('.afgp-item-label');
 					return {
 						path: path,
 						kind: row.getAttribute('data-kind') || 'image',
@@ -749,7 +749,7 @@
 			var segments = clean ? clean.split('/') : [];
 			var itemsHtml = '';
 
-			itemsHtml += '<li class="fg-breadcrumb-item' + (segments.length === 0 ? ' is-current' : '') + '">';
+			itemsHtml += '<li class="afgp-breadcrumb-item' + (segments.length === 0 ? ' is-current' : '') + '">';
 			itemsHtml += '<a href="#" data-path="">galleries</a>';
 			itemsHtml += '</li>';
 
@@ -757,8 +757,8 @@
 			for (var i = 0; i < segments.length; i++) {
 				accumulated = accumulated ? accumulated + '/' + segments[i] : segments[i];
 				var isLast = i === segments.length - 1;
-				itemsHtml += '<li class="fg-breadcrumb-sep" aria-hidden="true">/</li>';
-				itemsHtml += '<li class="fg-breadcrumb-item' + (isLast ? ' is-current' : '') + '">';
+				itemsHtml += '<li class="afgp-breadcrumb-sep" aria-hidden="true">/</li>';
+				itemsHtml += '<li class="afgp-breadcrumb-item' + (isLast ? ' is-current' : '') + '">';
 				itemsHtml += '<a href="#" data-path="' + escapeAttr(accumulated) + '">' + escapeHtml(segments[i]) + '</a>';
 				itemsHtml += '</li>';
 			}
@@ -772,19 +772,19 @@
 
 			if (folders.length === 0 && images.length === 0) {
 				var emptyText = i18n.emptyFolder || 'This folder is empty.';
-				listPane.innerHTML = '<div class="fg-pane-placeholder">' + escapeHtml(emptyText) + '</div>';
+				listPane.innerHTML = '<div class="afgp-pane-placeholder">' + escapeHtml(emptyText) + '</div>';
 				clearSelection(true);
 				return;
 			}
 
-			var html = '<table class="fg-list-table">';
+			var html = '<table class="afgp-list-table">';
 			html += '<thead><tr>';
-			html += '<th class="fg-col-name">Name</th>';
-			html += '<th class="fg-col-date">Date</th>';
-			html += '<th class="fg-col-type">Type</th>';
-			html += '<th class="fg-col-size">Size</th>';
-			html += '<th class="fg-col-variant">S</th>';
-			html += '<th class="fg-col-variant">M</th>';
+			html += '<th class="afgp-col-name">Name</th>';
+			html += '<th class="afgp-col-date">Date</th>';
+			html += '<th class="afgp-col-type">Type</th>';
+			html += '<th class="afgp-col-size">Size</th>';
+			html += '<th class="afgp-col-variant">S</th>';
+			html += '<th class="afgp-col-variant">M</th>';
 			html += '</tr></thead><tbody>';
 
 			folders.forEach(function (folder) {
@@ -792,16 +792,16 @@
 				var tpl = count === 1 ? (i18n.singleImage || '%d image') : (i18n.pluralImages || '%d images');
 				var sizeLabel = tpl.replace('%d', String(count));
 
-				html += '<tr class="fg-row fg-row-folder" data-kind="folder" data-path="' + escapeAttr(folder.path) + '" data-title="' + escapeAttr(folder.title || '') + '" data-description="' + escapeAttr(folder.description || '') + '">';
-				html += '<td class="fg-col-name"><span class="fg-item-name-cell">';
-				html += '<span class="fg-folder-icon" aria-hidden="true"><span class="dashicons dashicons-portfolio"></span></span>';
-				html += '<span class="fg-item-label">' + escapeHtml(folder.name) + '</span>';
+				html += '<tr class="afgp-row afgp-row-folder" data-kind="folder" data-path="' + escapeAttr(folder.path) + '" data-title="' + escapeAttr(folder.title || '') + '" data-description="' + escapeAttr(folder.description || '') + '">';
+				html += '<td class="afgp-col-name"><span class="afgp-item-name-cell">';
+				html += '<span class="afgp-folder-icon" aria-hidden="true"><span class="dashicons dashicons-portfolio"></span></span>';
+				html += '<span class="afgp-item-label">' + escapeHtml(folder.name) + '</span>';
 				html += '</span></td>';
-				html += '<td class="fg-col-date">' + escapeHtml(folder.date || '—') + '</td>';
-				html += '<td class="fg-col-type">' + escapeHtml(folder.type || i18n.folder || 'Folder') + '</td>';
-				html += '<td class="fg-col-size">' + escapeHtml(sizeLabel) + '</td>';
-				html += '<td class="fg-col-variant">—</td>';
-				html += '<td class="fg-col-variant">—</td>';
+				html += '<td class="afgp-col-date">' + escapeHtml(folder.date || '—') + '</td>';
+				html += '<td class="afgp-col-type">' + escapeHtml(folder.type || i18n.folder || 'Folder') + '</td>';
+				html += '<td class="afgp-col-size">' + escapeHtml(sizeLabel) + '</td>';
+				html += '<td class="afgp-col-variant">—</td>';
+				html += '<td class="afgp-col-variant">—</td>';
 				html += '</tr>';
 			});
 
@@ -816,33 +816,33 @@
 				var thumbSrc = (smallV.exists && smallV.url) ? smallV.url : image.url;
 				var tooLargeLabel = i18n.imageTooLarge || 'Image too large';
 
-				html += '<tr class="fg-row fg-row-image' + (tooLarge ? ' is-too-large' : '') + '" draggable="true" data-kind="image" data-name="' + escapeAttr(image.name) + '" data-path="' + escapeAttr(image.path) + '" data-title="' + escapeAttr(image.title || '') + '" data-description="' + escapeAttr(image.description || '') + '" data-width="' + escapeAttr(imgW) + '" data-height="' + escapeAttr(imgH) + '" data-megapixels="' + escapeAttr(imgMp) + '" data-too-large="' + (tooLarge ? '1' : '0') + '">';
-				html += '<td class="fg-col-name"><span class="fg-item-name-cell">';
-				html += '<img class="fg-thumb" src="' + escapeAttr(thumbSrc) + '" alt="' + escapeAttr(image.name) + '" loading="lazy">';
+				html += '<tr class="afgp-row afgp-row-image' + (tooLarge ? ' is-too-large' : '') + '" draggable="true" data-kind="image" data-name="' + escapeAttr(image.name) + '" data-path="' + escapeAttr(image.path) + '" data-title="' + escapeAttr(image.title || '') + '" data-description="' + escapeAttr(image.description || '') + '" data-width="' + escapeAttr(imgW) + '" data-height="' + escapeAttr(imgH) + '" data-megapixels="' + escapeAttr(imgMp) + '" data-too-large="' + (tooLarge ? '1' : '0') + '">';
+				html += '<td class="afgp-col-name"><span class="afgp-item-name-cell">';
+				html += '<img class="afgp-thumb" src="' + escapeAttr(thumbSrc) + '" alt="' + escapeAttr(image.name) + '" loading="lazy">';
 				if (tooLarge) {
-					html += '<span class="fg-warning-badge" title="' + escapeAttr(tooLargeLabel) + '" aria-label="' + escapeAttr(tooLargeLabel) + '">';
+					html += '<span class="afgp-warning-badge" title="' + escapeAttr(tooLargeLabel) + '" aria-label="' + escapeAttr(tooLargeLabel) + '">';
 					html += '<span class="dashicons dashicons-warning" aria-hidden="true"></span>';
 					html += '</span>';
 				}
-				html += '<span class="fg-item-label">' + escapeHtml(image.name) + '</span>';
+				html += '<span class="afgp-item-label">' + escapeHtml(image.name) + '</span>';
 				html += '</span></td>';
-				html += '<td class="fg-col-date">' + escapeHtml(image.date || '—') + '</td>';
-				html += '<td class="fg-col-type">' + escapeHtml(image.type || '') + '</td>';
-				html += '<td class="fg-col-size">' + escapeHtml(image.size || '') + '</td>';
+				html += '<td class="afgp-col-date">' + escapeHtml(image.date || '—') + '</td>';
+				html += '<td class="afgp-col-type">' + escapeHtml(image.type || '') + '</td>';
+				html += '<td class="afgp-col-size">' + escapeHtml(image.size || '') + '</td>';
 
-				html += '<td class="fg-col-variant">';
+				html += '<td class="afgp-col-variant">';
 				if (smallV.exists && smallV.url) {
-					html += '<img class="fg-variant-thumb" src="' + escapeAttr(smallV.url) + '" alt="' + escapeAttr(i18n.smallVariant || 'Small') + '" title="' + escapeAttr(smallV.width + '×' + smallV.height) + '" loading="lazy">';
+					html += '<img class="afgp-variant-thumb" src="' + escapeAttr(smallV.url) + '" alt="' + escapeAttr(i18n.smallVariant || 'Small') + '" title="' + escapeAttr(smallV.width + '×' + smallV.height) + '" loading="lazy">';
 				} else {
-					html += '<span class="fg-variant-missing">—</span>';
+					html += '<span class="afgp-variant-missing">—</span>';
 				}
 				html += '</td>';
 
-				html += '<td class="fg-col-variant">';
+				html += '<td class="afgp-col-variant">';
 				if (mediumV.exists && mediumV.url) {
-					html += '<img class="fg-variant-thumb" src="' + escapeAttr(mediumV.url) + '" alt="' + escapeAttr(i18n.mediumVariant || 'Medium') + '" title="' + escapeAttr(mediumV.width + '×' + mediumV.height) + '" loading="lazy">';
+					html += '<img class="afgp-variant-thumb" src="' + escapeAttr(mediumV.url) + '" alt="' + escapeAttr(i18n.mediumVariant || 'Medium') + '" title="' + escapeAttr(mediumV.width + '×' + mediumV.height) + '" loading="lazy">';
 				} else {
-					html += '<span class="fg-variant-missing">—</span>';
+					html += '<span class="afgp-variant-missing">—</span>';
 				}
 				html += '</td>';
 
@@ -878,7 +878,7 @@
 			postAjax(
 				config.ajaxUrl,
 				config.nonce,
-				'fg_scan_folder',
+				'afgp_scan_folder',
 				{
 					path: requestedPath,
 					fallback_to_root: isInitialSavedFallback ? '1' : '0',
@@ -937,7 +937,7 @@
 			postAjax(
 				config.ajaxUrl,
 				config.nonce,
-				'fg_paste_item',
+				'afgp_paste_item',
 				{
 					target_path: state.currentPath,
 					'source_paths[]': state.clipboardItems.map(function (item) {
@@ -972,7 +972,7 @@
 			postAjax(
 				config.ajaxUrl,
 				config.nonce,
-				'fg_set_sorting',
+				'afgp_set_sorting',
 				{
 					path: state.currentPath,
 					sorting: newSorting,
@@ -998,7 +998,7 @@
 				return;
 			}
 			var imageNames = Array.prototype.slice
-				.call(listPane.querySelectorAll('.fg-row-image'))
+				.call(listPane.querySelectorAll('.afgp-row-image'))
 				.map(function (row) {
 					return row.getAttribute('data-name') || '';
 				})
@@ -1013,7 +1013,7 @@
 			postAjax(
 				config.ajaxUrl,
 				config.nonce,
-				'fg_save_custom_order',
+				'afgp_save_custom_order',
 				{
 					path: state.currentPath,
 					set_custom: '1',
@@ -1035,7 +1035,7 @@
 			postAjax(
 				config.ajaxUrl,
 				config.nonce,
-				'fg_regenerate_sizes',
+				'afgp_regenerate_sizes',
 				{ path: state.currentPath },
 				i18n.regenError || 'Could not regenerate image sizes for this folder.'
 			)
@@ -1085,7 +1085,7 @@
 			postAjax(
 				config.ajaxUrl,
 				config.nonce,
-				'fg_rename_item',
+				'afgp_rename_item',
 				{
 					path: item.path,
 					new_name: trimmed,
@@ -1134,7 +1134,7 @@
 			postAjax(
 				config.ajaxUrl,
 				config.nonce,
-				'fg_create_folder',
+				'afgp_create_folder',
 				{
 					path: state.currentPath,
 					name: trimmed,
@@ -1186,7 +1186,7 @@
 			}
 
 			var formData = new FormData();
-			formData.append('action', 'fg_upload_images');
+			formData.append('action', 'afgp_upload_images');
 			formData.append('nonce', config.nonce);
 			formData.append('path', state.currentPath);
 
@@ -1244,7 +1244,7 @@
 			}
 
 			var formData = new FormData();
-			formData.append('action', 'fg_upload_zip');
+			formData.append('action', 'afgp_upload_zip');
 			formData.append('nonce', config.nonce);
 			formData.append('path', state.currentPath);
 			formData.append('archive', zipFile, zipFile.name);
@@ -1295,7 +1295,7 @@
 			}
 
 			var url = new URL(config.ajaxUrl, window.location.origin);
-			url.searchParams.set('action', 'fg_download_zip');
+			url.searchParams.set('action', 'afgp_download_zip');
 			url.searchParams.set('nonce', config.nonce);
 			url.searchParams.set('path', state.currentPath || '');
 
@@ -1334,7 +1334,7 @@
 			postAjax(
 				config.ajaxUrl,
 				config.nonce,
-				'fg_delete_item',
+				'afgp_delete_item',
 				{
 					'paths[]': items.map(function (item) {
 						return item.path;
@@ -1369,7 +1369,7 @@
 			detailsDescInput.addEventListener('input', updateDetailsDirtyState);
 			detailsDescInput.addEventListener('change', updateDetailsDirtyState);
 		}
-		var editorWrap = document.getElementById('fg-details-editor-wrap');
+		var editorWrap = document.getElementById('afgp-details-editor-wrap');
 		if (editorWrap) {
 			editorWrap.addEventListener('click', function (e) {
 				if (e.target && e.target.classList && e.target.classList.contains('ed_button')) {
@@ -1395,7 +1395,7 @@
 				postAjax(
 					config.ajaxUrl,
 					config.nonce,
-					'fg_save_details',
+					'afgp_save_details',
 					{
 						path: item.path,
 						kind: item.kind,
@@ -1443,7 +1443,7 @@
 		}
 
 		listPane.addEventListener('click', function (e) {
-			var row = e.target.closest('.fg-row');
+			var row = e.target.closest('.afgp-row');
 			if (!row) {
 				clearSelection(false);
 				return;
@@ -1464,7 +1464,7 @@
 		});
 
 		listPane.addEventListener('dblclick', function (e) {
-			var folderRow = e.target.closest('.fg-row-folder');
+			var folderRow = e.target.closest('.afgp-row-folder');
 			if (!folderRow) {
 				return;
 			}
@@ -1474,7 +1474,7 @@
 		});
 
 		listPane.addEventListener('dragstart', function (e) {
-			var imageRow = e.target.closest('.fg-row-image');
+			var imageRow = e.target.closest('.afgp-row-image');
 			if (!imageRow) {
 				return;
 			}
@@ -1490,7 +1490,7 @@
 			if (!state.draggedImageName) {
 				return;
 			}
-			var targetRow = e.target.closest('.fg-row-image');
+			var targetRow = e.target.closest('.afgp-row-image');
 			if (!targetRow) {
 				return;
 			}
@@ -1498,7 +1498,7 @@
 			if (e.dataTransfer) {
 				e.dataTransfer.dropEffect = 'move';
 			}
-			listPane.querySelectorAll('.fg-row-image.is-drop-above, .fg-row-image.is-drop-below').forEach(function (el) {
+			listPane.querySelectorAll('.afgp-row-image.is-drop-above, .afgp-row-image.is-drop-below').forEach(function (el) {
 				el.classList.remove('is-drop-above', 'is-drop-below');
 			});
 			var rect = targetRow.getBoundingClientRect();
@@ -1510,12 +1510,12 @@
 			if (!state.draggedImageName) {
 				return;
 			}
-			var targetRow = e.target.closest('.fg-row-image');
+			var targetRow = e.target.closest('.afgp-row-image');
 			if (!targetRow) {
 				return;
 			}
 			e.preventDefault();
-			var draggedRow = listPane.querySelector('.fg-row-image[data-name="' + CSS.escape(state.draggedImageName) + '"]');
+			var draggedRow = listPane.querySelector('.afgp-row-image[data-name="' + CSS.escape(state.draggedImageName) + '"]');
 			if (draggedRow && draggedRow !== targetRow && targetRow.parentNode) {
 				var rect = targetRow.getBoundingClientRect();
 				var insertAfter = (e.clientY - rect.top) > (rect.height / 2);
@@ -1526,7 +1526,7 @@
 
 		listPane.addEventListener('dragend', function () {
 			state.draggedImageName = null;
-			listPane.querySelectorAll('.fg-row-image.is-dragging-row, .fg-row-image.is-drop-above, .fg-row-image.is-drop-below').forEach(function (el) {
+			listPane.querySelectorAll('.afgp-row-image.is-dragging-row, .afgp-row-image.is-drop-above, .afgp-row-image.is-drop-below').forEach(function (el) {
 				el.classList.remove('is-dragging-row', 'is-drop-above', 'is-drop-below');
 			});
 		});
@@ -1540,7 +1540,7 @@
 			});
 
 			sortMenu.addEventListener('click', function (e) {
-				var item = e.target.closest('.fg-dropdown-item');
+				var item = e.target.closest('.afgp-dropdown-item');
 				if (!item) {
 					return;
 				}
@@ -1549,7 +1549,7 @@
 			});
 
 			document.addEventListener('click', function (e) {
-				if (!sortMenu.hidden && !e.target.closest('.fg-toolbar-sort')) {
+				if (!sortMenu.hidden && !e.target.closest('.afgp-toolbar-sort')) {
 					closeSortMenu();
 				}
 			});
@@ -1661,7 +1661,7 @@
 				return false;
 			}
 			var row = getRowByPath(state.selectedPaths[0]);
-			if (!row || !row.classList.contains('fg-row-folder')) {
+			if (!row || !row.classList.contains('afgp-row-folder')) {
 				return false;
 			}
 			var nextPath = row.getAttribute('data-path') || '';
@@ -1739,10 +1739,10 @@
 		});
 
 		initPanelResizer({
-			workspaceId: 'fg-workspace',
-			leftPaneId: 'fg-pane-list',
-			resizerId: 'fg-resizer',
-			storageKey: 'fg_workspace_left_ratio',
+			workspaceId: 'afgp-workspace',
+			leftPaneId: 'afgp-pane-list',
+			resizerId: 'afgp-resizer',
+			storageKey: 'afgp_workspace_left_ratio',
 			minLeftPx: 260,
 			minRightPx: 240,
 		});
@@ -1767,7 +1767,7 @@
 	 */
 	function initThemeManagerWorkspace(options) {
 		var opts = options || {};
-		var prefix = opts.prefix || 'fg-gt';
+		var prefix = opts.prefix || 'afgp-gt';
 		var workspace = document.getElementById(prefix + '-workspace');
 		if (!workspace) {
 			return;
@@ -1793,11 +1793,11 @@
 
 		var listBody = document.getElementById(prefix + '-list-body');
 		var zipInput = document.getElementById(prefix + '-zip-input');
-		var uploadBtn = workspace.closest('.fg-explorer')
-			? workspace.closest('.fg-explorer').querySelector('[data-action="add-theme"]')
+		var uploadBtn = workspace.closest('.afgp-explorer')
+			? workspace.closest('.afgp-explorer').querySelector('[data-action="add-theme"]')
 			: null;
-		var deleteBtn = workspace.closest('.fg-explorer')
-			? workspace.closest('.fg-explorer').querySelector('[data-action="delete-theme"]')
+		var deleteBtn = workspace.closest('.afgp-explorer')
+			? workspace.closest('.afgp-explorer').querySelector('[data-action="delete-theme"]')
 			: null;
 
 		var detailsPlaceholder = document.getElementById(prefix + '-details-placeholder');
@@ -1846,7 +1846,7 @@
 		}
 
 		function getRows() {
-			return listBody ? Array.prototype.slice.call(listBody.querySelectorAll('.fg-row')) : [];
+			return listBody ? Array.prototype.slice.call(listBody.querySelectorAll('.afgp-row')) : [];
 		}
 
 		function getRowBySlug(slug) {
@@ -1954,7 +1954,7 @@
 				var rawVal = Object.prototype.hasOwnProperty.call(values, key) ? values[key] : field.default;
 				var fieldId = prefix + '-setting-' + key;
 
-				html += '<div class="fg-details-field ' + escapeAttr(prefix) + '-setting-row">';
+				html += '<div class="afgp-details-field ' + escapeAttr(prefix) + '-setting-row">';
 
 				if (type === 'boolean') {
 					var checked = Boolean(rawVal) && rawVal !== '0' && rawVal !== 'false';
@@ -2212,7 +2212,7 @@
 					if (payload.data && payload.data.slug) {
 						nextUrl.searchParams.set('theme', payload.data.slug);
 					}
-					nextUrl.searchParams.set('fg_message', 'theme_installed');
+					nextUrl.searchParams.set('afgp_message', 'theme_installed');
 					window.location.assign(nextUrl.toString());
 				})
 				.catch(function (err) {
@@ -2290,7 +2290,7 @@
 					e.stopPropagation();
 					return;
 				}
-				var row = e.target.closest('.fg-row');
+				var row = e.target.closest('.afgp-row');
 				if (!row) {
 					return;
 				}
@@ -2305,7 +2305,7 @@
 				if (!radio) {
 					return;
 				}
-				var slug = radio.value || (radio.closest('.fg-row') && radio.closest('.fg-row').getAttribute('data-slug')) || '';
+				var slug = radio.value || (radio.closest('.afgp-row') && radio.closest('.afgp-row').getAttribute('data-slug')) || '';
 				if (slug) {
 					activateThemeSlug(slug);
 				}
@@ -2371,7 +2371,7 @@
 	function initSettingsShortcodeCopy() {
 		var config = window.fgSettingsConfig || {};
 		var i18n = config.i18n || {};
-		var copyButtons = document.querySelectorAll('.fg-copy-shortcode-btn[data-copy-target]');
+		var copyButtons = document.querySelectorAll('.afgp-copy-shortcode-btn[data-copy-target]');
 		if (!copyButtons.length) {
 			return;
 		}
@@ -2392,30 +2392,30 @@
 		initGalleryExplorer();
 
 		initThemeManagerWorkspace({
-			prefix: 'fg-gt',
+			prefix: 'afgp-gt',
 			configGlobal: 'fgGalleryThemesConfig',
-			storageKey: 'fg_gallery_themes_left_ratio',
+			storageKey: 'afgp_gallery_themes_left_ratio',
 			folderPrefix: 'gallery-themes/',
 			shortcodeAttr: 'gallery',
 			actions: {
-				activate: 'fg_activate_gallery_theme',
-				saveSettings: 'fg_save_gallery_theme_settings',
-				installZip: 'fg_install_gallery_theme_zip',
-				deleteTheme: 'fg_delete_gallery_theme',
+				activate: 'afgp_activate_gallery_theme',
+				saveSettings: 'afgp_save_gallery_theme_settings',
+				installZip: 'afgp_install_gallery_theme_zip',
+				deleteTheme: 'afgp_delete_gallery_theme',
 			},
 		});
 
 		initThemeManagerWorkspace({
-			prefix: 'fg-lt',
+			prefix: 'afgp-lt',
 			configGlobal: 'fgLightboxThemesConfig',
-			storageKey: 'fg_lightbox_themes_left_ratio',
+			storageKey: 'afgp_lightbox_themes_left_ratio',
 			folderPrefix: 'lightbox-themes/',
 			shortcodeAttr: 'lightbox',
 			actions: {
-				activate: 'fg_activate_lightbox_theme',
-				saveSettings: 'fg_save_lightbox_theme_settings',
-				installZip: 'fg_install_lightbox_theme_zip',
-				deleteTheme: 'fg_delete_lightbox_theme',
+				activate: 'afgp_activate_lightbox_theme',
+				saveSettings: 'afgp_save_lightbox_theme_settings',
+				installZip: 'afgp_install_lightbox_theme_zip',
+				deleteTheme: 'afgp_delete_lightbox_theme',
 			},
 		});
 

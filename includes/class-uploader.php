@@ -4,15 +4,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class FG_Uploader {
+class AFGP_Uploader {
 
 	public function init() {
-		add_action( 'wp_ajax_fg_upload_images', array( $this, 'ajax_upload_images' ) );
-		add_action( 'wp_ajax_fg_upload_zip', array( $this, 'ajax_upload_zip' ) );
+		add_action( 'wp_ajax_afgp_upload_images', array( $this, 'ajax_upload_images' ) );
+		add_action( 'wp_ajax_afgp_upload_zip', array( $this, 'ajax_upload_zip' ) );
 	}
 
 	public function ajax_upload_images() {
-		if ( ! check_ajax_referer( 'fg_scan_folder_nonce', 'nonce', false ) ) {
+		if ( ! check_ajax_referer( 'afgp_scan_folder_nonce', 'nonce', false ) ) {
 			wp_send_json_error(
 				array( 'message' => __( 'Security check failed (invalid or expired nonce). Refresh the page and try again.', 'admiror-folder-gallery' ) ),
 				403
@@ -51,7 +51,7 @@ class FG_Uploader {
 		}
 
 		$target_path = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
-		$result      = FG_Scanner::upload_images( $target_path, $normalized_files );
+		$result      = AFGP_Scanner::upload_images( $target_path, $normalized_files );
 
 		if ( is_wp_error( $result ) ) {
 			wp_send_json_error(
@@ -64,7 +64,7 @@ class FG_Uploader {
 	}
 
 	public function ajax_upload_zip() {
-		if ( ! check_ajax_referer( 'fg_scan_folder_nonce', 'nonce', false ) ) {
+		if ( ! check_ajax_referer( 'afgp_scan_folder_nonce', 'nonce', false ) ) {
 			wp_send_json_error(
 				array( 'message' => __( 'Security check failed (invalid or expired nonce). Refresh the page and try again.', 'admiror-folder-gallery' ) ),
 				403
@@ -98,7 +98,7 @@ class FG_Uploader {
 		);
 
 		$target_path = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
-		$result      = FG_Scanner::upload_zip( $target_path, $file );
+		$result      = AFGP_Scanner::upload_zip( $target_path, $file );
 
 		if ( is_wp_error( $result ) ) {
 			wp_send_json_error(

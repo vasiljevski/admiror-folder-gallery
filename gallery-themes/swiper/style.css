@@ -1,43 +1,43 @@
-.fg-theme-swiper {
-	--fg-swiper-height: auto;
-	--fg-swiper-gap: 16px;
-	--fg-swiper-text-align: left;
+.afgp-theme-swiper {
+	--afgp-swiper-height: auto;
+	--afgp-swiper-gap: 16px;
+	--afgp-swiper-text-align: left;
 	position: relative;
 	width: 100%;
 }
 
-.fg-theme-swiper--align-left {
-	--fg-swiper-text-align: left;
+.afgp-theme-swiper--align-left {
+	--afgp-swiper-text-align: left;
 }
 
-.fg-theme-swiper--align-center {
-	--fg-swiper-text-align: center;
+.afgp-theme-swiper--align-center {
+	--afgp-swiper-text-align: center;
 }
 
-.fg-theme-swiper--align-right {
-	--fg-swiper-text-align: right;
+.afgp-theme-swiper--align-right {
+	--afgp-swiper-text-align: right;
 }
 
-.fg-theme-swiper--align-justify {
-	--fg-swiper-text-align: justify;
+.afgp-theme-swiper--align-justify {
+	--afgp-swiper-text-align: justify;
 }
 
-.fg-theme-swiper .swiper {
+.afgp-theme-swiper .swiper {
 	width: 100%;
 	overflow: hidden;
 }
 
-.fg-theme-swiper .swiper-wrapper {
+.afgp-theme-swiper .swiper-wrapper {
 	align-items: stretch;
 }
 
-.fg-theme-swiper .swiper-slide {
+.afgp-theme-swiper .swiper-slide {
 	display: flex;
 	height: auto;
 	box-sizing: border-box;
 }
 
-.fg-theme-swiper__card {
+.afgp-theme-swiper__card {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -46,7 +46,7 @@
 	box-sizing: border-box;
 }
 
-.fg-theme-swiper__img {
+.afgp-theme-swiper__img {
 	display: block;
 	max-width: 100%;
 	width: auto;
@@ -54,84 +54,84 @@
 	object-fit: contain;
 }
 
-.fg-theme-swiper--fixed-height .fg-theme-swiper__img {
-	max-height: var(--fg-swiper-height);
+.afgp-theme-swiper--fixed-height .afgp-theme-swiper__img {
+	max-height: var(--afgp-swiper-height);
 }
 
-.fg-theme-swiper__caption,
-.fg-theme-swiper__caption .fg-theme-swiper__title,
-.fg-theme-swiper__caption .fg-theme-swiper__item-desc {
+.afgp-theme-swiper__caption,
+.afgp-theme-swiper__caption .afgp-theme-swiper__title,
+.afgp-theme-swiper__caption .afgp-theme-swiper__item-desc {
 	width: 100%;
 	box-sizing: border-box;
-	text-align: var(--fg-swiper-text-align);
+	text-align: var(--afgp-swiper-text-align);
 }
 
-.fg-theme-swiper__caption {
+.afgp-theme-swiper__caption {
 	padding: 0.75rem 1rem;
 }
 
-.fg-theme-swiper__caption--left,
-.fg-theme-swiper__caption--left .fg-theme-swiper__title,
-.fg-theme-swiper__caption--left .fg-theme-swiper__item-desc {
+.afgp-theme-swiper__caption--left,
+.afgp-theme-swiper__caption--left .afgp-theme-swiper__title,
+.afgp-theme-swiper__caption--left .afgp-theme-swiper__item-desc {
 	text-align: left;
 }
 
-.fg-theme-swiper__caption--center,
-.fg-theme-swiper__caption--center .fg-theme-swiper__title,
-.fg-theme-swiper__caption--center .fg-theme-swiper__item-desc {
+.afgp-theme-swiper__caption--center,
+.afgp-theme-swiper__caption--center .afgp-theme-swiper__title,
+.afgp-theme-swiper__caption--center .afgp-theme-swiper__item-desc {
 	text-align: center;
 }
 
-.fg-theme-swiper__caption--right,
-.fg-theme-swiper__caption--right .fg-theme-swiper__title,
-.fg-theme-swiper__caption--right .fg-theme-swiper__item-desc {
+.afgp-theme-swiper__caption--right,
+.afgp-theme-swiper__caption--right .afgp-theme-swiper__title,
+.afgp-theme-swiper__caption--right .afgp-theme-swiper__item-desc {
 	text-align: right;
 }
 
-.fg-theme-swiper__caption--justify,
-.fg-theme-swiper__caption--justify .fg-theme-swiper__title,
-.fg-theme-swiper__caption--justify .fg-theme-swiper__item-desc {
+.afgp-theme-swiper__caption--justify,
+.afgp-theme-swiper__caption--justify .afgp-theme-swiper__title,
+.afgp-theme-swiper__caption--justify .afgp-theme-swiper__item-desc {
 	text-align: justify;
 }
 
-.fg-theme-swiper__title {
+.afgp-theme-swiper__title {
 	margin: 0 0 0.35rem;
 }
 
-.fg-theme-swiper__item-desc {
+.afgp-theme-swiper__item-desc {
 	margin: 0;
 }
 
-.fg-theme-swiper .swiper-button-prev,
-.fg-theme-swiper .swiper-button-next {
+.afgp-theme-swiper .swiper-button-prev,
+.afgp-theme-swiper .swiper-button-next {
 	border: 0;
 	outline: none;
 	box-shadow: none;
 	background: transparent;
 }
 
-.fg-theme-swiper .swiper-button-prev:focus,
-.fg-theme-swiper .swiper-button-next:focus,
-.fg-theme-swiper .swiper-button-prev:active,
-.fg-theme-swiper .swiper-button-next:active {
+.afgp-theme-swiper .swiper-button-prev:focus,
+.afgp-theme-swiper .swiper-button-next:focus,
+.afgp-theme-swiper .swiper-button-prev:active,
+.afgp-theme-swiper .swiper-button-next:active {
 	border: 0;
 	outline: none;
 	box-shadow: none;
 	background: transparent;
 }
 
-.fg-theme-swiper .swiper-pagination {
+.afgp-theme-swiper .swiper-pagination {
 	position: static;
 	margin-top: 0.75rem;
 }
 
-.fg-theme-swiper__breadcrumbs {
+.afgp-theme-swiper__breadcrumbs {
 	margin-bottom: 1rem;
 	font-size: 0.95rem;
 	line-height: 1.4;
 }
 
-.fg-theme-swiper__breadcrumb-list {
+.afgp-theme-swiper__breadcrumb-list {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -140,36 +140,36 @@
 	padding: 0;
 }
 
-.fg-theme-swiper__breadcrumb-item {
+.afgp-theme-swiper__breadcrumb-item {
 	display: inline-flex;
 	align-items: center;
 	margin: 0;
 	padding: 0;
 }
 
-.fg-theme-swiper__breadcrumb-item + .fg-theme-swiper__breadcrumb-item::before {
+.afgp-theme-swiper__breadcrumb-item + .afgp-theme-swiper__breadcrumb-item::before {
 	content: "/";
 	margin: 0 0.5rem;
 	opacity: 0.55;
 	text-decoration: none;
 }
 
-.fg-theme-swiper__breadcrumb-item a {
+.afgp-theme-swiper__breadcrumb-item a {
 	text-decoration: none;
 }
 
-.fg-theme-swiper__breadcrumb-item a:hover {
+.afgp-theme-swiper__breadcrumb-item a:hover {
 	text-decoration: underline;
 }
 
-.fg-theme-swiper__folders {
+.afgp-theme-swiper__folders {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0.5rem;
 	margin: 0 0 1.25rem;
 }
 
-.fg-theme-swiper__folder-chip {
+.afgp-theme-swiper__folder-chip {
 	display: inline-flex;
 	flex-direction: column;
 	align-items: flex-start;
@@ -182,17 +182,17 @@
 	transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
-.fg-theme-swiper__folder-chip:hover {
+.afgp-theme-swiper__folder-chip:hover {
 	background-color: rgba(0, 0, 0, 0.05);
 	transform: translateY(-1px);
 }
 
-.fg-theme-swiper__folder-title {
+.afgp-theme-swiper__folder-title {
 	font-weight: 600;
 	font-size: 0.92rem;
 }
 
-.fg-theme-swiper__folder-desc {
+.afgp-theme-swiper__folder-desc {
 	font-size: 0.8rem;
 	opacity: 0.78;
 }

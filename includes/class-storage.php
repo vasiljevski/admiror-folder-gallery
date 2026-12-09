@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class FG_Storage {
+class AFGP_Storage {
 
 	const FOLDER_NAME = 'admiror-folder-gallery';
 
@@ -79,7 +79,7 @@ class FG_Storage {
 	public static function get_base_dir() {
 		$upload_dir = wp_upload_dir();
 		if ( ! empty( $upload_dir['error'] ) ) {
-			return new WP_Error( 'folder_gallery_upload_dir_error', $upload_dir['error'] );
+			return new WP_Error( 'afgp_upload_dir_error', $upload_dir['error'] );
 		}
 		return trailingslashit( $upload_dir['basedir'] ) . self::FOLDER_NAME;
 	}
@@ -87,7 +87,7 @@ class FG_Storage {
 	public static function get_base_url() {
 		$upload_dir = wp_upload_dir();
 		if ( ! empty( $upload_dir['error'] ) ) {
-			return new WP_Error( 'folder_gallery_upload_dir_error', $upload_dir['error'] );
+			return new WP_Error( 'afgp_upload_dir_error', $upload_dir['error'] );
 		}
 		return trailingslashit( $upload_dir['baseurl'] ) . self::FOLDER_NAME;
 	}
@@ -125,7 +125,7 @@ class FG_Storage {
 	public static function ensure_dir_with_index( $dir ) {
 		if ( ! is_string( $dir ) || '' === $dir ) {
 			return new WP_Error(
-				'folder_gallery_invalid_dir',
+				'afgp_invalid_dir',
 				__( 'Invalid directory path.', 'admiror-folder-gallery' )
 			);
 		}
@@ -137,7 +137,7 @@ class FG_Storage {
 
 		if ( ! file_exists( $dir ) && ! wp_mkdir_p( $dir ) ) {
 			return new WP_Error(
-				'folder_gallery_mkdir_failed',
+				'afgp_mkdir_failed',
 				sprintf(
 					/* translators: %s: directory path */
 					__( 'Could not create gallery directory: %s', 'admiror-folder-gallery' ),
@@ -151,7 +151,7 @@ class FG_Storage {
 
 		if ( false === $real_dir || ( false !== $real_base && ! self::is_within_base( $real_dir, $real_base, true ) ) ) {
 			return new WP_Error(
-				'folder_gallery_outside_base_dir',
+				'afgp_outside_base_dir',
 				__( 'Target directory is outside plugin storage directory.', 'admiror-folder-gallery' )
 			);
 		}
@@ -233,8 +233,8 @@ class FG_Storage {
 			$dst_ver = self::read_theme_version( $real_dst_theme );
 
 			if ( version_compare( $src_ver, $dst_ver, '>' ) ) {
-				if ( class_exists( 'FG_Zip_Importer' ) ) {
-					FG_Zip_Importer::delete_directory_recursive( $real_dst_theme );
+				if ( class_exists( 'AFGP_Zip_Importer' ) ) {
+					AFGP_Zip_Importer::delete_directory_recursive( $real_dst_theme );
 				}
 				if ( self::copy_dir_recursive( $src_theme, $dst_theme_candidate, $real_source, $real_target ) ) {
 					self::ensure_dir_with_index( $dst_theme_candidate );

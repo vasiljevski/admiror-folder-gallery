@@ -4,18 +4,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class FG_Image_Sizes {
+class AFGP_Image_Sizes {
 
-	const OPTION_SMALL_HEIGHT  = 'folder_gallery_small_height';
-	const OPTION_MEDIUM_HEIGHT = 'folder_gallery_medium_height';
-	const OPTION_MAX_IMAGE_MP  = 'folder_gallery_max_image_mp';
+	const OPTION_SMALL_HEIGHT  = 'afgp_small_height';
+	const OPTION_MEDIUM_HEIGHT = 'afgp_medium_height';
+	const OPTION_MAX_IMAGE_MP  = 'afgp_max_image_mp';
 
 	const DEFAULT_SMALL_HEIGHT  = 320;
 	const DEFAULT_MEDIUM_HEIGHT = 900;
 	const DEFAULT_MAX_IMAGE_MP  = 12;
 
-	const SUFFIX_SMALL  = '-fg-small';
-	const SUFFIX_MEDIUM = '-fg-medium';
+	const SUFFIX_SMALL  = '-afgp-small';
+	const SUFFIX_MEDIUM = '-afgp-medium';
 
 	/**
 	 * Allowed preset megapixel limits for Settings dropdown.
@@ -91,11 +91,11 @@ class FG_Image_Sizes {
 	 * @return string|false Real normalized path inside galleries, or false if outside/invalid.
 	 */
 	private static function resolve_safe_gallery_path( $path, $is_dir = false ) {
-		if ( ! is_string( $path ) || '' === $path || ! class_exists( 'FG_Storage' ) ) {
+		if ( ! is_string( $path ) || '' === $path || ! class_exists( 'AFGP_Storage' ) ) {
 			return false;
 		}
 
-		$base_dir = FG_Storage::get_galleries_dir();
+		$base_dir = AFGP_Storage::get_galleries_dir();
 		if ( is_wp_error( $base_dir ) ) {
 			return false;
 		}
@@ -411,7 +411,7 @@ class FG_Image_Sizes {
 		}
 
 		if ( null === $manifest ) {
-			$manifest = FG_Manifest::read_raw_manifest( $safe_dir );
+			$manifest = AFGP_Manifest::read_raw_manifest( $safe_dir );
 		}
 
 		$cur_small  = self::get_small_height();
@@ -431,7 +431,7 @@ class FG_Image_Sizes {
 		$allowed_ext = array( 'jpg', 'jpeg', 'png', 'webp', 'gif' );
 
 		foreach ( $items as $item ) {
-			if ( '.' === $item[0] || FG_Manifest::FILENAME === $item ) {
+			if ( '.' === $item[0] || AFGP_Manifest::FILENAME === $item ) {
 				continue;
 			}
 
@@ -453,7 +453,7 @@ class FG_Image_Sizes {
 		}
 
 		if ( $force_small || $force_medium ) {
-			FG_Manifest::update_sizes_meta( $safe_dir, $cur_small, $cur_medium );
+			AFGP_Manifest::update_sizes_meta( $safe_dir, $cur_small, $cur_medium );
 		}
 	}
 

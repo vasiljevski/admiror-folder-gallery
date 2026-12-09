@@ -29,12 +29,12 @@
 			return;
 		}
 
-		var bookEl = stageEl.querySelector('.fg-theme-flipbook__book');
+		var bookEl = stageEl.querySelector('.afgp-theme-flipbook__book');
 		if (!bookEl) {
 			return;
 		}
 
-		var pages = bookEl.querySelectorAll('.fg-theme-flipbook__page');
+		var pages = bookEl.querySelectorAll('.afgp-theme-flipbook__page');
 		if (!pages.length) {
 			return;
 		}
@@ -62,9 +62,9 @@
 		pageFlip.loadFromHTML(pages);
 		stageEl.dataset.fgFlipbookReady = '1';
 
-		var prevBtn = stageEl.querySelector('.fg-theme-flipbook__btn--prev');
-		var nextBtn = stageEl.querySelector('.fg-theme-flipbook__btn--next');
-		var statusEl = stageEl.querySelector('.fg-theme-flipbook__status');
+		var prevBtn = stageEl.querySelector('.afgp-theme-flipbook__btn--prev');
+		var nextBtn = stageEl.querySelector('.afgp-theme-flipbook__btn--next');
+		var statusEl = stageEl.querySelector('.afgp-theme-flipbook__status');
 		var totalPages = pages.length;
 
 		function updateControls() {
@@ -167,7 +167,7 @@
 	}
 
 	function initAll() {
-		document.querySelectorAll('[data-fg-flipbook]').forEach(initFlipbook);
+		document.querySelectorAll('[data-afgp-flipbook]').forEach(initFlipbook);
 	}
 
 	if (document.readyState === 'loading') {

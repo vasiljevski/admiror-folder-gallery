@@ -6,23 +6,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 call_user_func(
 	static function () {
-		$small_height  = FG_Image_Sizes::get_small_height();
-		$medium_height = FG_Image_Sizes::get_medium_height();
-		$max_image_mp  = FG_Image_Sizes::get_max_image_mp();
-		$mp_options    = FG_Image_Sizes::get_allowed_max_mp_options();
+		$small_height  = AFGP_Image_Sizes::get_small_height();
+		$medium_height = AFGP_Image_Sizes::get_medium_height();
+		$max_image_mp  = AFGP_Image_Sizes::get_max_image_mp();
+		$mp_options    = AFGP_Image_Sizes::get_allowed_max_mp_options();
 
-		$show_breadcrumb = class_exists( 'FG_Settings' )
-			? FG_Settings::get_show_breadcrumb()
-			: (bool) get_option( 'fg_show_breadcrumb', 1 );
+		$show_breadcrumb = class_exists( 'AFGP_Settings' )
+			? AFGP_Settings::get_show_breadcrumb()
+			: (bool) get_option( 'afgp_show_breadcrumb', 1 );
 
-		$show_subfolders = class_exists( 'FG_Settings' )
-			? FG_Settings::get_show_subfolders()
-			: (bool) get_option( 'fg_show_subfolders', 1 );
+		$show_subfolders = class_exists( 'AFGP_Settings' )
+			? AFGP_Settings::get_show_subfolders()
+			: (bool) get_option( 'afgp_show_subfolders', 1 );
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status notice query parameter after redirect.
-		$message = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET['fg_message'] ) ) : '';
+		$message = isset( $_GET['afgp_message'] ) ? sanitize_key( wp_unslash( $_GET['afgp_message'] ) ) : '';
 		?>
-		<div class="wrap fg-wrap">
+		<div class="wrap afgp-wrap">
 			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
 
 			<?php if ( 'settings_saved' === $message ) : ?>
@@ -32,8 +32,8 @@ call_user_func(
 			<?php endif; ?>
 
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="fg_save_settings">
-				<?php wp_nonce_field( 'fg_save_settings_nonce' ); ?>
+				<input type="hidden" name="action" value="afgp_save_settings">
+				<?php wp_nonce_field( 'afgp_save_settings_nonce' ); ?>
 
 				<h2 class="title"><?php esc_html_e( 'Image Sizes', 'admiror-folder-gallery' ); ?></h2>
 				<p class="description">
@@ -44,12 +44,12 @@ call_user_func(
 					<tbody>
 						<tr>
 							<th scope="row">
-								<label for="fg-small-height"><?php esc_html_e( 'Small Image Max Height (px)', 'admiror-folder-gallery' ); ?></label>
+								<label for="afgp-small-height"><?php esc_html_e( 'Small Image Max Height (px)', 'admiror-folder-gallery' ); ?></label>
 							</th>
 							<td>
 								<input
 									type="number"
-									id="fg-small-height"
+									id="afgp-small-height"
 									name="small_height"
 									class="small-text"
 									min="50"
@@ -62,7 +62,7 @@ call_user_func(
 									printf(
 										/* translators: %d: default height in pixels */
 										esc_html__( 'Used for thumbnails and compact views (default: %d px).', 'admiror-folder-gallery' ),
-										(int) FG_Image_Sizes::DEFAULT_SMALL_HEIGHT
+										(int) AFGP_Image_Sizes::DEFAULT_SMALL_HEIGHT
 									);
 									?>
 								</p>
@@ -70,12 +70,12 @@ call_user_func(
 						</tr>
 						<tr>
 							<th scope="row">
-								<label for="fg-medium-height"><?php esc_html_e( 'Medium Image Max Height (px)', 'admiror-folder-gallery' ); ?></label>
+								<label for="afgp-medium-height"><?php esc_html_e( 'Medium Image Max Height (px)', 'admiror-folder-gallery' ); ?></label>
 							</th>
 							<td>
 								<input
 									type="number"
-									id="fg-medium-height"
+									id="afgp-medium-height"
 									name="medium_height"
 									class="small-text"
 									min="50"
@@ -88,7 +88,7 @@ call_user_func(
 									printf(
 										/* translators: %d: default height in pixels */
 										esc_html__( 'Used for carousels and intermediate previews (default: %d px).', 'admiror-folder-gallery' ),
-										(int) FG_Image_Sizes::DEFAULT_MEDIUM_HEIGHT
+										(int) AFGP_Image_Sizes::DEFAULT_MEDIUM_HEIGHT
 									);
 									?>
 								</p>
@@ -96,10 +96,10 @@ call_user_func(
 						</tr>
 						<tr>
 							<th scope="row">
-								<label for="fg-max-image-mp"><?php esc_html_e( 'Large Image Limit (MP)', 'admiror-folder-gallery' ); ?></label>
+								<label for="afgp-max-image-mp"><?php esc_html_e( 'Large Image Limit (MP)', 'admiror-folder-gallery' ); ?></label>
 							</th>
 							<td>
-								<select id="fg-max-image-mp" name="max_image_mp">
+								<select id="afgp-max-image-mp" name="max_image_mp">
 									<?php foreach ( $mp_options as $mp_val ) : ?>
 										<option value="<?php echo esc_attr( (int) $mp_val ); ?>" <?php selected( (int) $max_image_mp, (int) $mp_val ); ?>>
 											<?php
@@ -117,7 +117,7 @@ call_user_func(
 									printf(
 										/* translators: %d: default megapixels */
 										esc_html__( 'Images larger than this resolution are skipped when generating small and medium variants to prevent PHP memory exhaustion (default: %d MP).', 'admiror-folder-gallery' ),
-										(int) FG_Image_Sizes::DEFAULT_MAX_IMAGE_MP
+										(int) AFGP_Image_Sizes::DEFAULT_MAX_IMAGE_MP
 									);
 									?>
 								</p>
@@ -137,21 +137,21 @@ call_user_func(
 							<th scope="row"><?php esc_html_e( 'Breadcrumb Navigation', 'admiror-folder-gallery' ); ?></th>
 							<td>
 								<div style="display: inline-flex; align-items: center; flex-wrap: wrap; gap: 12px;">
-									<label for="fg-show-breadcrumb">
+									<label for="afgp-show-breadcrumb">
 										<input
 											type="checkbox"
-											id="fg-show-breadcrumb"
+											id="afgp-show-breadcrumb"
 											name="show_breadcrumb"
 											value="1"
 											<?php checked( $show_breadcrumb ); ?>
 										>
 										<?php esc_html_e( 'Show breadcrumbs by default', 'admiror-folder-gallery' ); ?>
 									</label>
-									<span class="fg-settings-shortcode-inline" style="display: inline-flex; align-items: center; gap: 6px;">
+									<span class="afgp-settings-shortcode-inline" style="display: inline-flex; align-items: center; gap: 6px;">
 										<code>breadcrumb="<?php echo $show_breadcrumb ? 'true' : 'false'; ?>"</code>
 										<button
 											type="button"
-											class="button button-secondary button-small fg-copy-shortcode-btn"
+											class="button button-secondary button-small afgp-copy-shortcode-btn"
 											data-shortcode='breadcrumb="<?php echo $show_breadcrumb ? 'true' : 'false'; ?>"'
 										>
 											<?php esc_html_e( 'Copy', 'admiror-folder-gallery' ); ?>
@@ -167,21 +167,21 @@ call_user_func(
 							<th scope="row"><?php esc_html_e( 'Subfolders', 'admiror-folder-gallery' ); ?></th>
 							<td>
 								<div style="display: inline-flex; align-items: center; flex-wrap: wrap; gap: 12px;">
-									<label for="fg-show-subfolders">
+									<label for="afgp-show-subfolders">
 										<input
 											type="checkbox"
-											id="fg-show-subfolders"
+											id="afgp-show-subfolders"
 											name="show_subfolders"
 											value="1"
 											<?php checked( $show_subfolders ); ?>
 										>
 										<?php esc_html_e( 'Show subfolders by default', 'admiror-folder-gallery' ); ?>
 									</label>
-									<span class="fg-settings-shortcode-inline" style="display: inline-flex; align-items: center; gap: 6px;">
+									<span class="afgp-settings-shortcode-inline" style="display: inline-flex; align-items: center; gap: 6px;">
 										<code>subfolders="<?php echo $show_subfolders ? 'true' : 'false'; ?>"</code>
 										<button
 											type="button"
-											class="button button-secondary button-small fg-copy-shortcode-btn"
+											class="button button-secondary button-small afgp-copy-shortcode-btn"
 											data-shortcode='subfolders="<?php echo $show_subfolders ? 'true' : 'false'; ?>"'
 										>
 											<?php esc_html_e( 'Copy', 'admiror-folder-gallery' ); ?>

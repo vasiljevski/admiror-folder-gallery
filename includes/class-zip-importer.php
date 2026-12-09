@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class FG_Zip_Importer {
+class AFGP_Zip_Importer {
 
 	/**
 	 * Allowed MIME map for imported gallery image files.
@@ -79,13 +79,13 @@ class FG_Zip_Importer {
 	}
 
 	/**
-	 * Resolve and validate target directory inside FG_Storage::get_galleries_dir().
+	 * Resolve and validate target directory inside AFGP_Storage::get_galleries_dir().
 	 *
 	 * @param string $relative_path Relative path inside galleries.
 	 * @return string|WP_Error Real target directory path.
 	 */
 	public static function resolve_target_dir( $relative_path ) {
-		$base_dir = FG_Storage::get_galleries_dir();
+		$base_dir = AFGP_Storage::get_galleries_dir();
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
 		}
@@ -102,7 +102,7 @@ class FG_Zip_Importer {
 			! is_dir( $real_target )
 		) {
 			return new WP_Error(
-				'folder_gallery_invalid_zip_target',
+				'afgp_invalid_zip_target',
 				__( 'Invalid target folder for ZIP upload.', 'admiror-folder-gallery' )
 			);
 		}
@@ -121,14 +121,14 @@ class FG_Zip_Importer {
 			return;
 		}
 
-		if ( class_exists( 'FG_Storage' ) ) {
-			FG_Storage::ensure_dir_with_index( $folder_path );
+		if ( class_exists( 'AFGP_Storage' ) ) {
+			AFGP_Storage::ensure_dir_with_index( $folder_path );
 		}
 
-		if ( class_exists( 'FG_Manifest' ) ) {
-			$manifest_file = trailingslashit( $folder_path ) . FG_Manifest::FILENAME;
+		if ( class_exists( 'AFGP_Manifest' ) ) {
+			$manifest_file = trailingslashit( $folder_path ) . AFGP_Manifest::FILENAME;
 			if ( ! file_exists( $manifest_file ) ) {
-				FG_Manifest::read_and_sync( $folder_path, array(), true );
+				AFGP_Manifest::read_and_sync( $folder_path, array(), true );
 			}
 		}
 	}
@@ -187,11 +187,11 @@ class FG_Zip_Importer {
 			return false;
 		}
 
-		if ( FG_Image_Sizes::is_generated_variant( $filename ) ) {
+		if ( AFGP_Image_Sizes::is_generated_variant( $filename ) ) {
 			return false;
 		}
 
-		if ( class_exists( 'FG_Manifest' ) && FG_Manifest::FILENAME === $filename ) {
+		if ( class_exists( 'AFGP_Manifest' ) && AFGP_Manifest::FILENAME === $filename ) {
 			return true;
 		}
 
@@ -218,7 +218,7 @@ class FG_Zip_Importer {
 	public static function import_zip( $relative_path, array $file ) {
 		if ( ! class_exists( 'ZipArchive' ) ) {
 			return new WP_Error(
-				'folder_gallery_zip_unavailable',
+				'afgp_zip_unavailable',
 				__( 'ZipArchive extension is not available on the server.', 'admiror-folder-gallery' )
 			);
 		}
@@ -235,14 +235,14 @@ class FG_Zip_Importer {
 
 		if ( UPLOAD_ERR_OK !== $upload_error ) {
 			return new WP_Error(
-				'folder_gallery_zip_upload_error',
+				'afgp_zip_upload_error',
 				self::format_upload_error( $upload_error, $original_name )
 			);
 		}
 
 		if ( '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
 			return new WP_Error(
-				'folder_gallery_zip_missing_tmp',
+				'afgp_zip_missing_tmp',
 				sprintf(
 					/* translators: %s: archive file name */
 					__( 'Temporary uploaded file is missing for ZIP archive: %s', 'admiror-folder-gallery' ),
@@ -255,7 +255,7 @@ class FG_Zip_Importer {
 		$real_size = $file_size > 0 ? $file_size : (int) @filesize( $tmp_name ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( $max_bytes > 0 && $real_size > $max_bytes ) {
 			return new WP_Error(
-				'folder_gallery_zip_too_large',
+				'afgp_zip_too_large',
 				sprintf(
 					/* translators: 1: file name, 2: formatted maximum upload size */
 					__( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
@@ -268,7 +268,7 @@ class FG_Zip_Importer {
 		$ext = strtolower( pathinfo( $original_name, PATHINFO_EXTENSION ) );
 		if ( 'zip' !== $ext ) {
 			return new WP_Error(
-				'folder_gallery_not_a_zip',
+				'afgp_not_a_zip',
 				__( 'Please select a valid .zip file.', 'admiror-folder-gallery' )
 			);
 		}
@@ -277,7 +277,7 @@ class FG_Zip_Importer {
 		$opened = $zip->open( $tmp_name );
 		if ( true !== $opened ) {
 			return new WP_Error(
-				'folder_gallery_zip_open_failed',
+				'afgp_zip_open_failed',
 				__( 'Invalid or corrupted ZIP archive.', 'admiror-folder-gallery' )
 			);
 		}
@@ -299,7 +299,7 @@ class FG_Zip_Importer {
 			if ( false === $segments ) {
 				$zip->close();
 				return new WP_Error(
-					'folder_gallery_zip_unsafe_path',
+					'afgp_zip_unsafe_path',
 					__( 'ZIP archive contains unsafe file paths.', 'admiror-folder-gallery' )
 				);
 			}
@@ -354,7 +354,7 @@ class FG_Zip_Importer {
 				continue;
 			}
 
-			if ( class_exists( 'FG_Manifest' ) && FG_Manifest::FILENAME === $filename ) {
+			if ( class_exists( 'AFGP_Manifest' ) && AFGP_Manifest::FILENAME === $filename ) {
 				$manifests_by_dir[ $dest_dir ] = self::parse_manifest_json_string( $contents );
 				continue;
 			}
@@ -381,7 +381,7 @@ class FG_Zip_Importer {
 				continue;
 			}
 
-			FG_Image_Sizes::generate_for_image( $dest_file, true );
+			AFGP_Image_Sizes::generate_for_image( $dest_file, true );
 			$stats['images_imported']++;
 
 			if ( ! isset( $imported_by_dir[ $dest_dir ] ) ) {
@@ -476,7 +476,7 @@ class FG_Zip_Importer {
 			);
 		}
 
-		$ensured = FG_Storage::ensure_dir_with_index( $themes_dir );
+		$ensured = AFGP_Storage::ensure_dir_with_index( $themes_dir );
 		if ( is_wp_error( $ensured ) ) {
 			return array(
 				'ok'    => false,
@@ -644,7 +644,7 @@ class FG_Zip_Importer {
 			}
 		}
 
-		FG_Storage::ensure_dir_with_index( $target_dir );
+		AFGP_Storage::ensure_dir_with_index( $target_dir );
 
 		return array(
 			'ok'   => true,
@@ -675,14 +675,14 @@ class FG_Zip_Importer {
 				: '',
 			'has_description' => array_key_exists( 'description', $decoded ) && is_string( $decoded['description'] ),
 			'description'     => ( isset( $decoded['description'] ) && is_string( $decoded['description'] ) )
-				? FG_Manifest::sanitize_description( $decoded['description'] )
+				? AFGP_Manifest::sanitize_description( $decoded['description'] )
 				: '',
 			'has_sorting'     => array_key_exists( 'sorting', $decoded ),
 			'sorting'         => isset( $decoded['sorting'] )
-				? FG_Manifest::sanitize_sorting( $decoded['sorting'], FG_Manifest::DEFAULT_SORTING )
-				: FG_Manifest::DEFAULT_SORTING,
+				? AFGP_Manifest::sanitize_sorting( $decoded['sorting'], AFGP_Manifest::DEFAULT_SORTING )
+				: AFGP_Manifest::DEFAULT_SORTING,
 			'custom_order'    => isset( $decoded['custom_order'] )
-				? FG_Manifest::sanitize_custom_order( $decoded['custom_order'] )
+				? AFGP_Manifest::sanitize_custom_order( $decoded['custom_order'] )
 				: array(),
 			'images'          => array(),
 		);
@@ -693,13 +693,13 @@ class FG_Zip_Importer {
 					continue;
 				}
 				$key = basename( $img_name );
-				if ( ! FG_Manifest::is_supported_image_file( $key ) ) {
+				if ( ! AFGP_Manifest::is_supported_image_file( $key ) ) {
 					continue;
 				}
 				$meta_arr                  = is_array( $meta ) ? $meta : array();
 				$parsed['images'][ $key ] = array(
 					'title'       => isset( $meta_arr['title'] ) ? sanitize_text_field( (string) $meta_arr['title'] ) : '',
-					'description' => isset( $meta_arr['description'] ) ? FG_Manifest::sanitize_description( (string) $meta_arr['description'] ) : '',
+					'description' => isset( $meta_arr['description'] ) ? AFGP_Manifest::sanitize_description( (string) $meta_arr['description'] ) : '',
 				);
 			}
 		}
@@ -716,7 +716,7 @@ class FG_Zip_Importer {
 	 * @return void
 	 */
 	private static function apply_imported_manifest( $dest_dir, $imported_manifest, array $name_map ) {
-		$manifest = FG_Manifest::read_raw_manifest( $dest_dir );
+		$manifest = AFGP_Manifest::read_raw_manifest( $dest_dir );
 		$changed  = false;
 
 		if ( is_array( $imported_manifest ) ) {
@@ -728,7 +728,7 @@ class FG_Zip_Importer {
 				$manifest['description'] = $imported_manifest['description'];
 				$changed                 = true;
 			}
-			if ( ! empty( $imported_manifest['has_sorting'] ) && FG_Manifest::DEFAULT_SORTING === $manifest['sorting'] && FG_Manifest::DEFAULT_SORTING !== $imported_manifest['sorting'] ) {
+			if ( ! empty( $imported_manifest['has_sorting'] ) && AFGP_Manifest::DEFAULT_SORTING === $manifest['sorting'] && AFGP_Manifest::DEFAULT_SORTING !== $imported_manifest['sorting'] ) {
 				$manifest['sorting'] = $imported_manifest['sorting'];
 				$changed             = true;
 			}
@@ -736,7 +736,7 @@ class FG_Zip_Importer {
 			if ( ! empty( $imported_manifest['custom_order'] ) ) {
 				foreach ( $imported_manifest['custom_order'] as $orig_ordered ) {
 					$final_name = isset( $name_map[ $orig_ordered ] ) ? $name_map[ $orig_ordered ] : $orig_ordered;
-					if ( FG_Manifest::is_supported_image_file( $final_name ) && ! in_array( $final_name, $manifest['custom_order'], true ) ) {
+					if ( AFGP_Manifest::is_supported_image_file( $final_name ) && ! in_array( $final_name, $manifest['custom_order'], true ) ) {
 						$manifest['custom_order'][] = $final_name;
 						$changed                      = true;
 					}
@@ -773,7 +773,7 @@ class FG_Zip_Importer {
 		}
 
 		if ( $changed ) {
-			FG_Manifest::write( $dest_dir, $manifest );
+			AFGP_Manifest::write( $dest_dir, $manifest );
 		}
 	}
 

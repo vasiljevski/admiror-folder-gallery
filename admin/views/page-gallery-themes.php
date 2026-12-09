@@ -8,18 +8,18 @@ require_once __DIR__ . '/page-themes-shared.php';
 
 call_user_func(
 	static function () use ( $themes, $active_slug, $selected_slug ) {
-		folder_gallery_render_theme_manager_page(
+		afgp_render_theme_manager_page(
 			array(
 				'themes'          => $themes,
 				'active_slug'     => $active_slug,
 				'selected_slug'   => $selected_slug,
-				'prefix'          => 'fg-gt',
-				'wrap_class'      => 'fg-gallery-themes-wrap',
+				'prefix'          => 'afgp-gt',
+				'wrap_class'      => 'afgp-gallery-themes-wrap',
 				'folder_prefix'   => 'gallery-themes/',
 				'shortcode_attr'  => 'gallery',
-				'save_action'     => 'fg_save_gallery_theme_settings',
+				'save_action'     => 'afgp_save_gallery_theme_settings',
 				'settings_getter' => static function ( $slug ) {
-					return FG_Gallery_Theme_Manager::get_theme_settings( $slug );
+					return AFGP_Gallery_Theme_Manager::get_theme_settings( $slug );
 				},
 				'i18n'            => array(
 					/* translators: %s: maximum upload file size, e.g. 64 MB */

@@ -9,20 +9,20 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @param array $args Page configuration.
  */
-function folder_gallery_render_theme_manager_page( array $args ) {
+function afgp_render_theme_manager_page( array $args ) {
 	$themes        = isset( $args['themes'] ) && is_array( $args['themes'] ) ? $args['themes'] : array();
 	$active_slug   = isset( $args['active_slug'] ) ? (string) $args['active_slug'] : '';
 	$selected_slug = isset( $args['selected_slug'] ) ? (string) $args['selected_slug'] : '';
-	$prefix        = isset( $args['prefix'] ) ? (string) $args['prefix'] : 'fg-gt';
-	$wrap_class    = isset( $args['wrap_class'] ) ? (string) $args['wrap_class'] : 'fg-gallery-themes-wrap';
+	$prefix        = isset( $args['prefix'] ) ? (string) $args['prefix'] : 'afgp-gt';
+	$wrap_class    = isset( $args['wrap_class'] ) ? (string) $args['wrap_class'] : 'afgp-gallery-themes-wrap';
 	$folder_prefix = isset( $args['folder_prefix'] ) ? (string) $args['folder_prefix'] : 'gallery-themes/';
 	$shortcode_attr= isset( $args['shortcode_attr'] ) ? (string) $args['shortcode_attr'] : 'gallery';
-	$save_action   = isset( $args['save_action'] ) ? (string) $args['save_action'] : 'fg_save_gallery_theme_settings';
+	$save_action   = isset( $args['save_action'] ) ? (string) $args['save_action'] : 'afgp_save_gallery_theme_settings';
 	$settings_cb   = isset( $args['settings_getter'] ) && is_callable( $args['settings_getter'] ) ? $args['settings_getter'] : null;
 	$i18n          = isset( $args['i18n'] ) && is_array( $args['i18n'] ) ? $args['i18n'] : array();
 
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only status notice query parameter after redirect.
-	$fg_message = isset( $_GET['fg_message'] ) ? sanitize_key( wp_unslash( $_GET['fg_message'] ) ) : '';
+	$afgp_message = isset( $_GET['afgp_message'] ) ? sanitize_key( wp_unslash( $_GET['afgp_message'] ) ) : '';
 
 	$themes_payload = array();
 	foreach ( $themes as $slug => $theme ) {
@@ -67,7 +67,7 @@ function folder_gallery_render_theme_manager_page( array $args ) {
 
 	$messages = isset( $i18n['messages'] ) && is_array( $i18n['messages'] ) ? $i18n['messages'] : array();
 	?>
-	<div class="wrap fg-wrap <?php echo esc_attr( $wrap_class ); ?>">
+	<div class="wrap afgp-wrap <?php echo esc_attr( $wrap_class ); ?>">
 		<h1 class="wp-heading-inline">
 			<?php echo esc_html( get_admin_page_title() ); ?>
 			<span class="title-count theme-count" id="<?php echo esc_attr( $prefix ); ?>-count"><?php echo esc_html( (string) count( $themes ) ); ?></span>
@@ -75,7 +75,7 @@ function folder_gallery_render_theme_manager_page( array $args ) {
 		<hr class="wp-header-end">
 
 		<?php if ( ! empty( $i18n['upload_help'] ) ) : ?>
-			<p class="description fg-upload-limit">
+			<p class="description afgp-upload-limit">
 				<?php
 				printf(
 					esc_html( $i18n['upload_help'] ),
@@ -85,8 +85,8 @@ function folder_gallery_render_theme_manager_page( array $args ) {
 			</p>
 		<?php endif; ?>
 
-		<?php if ( '' !== $fg_message && isset( $messages[ $fg_message ] ) ) : ?>
-			<?php $notice_info = $messages[ $fg_message ]; ?>
+		<?php if ( '' !== $afgp_message && isset( $messages[ $afgp_message ] ) ) : ?>
+			<?php $notice_info = $messages[ $afgp_message ]; ?>
 			<div class="notice notice-<?php echo esc_attr( $notice_info['type'] ); ?> is-dismissible">
 				<p><?php echo esc_html( $notice_info['text'] ); ?></p>
 			</div>
@@ -99,18 +99,18 @@ function folder_gallery_render_theme_manager_page( array $args ) {
 			hidden
 		>
 
-		<div class="fg-explorer <?php echo esc_attr( $prefix ); ?>-explorer" id="<?php echo esc_attr( $prefix ); ?>-explorer">
-			<div class="fg-toolbar" role="toolbar" aria-label="<?php echo esc_attr( $i18n['toolbar_label'] ?? __( 'Theme actions', 'admiror-folder-gallery' ) ); ?>">
-				<button type="button" class="button fg-toolbar-btn" data-action="add-theme">
+		<div class="afgp-explorer <?php echo esc_attr( $prefix ); ?>-explorer" id="<?php echo esc_attr( $prefix ); ?>-explorer">
+			<div class="afgp-toolbar" role="toolbar" aria-label="<?php echo esc_attr( $i18n['toolbar_label'] ?? __( 'Theme actions', 'admiror-folder-gallery' ) ); ?>">
+				<button type="button" class="button afgp-toolbar-btn" data-action="add-theme">
 					<span class="dashicons dashicons-upload" aria-hidden="true"></span>
 					<span><?php esc_html_e( 'Add Theme', 'admiror-folder-gallery' ); ?></span>
 				</button>
 
-				<span class="fg-toolbar-separator" aria-hidden="true"></span>
+				<span class="afgp-toolbar-separator" aria-hidden="true"></span>
 
 				<button
 					type="button"
-					class="button fg-toolbar-btn fg-btn-danger"
+					class="button afgp-toolbar-btn afgp-btn-danger"
 					data-action="delete-theme"
 					title="<?php echo esc_attr( $i18n['delete_title'] ?? __( 'Delete selected theme (Delete)', 'admiror-folder-gallery' ) ); ?>"
 					<?php disabled( null === $selected_theme || $selected_theme['slug'] === $active_slug ); ?>
@@ -120,14 +120,14 @@ function folder_gallery_render_theme_manager_page( array $args ) {
 				</button>
 			</div>
 
-			<div class="fg-workspace <?php echo esc_attr( $prefix ); ?>-workspace" id="<?php echo esc_attr( $prefix ); ?>-workspace" data-fg-workspace="<?php echo esc_attr( $shortcode_attr ); ?>">
-				<div class="fg-pane fg-pane-list <?php echo esc_attr( $prefix ); ?>-pane-list" id="<?php echo esc_attr( $prefix ); ?>-pane-list">
+			<div class="afgp-workspace <?php echo esc_attr( $prefix ); ?>-workspace" id="<?php echo esc_attr( $prefix ); ?>-workspace" data-afgp-workspace="<?php echo esc_attr( $shortcode_attr ); ?>">
+				<div class="afgp-pane afgp-pane-list <?php echo esc_attr( $prefix ); ?>-pane-list" id="<?php echo esc_attr( $prefix ); ?>-pane-list">
 					<?php if ( empty( $themes_payload ) ) : ?>
-						<div class="fg-pane-placeholder">
+						<div class="afgp-pane-placeholder">
 							<?php echo esc_html( $i18n['empty_list'] ?? __( 'No themes found.', 'admiror-folder-gallery' ) ); ?>
 						</div>
 					<?php else : ?>
-						<table class="fg-list-table <?php echo esc_attr( $prefix ); ?>-table">
+						<table class="afgp-list-table <?php echo esc_attr( $prefix ); ?>-table">
 							<thead>
 								<tr>
 									<th class="<?php echo esc_attr( $prefix ); ?>-col-active" title="<?php echo esc_attr( $i18n['active_col_title'] ?? __( 'Active theme', 'admiror-folder-gallery' ) ); ?>">
@@ -144,7 +144,7 @@ function folder_gallery_render_theme_manager_page( array $args ) {
 									$is_selected = ( $slug === $selected_slug );
 									?>
 									<tr
-										class="fg-row <?php echo esc_attr( $prefix ); ?>-row <?php echo $is_selected ? 'is-selected' : ''; ?> <?php echo $is_active ? 'is-active-theme' : ''; ?>"
+										class="afgp-row <?php echo esc_attr( $prefix ); ?>-row <?php echo $is_selected ? 'is-selected' : ''; ?> <?php echo $is_active ? 'is-active-theme' : ''; ?>"
 										data-slug="<?php echo esc_attr( $slug ); ?>"
 										tabindex="0"
 									>
@@ -160,7 +160,7 @@ function folder_gallery_render_theme_manager_page( array $args ) {
 										</td>
 										<td class="<?php echo esc_attr( $prefix ); ?>-col-name">
 											<div class="<?php echo esc_attr( $prefix ); ?>-name-wrap">
-												<span class="fg-item-label"><?php echo esc_html( $item['name'] ); ?></span>
+												<span class="afgp-item-label"><?php echo esc_html( $item['name'] ); ?></span>
 												<code class="<?php echo esc_attr( $prefix ); ?>-slug-badge"><?php echo esc_html( $slug ); ?></code>
 											</div>
 										</td>
@@ -175,7 +175,7 @@ function folder_gallery_render_theme_manager_page( array $args ) {
 				</div>
 
 				<div
-					class="fg-resizer"
+					class="afgp-resizer"
 					id="<?php echo esc_attr( $prefix ); ?>-resizer"
 					role="separator"
 					aria-orientation="vertical"
@@ -183,34 +183,34 @@ function folder_gallery_render_theme_manager_page( array $args ) {
 					tabindex="0"
 				></div>
 
-				<div class="fg-pane fg-pane-details <?php echo esc_attr( $prefix ); ?>-pane-details" id="<?php echo esc_attr( $prefix ); ?>-pane-details">
-					<div class="fg-pane-placeholder" id="<?php echo esc_attr( $prefix ); ?>-details-placeholder" <?php echo null !== $selected_theme ? 'hidden' : ''; ?>>
+				<div class="afgp-pane afgp-pane-details <?php echo esc_attr( $prefix ); ?>-pane-details" id="<?php echo esc_attr( $prefix ); ?>-pane-details">
+					<div class="afgp-pane-placeholder" id="<?php echo esc_attr( $prefix ); ?>-details-placeholder" <?php echo null !== $selected_theme ? 'hidden' : ''; ?>>
 						<?php echo esc_html( $i18n['select_placeholder'] ?? __( 'Select a theme to view its details and settings.', 'admiror-folder-gallery' ) ); ?>
 					</div>
 
 					<form
-						class="fg-details-form <?php echo esc_attr( $prefix ); ?>-details-form"
+						class="afgp-details-form <?php echo esc_attr( $prefix ); ?>-details-form"
 						id="<?php echo esc_attr( $prefix ); ?>-details-form"
 						method="post"
 						action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
-						data-fg-detail-form="<?php echo esc_attr( $shortcode_attr ); ?>"
+						data-afgp-detail-form="<?php echo esc_attr( $shortcode_attr ); ?>"
 						<?php echo null === $selected_theme ? 'hidden' : ''; ?>
 					>
 						<input type="hidden" name="action" value="<?php echo esc_attr( $save_action ); ?>">
 						<input type="hidden" name="theme" id="<?php echo esc_attr( $prefix ); ?>-form-slug" value="<?php echo esc_attr( $selected_theme ? $selected_theme['slug'] : '' ); ?>">
 						<?php wp_nonce_field( $save_action . '_' . ( $selected_theme ? $selected_theme['slug'] : '' ), '_wpnonce', true, true ); ?>
 
-						<div class="fg-details-header">
-							<button type="submit" class="button button-primary" id="<?php echo esc_attr( $prefix ); ?>-update-btn" data-fg-save disabled>
+						<div class="afgp-details-header">
+							<button type="submit" class="button button-primary" id="<?php echo esc_attr( $prefix ); ?>-update-btn" data-afgp-save disabled>
 								<?php esc_html_e( 'Update', 'admiror-folder-gallery' ); ?>
 							</button>
-							<span class="fg-dirty-badge" id="<?php echo esc_attr( $prefix ); ?>-dirty-badge">
+							<span class="afgp-dirty-badge" id="<?php echo esc_attr( $prefix ); ?>-dirty-badge">
 								<?php esc_html_e( 'Unsaved changes', 'admiror-folder-gallery' ); ?>
 							</span>
-							<span class="fg-details-status" id="<?php echo esc_attr( $prefix ); ?>-details-status" aria-live="polite"></span>
+							<span class="afgp-details-status" id="<?php echo esc_attr( $prefix ); ?>-details-status" aria-live="polite"></span>
 						</div>
 
-						<div class="fg-details-preview <?php echo esc_attr( $prefix ); ?>-preview" id="<?php echo esc_attr( $prefix ); ?>-preview-wrap" <?php echo ( ! $selected_theme || '' === $selected_theme['screenshotUrl'] ) ? 'hidden' : ''; ?>>
+						<div class="afgp-details-preview <?php echo esc_attr( $prefix ); ?>-preview" id="<?php echo esc_attr( $prefix ); ?>-preview-wrap" <?php echo ( ! $selected_theme || '' === $selected_theme['screenshotUrl'] ) ? 'hidden' : ''; ?>>
 							<img
 								id="<?php echo esc_attr( $prefix ); ?>-preview-img"
 								src="<?php echo esc_url( $selected_theme ? $selected_theme['screenshotUrl'] : '' ); ?>"
@@ -234,22 +234,22 @@ function folder_gallery_render_theme_manager_page( array $args ) {
 
 							<div class="<?php echo esc_attr( $prefix ); ?>-meta-grid">
 								<div class="<?php echo esc_attr( $prefix ); ?>-meta-item">
-									<span class="fg-details-meta-label"><?php esc_html_e( 'Version', 'admiror-folder-gallery' ); ?></span>
+									<span class="afgp-details-meta-label"><?php esc_html_e( 'Version', 'admiror-folder-gallery' ); ?></span>
 									<span id="<?php echo esc_attr( $prefix ); ?>-detail-version"><?php echo esc_html( $selected_theme ? 'v' . $selected_theme['version'] : '—' ); ?></span>
 								</div>
 								<div class="<?php echo esc_attr( $prefix ); ?>-meta-item">
-									<span class="fg-details-meta-label"><?php esc_html_e( 'Author', 'admiror-folder-gallery' ); ?></span>
+									<span class="afgp-details-meta-label"><?php esc_html_e( 'Author', 'admiror-folder-gallery' ); ?></span>
 									<span id="<?php echo esc_attr( $prefix ); ?>-detail-author"><?php echo esc_html( ( $selected_theme && '' !== $selected_theme['author'] ) ? $selected_theme['author'] : '—' ); ?></span>
 								</div>
 								<div class="<?php echo esc_attr( $prefix ); ?>-meta-item">
-									<span class="fg-details-meta-label"><?php esc_html_e( 'Folder', 'admiror-folder-gallery' ); ?></span>
+									<span class="afgp-details-meta-label"><?php esc_html_e( 'Folder', 'admiror-folder-gallery' ); ?></span>
 									<code id="<?php echo esc_attr( $prefix ); ?>-detail-slug"><?php echo esc_html( $selected_theme ? $folder_prefix . $selected_theme['slug'] : '—' ); ?></code>
 								</div>
 							</div>
 
-							<div class="fg-details-field fg-details-shortcode-wrap">
+							<div class="afgp-details-field afgp-details-shortcode-wrap">
 								<label for="<?php echo esc_attr( $prefix ); ?>-shortcode-input"><?php esc_html_e( 'Shortcode Attribute Override', 'admiror-folder-gallery' ); ?></label>
-								<div class="fg-details-shortcode-row">
+								<div class="afgp-details-shortcode-row">
 									<input
 										type="text"
 										id="<?php echo esc_attr( $prefix ); ?>-shortcode-input"
@@ -257,7 +257,7 @@ function folder_gallery_render_theme_manager_page( array $args ) {
 										readonly
 										value="<?php echo esc_attr( $selected_theme ? $shortcode_attr . '="' . $selected_theme['slug'] . '"' : '' ); ?>"
 									>
-									<button type="button" id="<?php echo esc_attr( $prefix ); ?>-copy-shortcode" class="button button-secondary fg-copy-shortcode-btn">
+									<button type="button" id="<?php echo esc_attr( $prefix ); ?>-copy-shortcode" class="button button-secondary afgp-copy-shortcode-btn">
 										<?php esc_html_e( 'Copy', 'admiror-folder-gallery' ); ?>
 									</button>
 								</div>
@@ -280,7 +280,7 @@ function folder_gallery_render_theme_manager_page( array $args ) {
 										$label    = $field['label'] ?? (string) $key;
 										$desc     = $field['description'] ?? '';
 										?>
-										<div class="fg-details-field <?php echo esc_attr( $prefix ); ?>-setting-row">
+										<div class="afgp-details-field <?php echo esc_attr( $prefix ); ?>-setting-row">
 											<?php if ( 'boolean' === $type ) : ?>
 												<label class="<?php echo esc_attr( $prefix ); ?>-checkbox-label" for="<?php echo esc_attr( $field_id ); ?>">
 													<input

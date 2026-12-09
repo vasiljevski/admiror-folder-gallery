@@ -1,6 +1,6 @@
 /* Folder Gallery — GLightbox Theme Overrides */
 
-.fg-gallery[data-fg-lightbox="glightbox"] a[data-fg-lightbox-item="1"] {
+.afgp-gallery[data-afgp-lightbox="glightbox"] a[data-afgp-lightbox-item="1"] {
 	cursor: zoom-in;
 }
 

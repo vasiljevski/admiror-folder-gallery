@@ -1,7 +1,7 @@
 {
 	"name": "Simple",
 	"description": "Simple tabular view displaying breadcrumbs, subfolders, thumbnails, original file names, titles, and descriptions.",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"author": "Admiror Folder Gallery",
 	"styles": ["style.css"],
 	"scripts": []

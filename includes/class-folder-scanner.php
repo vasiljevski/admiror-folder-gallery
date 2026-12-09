@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class FG_Scanner {
+class AFGP_Scanner {
 
 	/**
 	 * Allowed image extensions.
@@ -56,8 +56,8 @@ class FG_Scanner {
 	 * @return array|WP_Error
 	 */
 	public static function scan( $relative_path = '' ) {
-		$base_dir = FG_Storage::get_galleries_dir();
-		$base_url = FG_Storage::get_galleries_url();
+		$base_dir = AFGP_Storage::get_galleries_dir();
+		$base_url = AFGP_Storage::get_galleries_url();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -75,17 +75,17 @@ class FG_Scanner {
 
 		if ( ! self::is_within_base( $real_target, $real_base, true ) ) {
 			return new WP_Error(
-				'folder_gallery_invalid_path',
+				'afgp_invalid_path',
 				__( 'Invalid folder path.', 'admiror-folder-gallery' )
 			);
 		}
 
-		FG_Storage::ensure_dir_with_index( $real_target );
+		AFGP_Storage::ensure_dir_with_index( $real_target );
 
 		$items = @scandir( $real_target ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $items ) {
 			return new WP_Error(
-				'folder_gallery_read_failed',
+				'afgp_read_failed',
 				__( 'Could not read folder contents.', 'admiror-folder-gallery' )
 			);
 		}
@@ -97,8 +97,8 @@ class FG_Scanner {
 		foreach ( $items as $item ) {
 			if (
 				'.' === $item[0] ||
-				FG_Manifest::FILENAME === $item ||
-				FG_Image_Sizes::is_generated_variant( $item )
+				AFGP_Manifest::FILENAME === $item ||
+				AFGP_Image_Sizes::is_generated_variant( $item )
 			) {
 				continue;
 			}
@@ -125,16 +125,16 @@ class FG_Scanner {
 			}
 		}
 
-		$manifest = FG_Manifest::read_and_sync( $real_target, $disk_image_names, true );
+		$manifest = AFGP_Manifest::read_and_sync( $real_target, $disk_image_names, true );
 
-		FG_Image_Sizes::process_directory( $real_target, false, $manifest );
+		AFGP_Image_Sizes::process_directory( $real_target, false, $manifest );
 
 		$folders = array();
 		foreach ( $raw_folders as $f ) {
 			$item         = $f['name'];
 			$full_path    = $f['full_path'];
 			$mtime        = @filemtime( $full_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-			$sub_manifest = FG_Manifest::read_raw_manifest( $full_path );
+			$sub_manifest = AFGP_Manifest::read_raw_manifest( $full_path );
 
 			$folders[] = array(
 				'kind'        => 'folder',
@@ -155,7 +155,7 @@ class FG_Scanner {
 			$full_path = $img['full_path'];
 			$mtime     = @filemtime( $full_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 			$filesize  = @filesize( $full_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-			$dim_info  = FG_Image_Sizes::inspect_image_dimensions( $full_path );
+			$dim_info  = AFGP_Image_Sizes::inspect_image_dimensions( $full_path );
 
 			$img_meta = isset( $manifest['images'][ $item ] ) && is_array( $manifest['images'][ $item ] )
 				? $manifest['images'][ $item ]
@@ -178,7 +178,7 @@ class FG_Scanner {
 				'height'      => $dim_info['height'],
 				'megapixels'  => $dim_info['megapixels'],
 				'too_large'   => $dim_info['too_large'],
-				'variants'    => FG_Image_Sizes::get_variants_info( $real_target, $target_url, $item ),
+				'variants'    => AFGP_Image_Sizes::get_variants_info( $real_target, $target_url, $item ),
 			);
 		}
 
@@ -197,8 +197,8 @@ class FG_Scanner {
 		);
 
 		$sorting      = isset( $manifest['sorting'] )
-			? FG_Manifest::sanitize_sorting( $manifest['sorting'], FG_Manifest::DEFAULT_SORTING )
-			: FG_Manifest::DEFAULT_SORTING;
+			? AFGP_Manifest::sanitize_sorting( $manifest['sorting'], AFGP_Manifest::DEFAULT_SORTING )
+			: AFGP_Manifest::DEFAULT_SORTING;
 		$custom_order = isset( $manifest['custom_order'] ) && is_array( $manifest['custom_order'] )
 			? $manifest['custom_order']
 			: array();
@@ -223,8 +223,8 @@ class FG_Scanner {
 	 * @return void
 	 */
 	public static function sort_items( array &$folders, array &$images, $sorting = 'custom', array $custom_order = array() ) {
-		$mode = class_exists( 'FG_Manifest' )
-			? FG_Manifest::sanitize_sorting( $sorting, FG_Manifest::DEFAULT_SORTING )
+		$mode = class_exists( 'AFGP_Manifest' )
+			? AFGP_Manifest::sanitize_sorting( $sorting, AFGP_Manifest::DEFAULT_SORTING )
 			: 'custom';
 
 		$folder_comparator = static function ( $a, $b ) use ( $mode ) {
@@ -323,7 +323,7 @@ class FG_Scanner {
 	 * @return array|WP_Error
 	 */
 	public static function regenerate_folder_sizes( $relative_path ) {
-		$base_dir = FG_Storage::get_galleries_dir();
+		$base_dir = AFGP_Storage::get_galleries_dir();
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
 		}
@@ -336,12 +336,12 @@ class FG_Scanner {
 
 		if ( ! self::is_within_base( $real_target, $real_base, true ) || ! is_dir( $real_target ) ) {
 			return new WP_Error(
-				'folder_gallery_invalid_folder_path',
+				'afgp_invalid_folder_path',
 				__( 'Invalid folder path.', 'admiror-folder-gallery' )
 			);
 		}
 
-		FG_Image_Sizes::process_directory( $real_target, true );
+		AFGP_Image_Sizes::process_directory( $real_target, true );
 
 		return array(
 			'regenerated' => true,
@@ -364,8 +364,8 @@ class FG_Scanner {
 		foreach ( $items as $item ) {
 			if (
 				'.' === $item[0] ||
-				FG_Manifest::FILENAME === $item ||
-				FG_Image_Sizes::is_generated_variant( $item )
+				AFGP_Manifest::FILENAME === $item ||
+				AFGP_Image_Sizes::is_generated_variant( $item )
 			) {
 				continue;
 			}
@@ -389,7 +389,7 @@ class FG_Scanner {
 	 * @return true|WP_Error
 	 */
 	public static function delete( $relative_path ) {
-		$base_dir = FG_Storage::get_galleries_dir();
+		$base_dir = AFGP_Storage::get_galleries_dir();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -398,7 +398,7 @@ class FG_Scanner {
 		$relative_path = trim( str_replace( '\\', '/', $relative_path ), '/' );
 		if ( '' === $relative_path ) {
 			return new WP_Error(
-				'folder_gallery_cannot_delete_root',
+				'afgp_cannot_delete_root',
 				__( 'Cannot delete the root gallery folder.', 'admiror-folder-gallery' )
 			);
 		}
@@ -410,15 +410,15 @@ class FG_Scanner {
 
 		if ( ! self::is_within_base( $real_target, $real_base, false ) ) {
 			return new WP_Error(
-				'folder_gallery_invalid_delete_path',
+				'afgp_invalid_delete_path',
 				__( 'Invalid item path for deletion.', 'admiror-folder-gallery' )
 			);
 		}
 
 		if ( is_dir( $real_target ) ) {
-			if ( ! FG_Zip_Importer::delete_directory_recursive( $real_target ) ) {
+			if ( ! AFGP_Zip_Importer::delete_directory_recursive( $real_target ) ) {
 				return new WP_Error(
-					'folder_gallery_delete_dir_failed',
+					'afgp_delete_dir_failed',
 					__( 'Could not delete the selected folder.', 'admiror-folder-gallery' )
 				);
 			}
@@ -432,18 +432,18 @@ class FG_Scanner {
 			wp_delete_file( $real_target );
 			if ( file_exists( $real_target ) ) {
 				return new WP_Error(
-					'folder_gallery_delete_file_failed',
+					'afgp_delete_file_failed',
 					__( 'Could not delete the selected file.', 'admiror-folder-gallery' )
 				);
 			}
 
-			FG_Image_Sizes::delete_for_image( $parent_dir, $file_name );
-			FG_Manifest::handle_image_delete( $parent_dir, $file_name );
+			AFGP_Image_Sizes::delete_for_image( $parent_dir, $file_name );
+			AFGP_Manifest::handle_image_delete( $parent_dir, $file_name );
 			return true;
 		}
 
 		return new WP_Error(
-			'folder_gallery_item_not_found',
+			'afgp_item_not_found',
 			__( 'Selected item was not found.', 'admiror-folder-gallery' )
 		);
 	}
@@ -456,7 +456,7 @@ class FG_Scanner {
 	 * @return array|WP_Error       Summary with uploaded count and any per-file errors.
 	 */
 	public static function upload_images( $relative_path, $files ) {
-		$base_dir = FG_Storage::get_galleries_dir();
+		$base_dir = AFGP_Storage::get_galleries_dir();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -470,7 +470,7 @@ class FG_Scanner {
 
 		if ( ! self::is_within_base( $real_target, $real_base, true ) || ! is_dir( $real_target ) ) {
 			return new WP_Error(
-				'folder_gallery_invalid_upload_path',
+				'afgp_invalid_upload_path',
 				__( 'Invalid target folder for upload.', 'admiror-folder-gallery' )
 			);
 		}
@@ -587,17 +587,17 @@ class FG_Scanner {
 			$destination = $real_saved;
 			$unique_name = basename( $destination );
 
-			FG_Image_Sizes::generate_for_image( $destination, true );
+			AFGP_Image_Sizes::generate_for_image( $destination, true );
 			$uploaded++;
 			$uploaded_names[] = $unique_name;
 		}
 
 		if ( $uploaded > 0 ) {
-			FG_Manifest::ensure_images_registered( $real_target, $uploaded_names );
+			AFGP_Manifest::ensure_images_registered( $real_target, $uploaded_names );
 		}
 
 		if ( 0 === $uploaded && ! empty( $errors ) ) {
-			return new WP_Error( 'folder_gallery_upload_failed', implode( ' ', $errors ) );
+			return new WP_Error( 'afgp_upload_failed', implode( ' ', $errors ) );
 		}
 
 		return array(
@@ -607,14 +607,14 @@ class FG_Scanner {
 	}
 
 	/**
-	 * Delegate ZIP archive import to FG_Zip_Importer.
+	 * Delegate ZIP archive import to AFGP_Zip_Importer.
 	 *
 	 * @param string $relative_path Relative path inside galleries (empty for root).
 	 * @param array  $file          Uploaded file entry from $_FILES.
 	 * @return array|WP_Error
 	 */
 	public static function upload_zip( $relative_path, array $file ) {
-		return FG_Zip_Importer::import_zip( $relative_path, $file );
+		return AFGP_Zip_Importer::import_zip( $relative_path, $file );
 	}
 
 	/**
@@ -625,7 +625,7 @@ class FG_Scanner {
 	 * @return array|WP_Error
 	 */
 	public static function create_folder( $relative_path, $folder_name ) {
-		$base_dir = FG_Storage::get_galleries_dir();
+		$base_dir = AFGP_Storage::get_galleries_dir();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -639,7 +639,7 @@ class FG_Scanner {
 
 		if ( ! self::is_within_base( $real_target, $real_base, true ) || ! is_dir( $real_target ) ) {
 			return new WP_Error(
-				'folder_gallery_invalid_parent_path',
+				'afgp_invalid_parent_path',
 				__( 'Invalid parent folder path.', 'admiror-folder-gallery' )
 			);
 		}
@@ -647,7 +647,7 @@ class FG_Scanner {
 		$clean_name = sanitize_file_name( trim( (string) $folder_name ) );
 		if ( '' === $clean_name || '.' === $clean_name || '..' === $clean_name ) {
 			return new WP_Error(
-				'folder_gallery_invalid_folder_name',
+				'afgp_invalid_folder_name',
 				__( 'Please enter a valid folder name.', 'admiror-folder-gallery' )
 			);
 		}
@@ -656,19 +656,19 @@ class FG_Scanner {
 
 		if ( file_exists( $new_folder_path ) ) {
 			return new WP_Error(
-				'folder_gallery_folder_exists',
+				'afgp_folder_exists',
 				__( 'A folder or file with that name already exists.', 'admiror-folder-gallery' )
 			);
 		}
 
 		if ( ! wp_mkdir_p( $new_folder_path ) ) {
 			return new WP_Error(
-				'folder_gallery_create_folder_failed',
+				'afgp_create_folder_failed',
 				__( 'Could not create the new folder.', 'admiror-folder-gallery' )
 			);
 		}
 
-		FG_Zip_Importer::prepare_gallery_folder( $new_folder_path );
+		AFGP_Zip_Importer::prepare_gallery_folder( $new_folder_path );
 
 		return array(
 			'name' => $clean_name,
@@ -684,7 +684,7 @@ class FG_Scanner {
 	 * @return array|WP_Error
 	 */
 	public static function paste_item( $source_relative_path, $target_folder_relative_path ) {
-		$base_dir = FG_Storage::get_galleries_dir();
+		$base_dir = AFGP_Storage::get_galleries_dir();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -695,7 +695,7 @@ class FG_Scanner {
 
 		if ( '' === $source_rel ) {
 			return new WP_Error(
-				'folder_gallery_invalid_source',
+				'afgp_invalid_source',
 				__( 'Cannot copy the root gallery folder.', 'admiror-folder-gallery' )
 			);
 		}
@@ -711,7 +711,7 @@ class FG_Scanner {
 			! is_dir( $real_target )
 		) {
 			return new WP_Error(
-				'folder_gallery_invalid_paste_path',
+				'afgp_invalid_paste_path',
 				__( 'Invalid source or destination path.', 'admiror-folder-gallery' )
 			);
 		}
@@ -723,7 +723,7 @@ class FG_Scanner {
 			$target_check  = $real_target . DIRECTORY_SEPARATOR;
 			if ( $real_target === $real_source || 0 === strpos( $target_check, $source_prefix ) ) {
 				return new WP_Error(
-					'folder_gallery_copy_into_self',
+					'afgp_copy_into_self',
 					__( 'Cannot copy a folder into itself or its subfolder.', 'admiror-folder-gallery' )
 				);
 			}
@@ -733,16 +733,16 @@ class FG_Scanner {
 
 			if ( ! self::copy_directory_recursive( $real_source, $dest_path ) ) {
 				return new WP_Error(
-					'folder_gallery_copy_dir_failed',
+					'afgp_copy_dir_failed',
 					__( 'Could not paste the selected folder.', 'admiror-folder-gallery' )
 				);
 			}
 
 			self::ensure_variants_recursive( $dest_path );
 		} elseif ( is_file( $real_source ) ) {
-			if ( FG_Image_Sizes::is_generated_variant( $source_name ) ) {
+			if ( AFGP_Image_Sizes::is_generated_variant( $source_name ) ) {
 				return new WP_Error(
-					'folder_gallery_cannot_copy_variant',
+					'afgp_cannot_copy_variant',
 					__( 'Cannot copy a generated image size variant directly.', 'admiror-folder-gallery' )
 				);
 			}
@@ -753,13 +753,13 @@ class FG_Scanner {
 
 			if ( null === $wp_filesystem || ! $wp_filesystem->copy( $real_source, $dest_path, true ) ) {
 				return new WP_Error(
-					'folder_gallery_copy_file_failed',
+					'afgp_copy_file_failed',
 					__( 'Could not paste the selected file.', 'admiror-folder-gallery' )
 				);
 			}
 
-			FG_Image_Sizes::generate_for_image( $dest_path, true );
-			FG_Manifest::copy_image_metadata(
+			AFGP_Image_Sizes::generate_for_image( $dest_path, true );
+			AFGP_Manifest::copy_image_metadata(
 				dirname( $real_source ),
 				$source_name,
 				$real_target,
@@ -767,7 +767,7 @@ class FG_Scanner {
 			);
 		} else {
 			return new WP_Error(
-				'folder_gallery_source_missing',
+				'afgp_source_missing',
 				__( 'Source item was not found.', 'admiror-folder-gallery' )
 			);
 		}
@@ -789,7 +789,7 @@ class FG_Scanner {
 			return;
 		}
 
-		FG_Image_Sizes::process_directory( $dir_path, true );
+		AFGP_Image_Sizes::process_directory( $dir_path, true );
 
 		$items = @scandir( $dir_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $items ) {
@@ -894,7 +894,7 @@ class FG_Scanner {
 	public static function delete_items( $relative_paths ) {
 		if ( ! is_array( $relative_paths ) || empty( $relative_paths ) ) {
 			return new WP_Error(
-				'folder_gallery_no_items_to_delete',
+				'afgp_no_items_to_delete',
 				__( 'No items selected for deletion.', 'admiror-folder-gallery' )
 			);
 		}
@@ -912,7 +912,7 @@ class FG_Scanner {
 		}
 
 		if ( 0 === $deleted && ! empty( $errors ) ) {
-			return new WP_Error( 'folder_gallery_bulk_delete_failed', implode( ' ', $errors ) );
+			return new WP_Error( 'afgp_bulk_delete_failed', implode( ' ', $errors ) );
 		}
 
 		return array(
@@ -953,7 +953,7 @@ class FG_Scanner {
 	 * @return array|WP_Error
 	 */
 	public static function rename_item( $relative_path, $new_name ) {
-		$base_dir = FG_Storage::get_galleries_dir();
+		$base_dir = AFGP_Storage::get_galleries_dir();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -962,7 +962,7 @@ class FG_Scanner {
 		$relative_path = trim( str_replace( '\\', '/', $relative_path ), '/' );
 		if ( '' === $relative_path ) {
 			return new WP_Error(
-				'folder_gallery_cannot_rename_root',
+				'afgp_cannot_rename_root',
 				__( 'Cannot rename the root gallery folder.', 'admiror-folder-gallery' )
 			);
 		}
@@ -973,7 +973,7 @@ class FG_Scanner {
 
 		if ( ! self::is_within_base( $real_target, $real_base, false ) ) {
 			return new WP_Error(
-				'folder_gallery_invalid_rename_path',
+				'afgp_invalid_rename_path',
 				__( 'Invalid item path for renaming.', 'admiror-folder-gallery' )
 			);
 		}
@@ -994,7 +994,7 @@ class FG_Scanner {
 		$clean_name = sanitize_file_name( $raw_name );
 		if ( '' === $clean_name || '.' === $clean_name || '..' === $clean_name ) {
 			return new WP_Error(
-				'folder_gallery_invalid_new_name',
+				'afgp_invalid_new_name',
 				__( 'Please enter a valid name.', 'admiror-folder-gallery' )
 			);
 		}
@@ -1010,7 +1010,7 @@ class FG_Scanner {
 		$new_full_path = $parent_dir . DIRECTORY_SEPARATOR . $clean_name;
 		if ( file_exists( $new_full_path ) ) {
 			return new WP_Error(
-				'folder_gallery_rename_conflict',
+				'afgp_rename_conflict',
 				__( 'An item with that name already exists in this folder.', 'admiror-folder-gallery' )
 			);
 		}
@@ -1018,14 +1018,14 @@ class FG_Scanner {
 		$wp_filesystem = self::get_filesystem();
 		if ( null === $wp_filesystem || ! $wp_filesystem->move( $real_target, $new_full_path, false ) ) {
 			return new WP_Error(
-				'folder_gallery_rename_failed',
+				'afgp_rename_failed',
 				__( 'Could not rename the selected item.', 'admiror-folder-gallery' )
 			);
 		}
 
 		if ( $is_file ) {
-			FG_Image_Sizes::rename_for_image( $parent_dir, $current_name, $clean_name );
-			FG_Manifest::handle_image_rename( $parent_dir, $current_name, $clean_name );
+			AFGP_Image_Sizes::rename_for_image( $parent_dir, $current_name, $clean_name );
+			AFGP_Manifest::handle_image_rename( $parent_dir, $current_name, $clean_name );
 		}
 
 		$parent_rel = dirname( $relative_path );
@@ -1049,7 +1049,7 @@ class FG_Scanner {
 	 * @return array|WP_Error
 	 */
 	public static function save_details( $relative_path, $kind, $title, $description ) {
-		$base_dir = FG_Storage::get_galleries_dir();
+		$base_dir = AFGP_Storage::get_galleries_dir();
 
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -1058,7 +1058,7 @@ class FG_Scanner {
 		$relative_path = trim( str_replace( '\\', '/', (string) $relative_path ), '/' );
 		if ( '' === $relative_path ) {
 			return new WP_Error(
-				'folder_gallery_invalid_details_path',
+				'afgp_invalid_details_path',
 				__( 'Invalid item path.', 'admiror-folder-gallery' )
 			);
 		}
@@ -1069,7 +1069,7 @@ class FG_Scanner {
 
 		if ( ! self::is_within_base( $real_target, $real_base, false ) ) {
 			return new WP_Error(
-				'folder_gallery_invalid_details_path',
+				'afgp_invalid_details_path',
 				__( 'Item not found or outside gallery directory.', 'admiror-folder-gallery' )
 			);
 		}
@@ -1077,12 +1077,12 @@ class FG_Scanner {
 		if ( 'folder' === $kind ) {
 			if ( ! is_dir( $real_target ) ) {
 				return new WP_Error(
-					'folder_gallery_not_a_folder',
+					'afgp_not_a_folder',
 					__( 'Selected item is not a folder.', 'admiror-folder-gallery' )
 				);
 			}
 
-			return FG_Manifest::update_item_details(
+			return AFGP_Manifest::update_item_details(
 				$real_target,
 				'folder',
 				'',
@@ -1093,12 +1093,12 @@ class FG_Scanner {
 
 		if ( ! is_file( $real_target ) ) {
 			return new WP_Error(
-				'folder_gallery_not_an_image',
+				'afgp_not_an_image',
 				__( 'Selected item is not a file.', 'admiror-folder-gallery' )
 			);
 		}
 
-		return FG_Manifest::update_item_details(
+		return AFGP_Manifest::update_item_details(
 			dirname( $real_target ),
 			'image',
 			basename( $real_target ),
