@@ -225,7 +225,7 @@
 	 * Initialize Gallery Explorer (Galleries screen).
 	 */
 	function initGalleryExplorer() {
-		var config = window.fgAdminConfig || {};
+		var config = window.afgpAdminConfig || {};
 		var i18n = config.i18n || {};
 		var explorer = document.getElementById('afgp-explorer');
 		var listPane = document.getElementById('afgp-pane-list');
@@ -2369,7 +2369,7 @@
 	}
 
 	function initSettingsShortcodeCopy() {
-		var config = window.fgSettingsConfig || {};
+		var config = window.afgpSettingsConfig || {};
 		var i18n = config.i18n || {};
 		var copyButtons = document.querySelectorAll('.afgp-copy-shortcode-btn[data-copy-target]');
 		if (!copyButtons.length) {
@@ -2393,7 +2393,7 @@
 
 		initThemeManagerWorkspace({
 			prefix: 'afgp-gt',
-			configGlobal: 'fgGalleryThemesConfig',
+			configGlobal: 'afgpGalleryThemesConfig',
 			storageKey: 'afgp_gallery_themes_left_ratio',
 			folderPrefix: 'gallery-themes/',
 			shortcodeAttr: 'gallery',
@@ -2407,7 +2407,7 @@
 
 		initThemeManagerWorkspace({
 			prefix: 'afgp-lt',
-			configGlobal: 'fgLightboxThemesConfig',
+			configGlobal: 'afgpLightboxThemesConfig',
 			storageKey: 'afgp_lightbox_themes_left_ratio',
 			folderPrefix: 'lightbox-themes/',
 			shortcodeAttr: 'lightbox',

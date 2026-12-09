@@ -1,5 +1,5 @@
 === Admiror Folder Gallery ===
-Contributors: kekeljevic
+Contributors: igorkekeljevic, vasiljevski
 Tags: gallery, folder, images, lightbox, responsive
 Requires at least: 7.1
 Tested up to: 7.1

@@ -170,8 +170,8 @@ class AFGP_Manifest {
 			if ( ! is_string( $img_name ) || '' === $img_name ) {
 				continue;
 			}
-			$key = basename( $img_name );
-			if ( ! self::is_supported_image_file( $key ) ) {
+			$key = sanitize_file_name( basename( $img_name ) );
+			if ( '' === $key || ! self::is_supported_image_file( $key ) ) {
 				continue;
 			}
 			$meta_arr  = is_array( $meta ) ? $meta : array();
@@ -209,8 +209,8 @@ class AFGP_Manifest {
 			if ( ! is_string( $entry ) || '' === $entry ) {
 				continue;
 			}
-			$key = basename( $entry );
-			if ( ! self::is_supported_image_file( $key ) || isset( $seen[ $key ] ) ) {
+			$key = sanitize_file_name( basename( $entry ) );
+			if ( '' === $key || ! self::is_supported_image_file( $key ) || isset( $seen[ $key ] ) ) {
 				continue;
 			}
 			$seen[ $key ] = true;
@@ -499,7 +499,7 @@ class AFGP_Manifest {
 		$file_path = $safe_dir . DIRECTORY_SEPARATOR . self::FILENAME;
 		$chmod     = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
 
-		return (bool) $wp_filesystem->put_contents( $file_path, $json . PHP_EOL, $chmod );
+		return false !== $wp_filesystem->put_contents( $file_path, $json . PHP_EOL, $chmod );
 	}
 
 	/**
