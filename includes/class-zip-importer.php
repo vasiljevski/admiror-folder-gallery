@@ -228,7 +228,8 @@ class AFGP_Zip_Importer {
 			return $real_target;
 		}
 
-		$original_name = isset( $file['name'] ) ? (string) $file['name'] : 'archive.zip';
+		$raw_name      = isset( $file['name'] ) ? sanitize_file_name( wp_unslash( (string) $file['name'] ) ) : '';
+		$original_name = '' !== $raw_name ? $raw_name : 'archive.zip';
 		$upload_error  = isset( $file['error'] ) ? (int) $file['error'] : UPLOAD_ERR_NO_FILE;
 		$tmp_name      = isset( $file['tmp_name'] ) ? (string) $file['tmp_name'] : '';
 		$file_size     = isset( $file['size'] ) ? (int) $file['size'] : 0;
@@ -359,12 +360,14 @@ class AFGP_Zip_Importer {
 				continue;
 			}
 
+			if ( null === $wp_filesystem ) {
+				$stats['skipped_files']++;
+				continue;
+			}
+
 			$unique_name = wp_unique_filename( $dest_dir, $filename );
 			$dest_file   = $dest_dir . DIRECTORY_SEPARATOR . $unique_name;
-
-			$written = ( null !== $wp_filesystem )
-				? $wp_filesystem->put_contents( $dest_file, $contents, FS_CHMOD_FILE )
-				: ( false !== @file_put_contents( $dest_file, $contents ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			$written     = $wp_filesystem->put_contents( $dest_file, $contents, FS_CHMOD_FILE );
 
 			if ( ! $written || ! is_file( $dest_file ) ) {
 				if ( file_exists( $dest_file ) ) {
@@ -470,7 +473,7 @@ class AFGP_Zip_Importer {
 				'error' => sprintf(
 					/* translators: 1: file name, 2: formatted maximum upload size */
 					__( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
-					basename( $zip_path ),
+					sanitize_file_name( basename( $zip_path ) ),
 					size_format( $max_bytes )
 				),
 			);
@@ -501,7 +504,7 @@ class AFGP_Zip_Importer {
 			);
 		}
 
-		$allowed_theme_ext = array( 'json', 'css', 'js', 'md', 'txt', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'woff', 'woff2', 'ttf', 'eot' );
+		$allowed_theme_ext = array( 'json', 'md', 'txt', 'jpg', 'jpeg', 'png', 'webp', 'gif' );
 		$root_slugs        = array();
 		$staged_files      = array();
 
@@ -620,7 +623,14 @@ class AFGP_Zip_Importer {
 		}
 
 		$wp_filesystem = self::get_filesystem();
-		$base_prefix   = rtrim( $real_themes_dir, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR . $slug . DIRECTORY_SEPARATOR;
+		if ( null === $wp_filesystem ) {
+			return array(
+				'ok'    => false,
+				'error' => __( 'WordPress filesystem is not available.', 'admiror-folder-gallery' ),
+			);
+		}
+
+		$base_prefix = rtrim( $real_themes_dir, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR . $slug . DIRECTORY_SEPARATOR;
 
 		foreach ( $staged_files as $sf ) {
 			$out_path   = $target_dir . DIRECTORY_SEPARATOR . $sf['rel_path'];
@@ -637,11 +647,7 @@ class AFGP_Zip_Importer {
 				continue;
 			}
 
-			if ( null !== $wp_filesystem ) {
-				$wp_filesystem->put_contents( $clean_out, $sf['contents'], FS_CHMOD_FILE );
-			} else {
-				@file_put_contents( $clean_out, $sf['contents'] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-			}
+			$wp_filesystem->put_contents( $clean_out, $sf['contents'], FS_CHMOD_FILE );
 		}
 
 		AFGP_Storage::ensure_dir_with_index( $target_dir );
@@ -692,8 +698,8 @@ class AFGP_Zip_Importer {
 				if ( ! is_string( $img_name ) || '' === $img_name ) {
 					continue;
 				}
-				$key = basename( $img_name );
-				if ( ! AFGP_Manifest::is_supported_image_file( $key ) ) {
+				$key = sanitize_file_name( basename( $img_name ) );
+				if ( '' === $key || ! AFGP_Manifest::is_supported_image_file( $key ) ) {
 					continue;
 				}
 				$meta_arr                  = is_array( $meta ) ? $meta : array();

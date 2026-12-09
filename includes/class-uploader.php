@@ -7,8 +7,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class AFGP_Uploader {
 
 	public function init() {
-		add_action( 'wp_ajax_afgp_upload_images', array( $this, 'ajax_upload_images' ) );
-		add_action( 'wp_ajax_afgp_upload_zip', array( $this, 'ajax_upload_zip' ) );
 	}
 
 	public function ajax_upload_images() {

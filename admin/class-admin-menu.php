@@ -232,8 +232,8 @@ class AFGP_Admin_Menu {
 
 		$error_code = isset( $zip_data['error'] ) ? (int) $zip_data['error'] : UPLOAD_ERR_NO_FILE;
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Temporary file path must remain un-sanitized.
-		$tmp_name   = isset( $zip_data['tmp_name'] ) ? (string) $zip_data['tmp_name'] : '';
-		$file_name  = isset( $zip_data['name'] ) ? sanitize_file_name( wp_unslash( $zip_data['name'] ) ) : '';
+		$tmp_name  = isset( $zip_data['tmp_name'] ) ? (string) $zip_data['tmp_name'] : '';
+		$file_name = isset( $zip_data['name'] ) ? sanitize_file_name( wp_unslash( (string) $zip_data['name'] ) ) : '';
 
 		if ( UPLOAD_ERR_OK !== $error_code || '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
 			wp_send_json_error(
@@ -250,7 +250,15 @@ class AFGP_Admin_Menu {
 			);
 		}
 
-		$result = AFGP_Zip_Importer::import_zip( $resolved['clean_rel'], $zip_data );
+		$sanitized_zip = array(
+			'name'     => '' !== $file_name ? $file_name : 'archive.zip',
+			'type'     => isset( $zip_data['type'] ) ? sanitize_mime_type( wp_unslash( (string) $zip_data['type'] ) ) : '',
+			'tmp_name' => $tmp_name,
+			'error'    => $error_code,
+			'size'     => isset( $zip_data['size'] ) ? (int) $zip_data['size'] : 0,
+		);
+
+		$result = AFGP_Zip_Importer::import_zip( $resolved['clean_rel'], $sanitized_zip );
 		if ( is_wp_error( $result ) ) {
 			wp_send_json_error( array( 'message' => $result->get_error_message() ), 400 );
 		}
@@ -467,11 +475,19 @@ class AFGP_Admin_Menu {
 
 		$target_path = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
 		$set_custom  = ! empty( $_POST['set_custom'] );
-		$raw_order   = array();
+		$clean_order = array();
 
 		if ( isset( $_POST['order'] ) && is_array( $_POST['order'] ) ) {
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized via AFGP_Manifest::sanitize_custom_order().
-			$raw_order = wp_unslash( $_POST['order'] );
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each array item is unslashed and sanitized with sanitize_file_name() below.
+			foreach ( $_POST['order'] as $order_entry ) {
+				if ( ! is_scalar( $order_entry ) ) {
+					continue;
+				}
+				$clean_name = sanitize_file_name( basename( wp_unslash( (string) $order_entry ) ) );
+				if ( '' !== $clean_name ) {
+					$clean_order[] = $clean_name;
+				}
+			}
 		}
 
 		$resolved = $this->resolve_valid_gallery_dir( $target_path );
@@ -482,7 +498,7 @@ class AFGP_Admin_Menu {
 		$real_target  = $resolved['real_target'];
 		$manifest     = AFGP_Manifest::read_raw_manifest( $real_target );
 		$next_sorting = $set_custom ? 'custom' : ( isset( $manifest['sorting'] ) ? $manifest['sorting'] : 'custom' );
-		$updated      = AFGP_Manifest::update_sorting( $real_target, $next_sorting, $raw_order );
+		$updated      = AFGP_Manifest::update_sorting( $real_target, $next_sorting, $clean_order );
 
 		if ( is_wp_error( $updated ) ) {
 			wp_send_json_error( array( 'message' => $updated->get_error_message() ), 400 );
@@ -569,7 +585,7 @@ class AFGP_Admin_Menu {
 
 			wp_localize_script(
 				'afgp-admin',
-				'fgGalleryThemesConfig',
+				'afgpGalleryThemesConfig',
 				array(
 					'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
 					'nonce'          => wp_create_nonce( 'afgp_gallery_themes_nonce' ),
@@ -602,7 +618,7 @@ class AFGP_Admin_Menu {
 
 			wp_localize_script(
 				'afgp-admin',
-				'fgLightboxThemesConfig',
+				'afgpLightboxThemesConfig',
 				array(
 					'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
 					'nonce'          => wp_create_nonce( 'afgp_lightbox_themes_nonce' ),
@@ -634,7 +650,7 @@ class AFGP_Admin_Menu {
 
 			wp_localize_script(
 				'afgp-admin',
-				'fgSettingsConfig',
+				'afgpSettingsConfig',
 				array(
 					'i18n' => array(
 						'copyShortcode'   => __( 'Copy', 'admiror-folder-gallery' ),
@@ -645,7 +661,7 @@ class AFGP_Admin_Menu {
 			return;
 		}
 
-		if ( 'toplevel_page_folder-gallery' !== $hook_suffix ) {
+		if ( 'toplevel_page_admiror-folder-gallery' !== $hook_suffix ) {
 			return;
 		}
 
@@ -656,7 +672,7 @@ class AFGP_Admin_Menu {
 
 		wp_localize_script(
 			'afgp-admin',
-			'fgAdminConfig',
+			'afgpAdminConfig',
 			array(
 				'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
 				'nonce'          => wp_create_nonce( 'afgp_scan_folder_nonce' ),
@@ -793,18 +809,18 @@ class AFGP_Admin_Menu {
 			__( 'Admiror Folder Gallery', 'admiror-folder-gallery' ),
 			__( 'Admiror Folder Gallery', 'admiror-folder-gallery' ),
 			'manage_options',
-			'folder-gallery',
+			'admiror-folder-gallery',
 			array( $this, 'render_galleries_page' ),
 			$menu_icon,
 			81.9
 		);
 
 		add_submenu_page(
-			'folder-gallery',
+			'admiror-folder-gallery',
 			__( 'Galleries', 'admiror-folder-gallery' ),
 			__( 'Galleries', 'admiror-folder-gallery' ),
 			'manage_options',
-			'folder-gallery',
+			'admiror-folder-gallery',
 			array( $this, 'render_galleries_page' )
 		);
 
@@ -828,7 +844,7 @@ class AFGP_Admin_Menu {
 		);
 
 		add_submenu_page(
-			'folder-gallery',
+			'admiror-folder-gallery',
 			__( 'Gallery Themes', 'admiror-folder-gallery' ),
 			$gallery_menu_title,
 			'manage_options',
@@ -837,7 +853,7 @@ class AFGP_Admin_Menu {
 		);
 
 		add_submenu_page(
-			'folder-gallery',
+			'admiror-folder-gallery',
 			__( 'Lightbox Themes', 'admiror-folder-gallery' ),
 			$lightbox_menu_title,
 			'manage_options',
@@ -846,7 +862,7 @@ class AFGP_Admin_Menu {
 		);
 
 		add_submenu_page(
-			'folder-gallery',
+			'admiror-folder-gallery',
 			__( 'Settings', 'admiror-folder-gallery' ),
 			__( 'Settings', 'admiror-folder-gallery' ),
 			'manage_options',
@@ -1373,9 +1389,11 @@ class AFGP_Admin_Menu {
 
 		$redirect_base = admin_url( 'admin.php?page=' . $page_slug );
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Temporary file path must remain un-sanitized.
-		$tmp_name      = isset( $_FILES['theme_zip']['tmp_name'] ) ? (string) $_FILES['theme_zip']['tmp_name'] : '';
+		$tmp_name  = isset( $_FILES['theme_zip']['tmp_name'] ) ? (string) $_FILES['theme_zip']['tmp_name'] : '';
+		$file_name = isset( $_FILES['theme_zip']['name'] ) ? sanitize_file_name( wp_unslash( (string) $_FILES['theme_zip']['name'] ) ) : '';
+		$ext       = strtolower( pathinfo( $file_name, PATHINFO_EXTENSION ) );
 
-		if ( '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
+		if ( '' === $tmp_name || ! is_uploaded_file( $tmp_name ) || 'zip' !== $ext ) {
 			wp_safe_redirect( add_query_arg( array( 'afgp_message' => 'install_error' ), $redirect_base ) );
 			exit;
 		}
@@ -1389,7 +1407,7 @@ class AFGP_Admin_Menu {
 		wp_safe_redirect(
 			add_query_arg(
 				array(
-					'theme'      => isset( $result['slug'] ) ? $result['slug'] : '',
+					'theme'        => isset( $result['slug'] ) ? $result['slug'] : '',
 					'afgp_message' => 'theme_installed',
 				),
 				$redirect_base
