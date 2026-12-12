@@ -324,7 +324,7 @@
 				return '[admiror_gallery]';
 			}
 			var safeAttr = clean.replace(/"/g, '&quot;');
-			return '[admiror_gallery folder="' + safeAttr + '"]';
+			return '[admiror_gallery path="' + safeAttr + '"]';
 		}
 
 		function updateNavShortcode(folderPath) {

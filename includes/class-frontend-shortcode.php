@@ -45,6 +45,11 @@ class AFGP_Frontend_Shortcode {
 		$instance_id = self::$instance_counter;
 		$query_key   = 1 === $instance_id ? 'afgp_path' : 'afgp_path_' . $instance_id;
 
+		// Older admin screens copied folder= instead of path=.
+		if ( is_array( $atts ) && ! isset( $atts['path'] ) && isset( $atts['folder'] ) ) {
+			$atts['path'] = $atts['folder'];
+		}
+
 		$atts = shortcode_atts(
 			array(
 				'path'       => '',
