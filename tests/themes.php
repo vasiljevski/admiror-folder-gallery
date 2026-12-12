@@ -7,6 +7,7 @@ function sanitize_key( $slug ) { return strtolower( $slug ); }
 function update_option( $key, $value ) { $GLOBALS['options'][ $key ] = $value; return true; }
 function get_option( $key, $fallback ) { return $GLOBALS['options'][ $key ] ?? $fallback; }
 
+require dirname( __DIR__ ) . '/includes/trait-theme-operations.php';
 foreach ( array( 'gallery' => 'simple', 'lightbox' => 'glightbox' ) as $type => $slug ) {
 	require dirname( __DIR__ ) . "/includes/class-$type-theme-manager.php";
 	$manager = 'AFGP_' . ucfirst( $type ) . '_Theme_Manager';

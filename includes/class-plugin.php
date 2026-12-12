@@ -35,6 +35,7 @@ class AFGP_Plugin {
 		require_once AFGP_PATH . 'includes/class-folder-manifest.php';
 		require_once AFGP_PATH . 'includes/class-image-sizes.php';
 		require_once AFGP_PATH . 'includes/class-theme-workspace-helper.php';
+		require_once AFGP_PATH . 'includes/trait-theme-operations.php';
 		require_once AFGP_PATH . 'includes/class-gallery-theme-manager.php';
 		require_once AFGP_PATH . 'includes/class-lightbox-theme-manager.php';
 		require_once AFGP_PATH . 'includes/class-settings.php';
