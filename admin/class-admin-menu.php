@@ -19,10 +19,14 @@ class AFGP_Admin_Menu {
 			AFGP_VERSION
 		);
 
+		wp_register_script( 'afgp-shared', AFGP_URL . 'admin/assets/js/shared.js', array(), AFGP_VERSION, true );
+		foreach ( array( 'gallery', 'themes' ) as $module ) {
+			wp_register_script( 'afgp-' . $module, AFGP_URL . 'admin/assets/js/' . $module . '.js', array( 'afgp-shared' ), AFGP_VERSION, true );
+		}
 		wp_enqueue_script(
 			'afgp-admin',
 			AFGP_URL . 'admin/assets/js/admin.js',
-			array(),
+			array( 'afgp-gallery', 'afgp-themes' ),
 			AFGP_VERSION,
 			true
 		);

@@ -29,4 +29,4 @@
 * **`views/page-galleries.php`** — Admin gallery explorer view (upload/MP limits, navigation bar, breadcrumbs, shortcode copy control, toolbar, folder/image table with `S`/`M` variant previews, and details editor).
 * **`views/page-gallery-themes.php`, `views/page-lightbox-themes.php`, & `views/page-themes-shared.php`** — Master-detail theme manager UI for activating, uploading ZIPs, deleting non-active themes, and editing per-theme settings with nonce protection.
 * **`views/page-settings.php`** — Admin settings form (`afgp_save_settings` with `wp_nonce_field( 'afgp_save_settings_nonce' )`) for image variant heights, large image MP limit, and default breadcrumb/subfolder display.
-* **`assets/css/admin.css` & `assets/js/admin.js`** — Admin styles and client-side explorer/theme manager interactivity.
+* **`assets/css/admin.css` & `assets/js/` (shared utilities, gallery explorer, theme workspace and admin bootstrap)** — Admin styles and client-side explorer/theme manager interactivity.
