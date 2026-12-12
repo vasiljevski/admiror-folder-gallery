@@ -1043,6 +1043,8 @@
 					if (!payload || !payload.success) {
 						throw new Error((payload && payload.data && payload.data.message) || i18n.regenError || 'Error');
 					}
+					var counts = payload.data;
+					window.alert('Generated: ' + counts.generated + ', skipped: ' + counts.skipped + ', failed: ' + counts.failed);
 					setLoading(false);
 					loadFolder(state.currentPath, { skipUnsavedCheck: true });
 				})

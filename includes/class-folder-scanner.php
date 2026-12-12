@@ -341,11 +341,7 @@ class AFGP_Scanner {
 			);
 		}
 
-		AFGP_Image_Sizes::process_directory( $real_target, true );
-
-		return array(
-			'regenerated' => true,
-		);
+		return AFGP_Image_Sizes::process_directory( $real_target, true );
 	}
 
 	/**

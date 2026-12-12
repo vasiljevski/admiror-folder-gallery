@@ -405,9 +405,10 @@ class AFGP_Image_Sizes {
 	 * @return void
 	 */
 	public static function process_directory( $dir_path, $force = false, $manifest = null ) {
+		$counts = array( 'generated' => 0, 'skipped' => 0, 'failed' => 0 );
 		$safe_dir = self::resolve_safe_gallery_path( $dir_path, true );
 		if ( false === $safe_dir || ! is_dir( $safe_dir ) ) {
-			return;
+			return new WP_Error( 'afgp_invalid_dir', __( 'Gallery folder unavailable.', 'admiror-folder-gallery' ) );
 		}
 
 		if ( null === $manifest ) {
@@ -425,7 +426,7 @@ class AFGP_Image_Sizes {
 
 		$items = @scandir( $safe_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $items ) {
-			return;
+			return new WP_Error( 'afgp_scan_failed', __( 'Could not list gallery files.', 'admiror-folder-gallery' ) );
 		}
 
 		$allowed_ext = array( 'jpg', 'jpeg', 'png', 'webp', 'gif' );
@@ -449,12 +450,23 @@ class AFGP_Image_Sizes {
 				continue;
 			}
 
-			self::generate_for_image( $full_path, $force_small, $force_medium );
+			$result = self::generate_for_image( $full_path, $force_small, $force_medium );
+			if ( $result['skipped'] ) {
+				$counts['skipped']++;
+			} elseif ( $result['small'] && $result['medium'] ) {
+				$counts['generated']++;
+			} else {
+				$counts['failed']++;
+			}
 		}
 
-		if ( $force_small || $force_medium ) {
-			AFGP_Manifest::update_sizes_meta( $safe_dir, $cur_small, $cur_medium );
+		if ( ! $counts['failed'] && ! $counts['skipped'] && ( $force_small || $force_medium ) ) {
+			if ( ! AFGP_Manifest::update_sizes_meta( $safe_dir, $cur_small, $cur_medium ) ) {
+				return new WP_Error( 'afgp_sizes_meta', __( 'Could not save gallery size settings.', 'admiror-folder-gallery' ) );
+			}
 		}
+
+		return $counts;
 	}
 
 	/**
