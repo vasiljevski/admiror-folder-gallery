@@ -314,80 +314,17 @@ class AFGP_Admin_Menu {
 			wp_send_json_error( array( 'message' => __( 'Could not create ZIP archive.', 'admiror-folder-gallery' ) ), 500 );
 		}
 
-		$excluded_dirs  = array( 'small', 'medium', '.thumbs', '_thumbs', '__MACOSX' );
-		$excluded_files = array( '.afgp-manifest.json', 'index.html', '.DS_Store', 'Thumbs.db' );
-
-		$real_target_norm = rtrim( str_replace( '\\', '/', $real_target ), '/' );
-		$added_count      = 0;
-
-		$iterator = new RecursiveIteratorIterator(
-			new RecursiveDirectoryIterator(
-				$real_target,
-				FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS
-			),
-			RecursiveIteratorIterator::SELF_FIRST
-		);
-
-		foreach ( $iterator as $file_info ) {
-			$item_real = $file_info->getRealPath();
-			if ( false === $item_real ) {
-				continue;
-			}
-
-			$item_norm = str_replace( '\\', '/', $item_real );
-			if ( 0 !== strpos( $item_norm, $real_target_norm . '/' ) ) {
-				continue;
-			}
-
-			$rel_inside = ltrim( substr( $item_norm, strlen( $real_target_norm ) ), '/' );
-			if ( '' === $rel_inside ) {
-				continue;
-			}
-
-			$parts = explode( '/', $rel_inside );
-			$skip  = false;
-
-			foreach ( $parts as $idx => $part ) {
-				if ( '' === $part || '.' === $part || '..' === $part || 0 === strpos( $part, '.' ) ) {
-					$skip = true;
-					break;
-				}
-				$is_last = ( count( $parts ) - 1 ) === $idx;
-				if ( ! $is_last && in_array( strtolower( $part ), $excluded_dirs, true ) ) {
-					$skip = true;
-					break;
-				}
-				if ( $is_last && $file_info->isDir() && in_array( strtolower( $part ), $excluded_dirs, true ) ) {
-					$skip = true;
-					break;
-				}
-				if ( $is_last && $file_info->isFile() ) {
-					if (
-						in_array( $part, $excluded_files, true ) ||
-						( class_exists( 'AFGP_Image_Sizes' ) && AFGP_Image_Sizes::is_generated_variant( $part ) )
-					) {
-						$skip = true;
-						break;
-					}
-				}
-			}
-
-			if ( $skip ) {
-				continue;
-			}
-
-			if ( $file_info->isDir() ) {
-				$zip->addEmptyDir( $rel_inside );
-			} elseif ( $file_info->isFile() && $file_info->isReadable() ) {
-				$zip->addFile( $item_real, $rel_inside );
-				$added_count++;
-			}
+		try {
+			$added_count = AFGP_Zip_Importer::add_gallery_entries( $zip, $real_target );
+			$closed = $zip->close();
+		} catch ( Throwable $error ) {
+			unset( $zip );
+			$closed = false;
 		}
 
-		$zip->close();
-
-		if ( ! file_exists( $tmp_zip ) ) {
-			wp_send_json_error( array( 'message' => __( 'Could not finalize ZIP archive.', 'admiror-folder-gallery' ) ), 500 );
+		if ( ! $closed || false === $added_count || ! is_file( $tmp_zip ) ) {
+			wp_delete_file( $tmp_zip );
+			wp_send_json_error( array( 'message' => __( 'Incomplete archive. Check gallery readability and temporary disk space.', 'admiror-folder-gallery' ) ), 500 );
 		}
 
 		if ( 0 === $added_count ) {

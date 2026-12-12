@@ -207,6 +207,33 @@ class AFGP_Zip_Importer {
 		return count( $segments ) > 0;
 	}
 
+	/** Queue gallery originals and metadata. Fail the export on any incomplete entry. */
+	public static function add_gallery_entries( $zip, $root ) {
+		$count = 0;
+		$tree = new RecursiveDirectoryIterator( $root, FilesystemIterator::SKIP_DOTS );
+		$visible = new RecursiveCallbackFilterIterator(
+			$tree,
+			static function ( $entry ) {
+				return ! $entry->isLink() && '.' !== $entry->getFilename()[0] && '__MACOSX' !== $entry->getFilename();
+			}
+		);
+		foreach ( new RecursiveIteratorIterator( $visible, RecursiveIteratorIterator::SELF_FIRST ) as $entry ) {
+			$name = $entry->getFilename();
+			$path = str_replace( DIRECTORY_SEPARATOR, '/', substr( $entry->getPathname(), strlen( $root ) + 1 ) );
+			if ( $entry->isDir() ) {
+				if ( ! $zip->addEmptyDir( $path ) ) {
+					return false;
+				}
+			} elseif ( AFGP_Manifest::FILENAME === $name || ( AFGP_Manifest::is_supported_image_file( $name ) && ! AFGP_Image_Sizes::is_generated_variant( $name ) ) ) {
+				if ( ! $entry->isReadable() || ! $zip->addFile( $entry->getPathname(), $path ) ) {
+					return false;
+				}
+				$count++;
+			}
+		}
+		return $count;
+	}
+
 	/**
 	 * Import an uploaded ZIP archive directly into a target gallery path inside uploads/.../galleries
 	 * without extracting executable or disallowed files into temporary directories.
