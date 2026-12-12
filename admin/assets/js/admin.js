@@ -440,6 +440,13 @@
 			return window.confirm(i18n.unsavedConfirm || 'You have unsaved changes. Discard them and continue?');
 		}
 
+		window.addEventListener('beforeunload', function (event) {
+			if (state.detailsDirty) {
+				event.preventDefault();
+				event.returnValue = '';
+			}
+		});
+
 		function clearDetailsPane(messageText) {
 			state.detailsItem = null;
 			state.detailsBaseline = { title: '', description: '' };
@@ -767,6 +774,15 @@
 		}
 
 		function renderListing(data) {
+			// A sort, upload or regeneration normally keeps the same editor and draft.
+			if (state.detailsDirty && state.detailsItem && state.selectedPaths.indexOf(state.detailsItem.path) !== -1) {
+				var stillPresent = (data.folders || []).concat(data.images || []).some(function (item) {
+					return item.path === state.detailsItem.path;
+				});
+				if (!stillPresent && !confirmDiscardDetailsIfNeeded()) {
+					return;
+				}
+			}
 			var folders = Array.isArray(data.folders) ? data.folders : [];
 			var images = Array.isArray(data.images) ? data.images : [];
 
@@ -1312,6 +1328,10 @@
 		function deleteSelectedItems() {
 			var items = getSelectedItems();
 			if (!items.length || state.isLoading || !config.ajaxUrl || !config.nonce) {
+				return;
+			}
+
+			if (!confirmDiscardDetailsIfNeeded()) {
 				return;
 			}
 
