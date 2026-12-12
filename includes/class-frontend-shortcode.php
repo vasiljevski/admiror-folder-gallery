@@ -35,7 +35,7 @@ class AFGP_Frontend_Shortcode {
 	}
 
 	/**
-	 * Render [admiror_gallery path="..." theme="..."] using the active theme.
+	 * Render [admiror_gallery path="..." gallery="..."] using the active theme.
 	 *
 	 * @param array|string $atts Shortcode attributes.
 	 * @return string

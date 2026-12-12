@@ -9,18 +9,18 @@
 
 ## Plugin Core (`includes/`)
 
-* **`class-plugin.php`** — Loads dependencies (`AFGP_Storage`, `AFGP_Zip_Importer`, `AFGP_Folder_Scanner`, `AFGP_Folder_Manifest`, `AFGP_Image_Sizes`, `AFGP_Theme_Workspace_Helper`, `AFGP_Gallery_Theme_Manager`, `AFGP_Lightbox_Theme_Manager`, `AFGP_Settings`, `AFGP_Frontend_Shortcode`, `AFGP_Uploader`, `AFGP_Admin_Menu`), ensures base storage directories exist, syncs bundled gallery and lightbox themes, and initializes admin and shortcode components.
+* **`class-plugin.php`** — Loads dependencies (`AFGP_Storage`, `AFGP_Zip_Importer`, `AFGP_Scanner`, `AFGP_Manifest`, `AFGP_Image_Sizes`, `AFGP_Theme_Workspace_Helper`, `AFGP_Gallery_Theme_Manager`, `AFGP_Lightbox_Theme_Manager`, `AFGP_Settings`, `AFGP_Frontend_Shortcode`, `AFGP_Uploader`, `AFGP_Admin_Menu`), ensures base storage directories exist, syncs bundled gallery and lightbox themes, and initializes admin and shortcode components.
 * **`class-storage.php`** — Manages plugin storage under `wp_upload_dir()` (`admiror-folder-gallery/galleries`, `gallery-themes`, `lightbox-themes`), enforces strict `realpath()` path validation with trailing directory separators, writes `index.html` protection files, and syncs bundled themes using `WP_Filesystem`.
 * **`class-zip-importer.php`** — Validates ZIP paths, blocks unsafe paths and disallowed/executable entries, streams/imports gallery archives into `uploads/admiror-folder-gallery/galleries`, merges `manifest.json` metadata, and installs theme ZIP archives into `uploads/admiror-folder-gallery/{gallery-themes|lightbox-themes}`.
-* **`class-folder-scanner.php` & `class-scanner.php`** — Scans folders and image files on disk, sorts items (`custom`, `name_asc`, `name_desc`, `date_desc`, `date_asc`), syncs with `manifest.json`, and handles folder/image operations.
-* **`class-uploader.php`** — Registers and handles `wp_ajax_afgp_upload_images` and `wp_ajax_afgp_upload_zip` with nonce (`afgp_scan_folder_nonce`) and `manage_options` capability checks, sanitizing upload fields and delegating to `AFGP_Scanner`.
+* **`class-folder-scanner.php`** — Scans folders and image files on disk, sorts items (`custom`, `name_asc`, `name_desc`, `date_desc`, `date_asc`), syncs with `manifest.json`, and handles folder/image operations.
+* **`class-uploader.php`** — Contains upload adapters for `AFGP_Scanner`. The admin menu currently registers and handles both upload actions directly.
 * **`class-folder-manifest.php`** — Reads, sanitizes (`wp_kses` / `sanitize_text_field`), syncs, and writes `manifest.json` via `WP_Filesystem` strictly within validated gallery directories (`AFGP_Storage::resolve_safe_gallery_dir()`), storing folder/image titles, descriptions, sorting mode, `custom_order`, and `sizes_meta`.
 * **`class-image-sizes.php`** — Manages `small` and `medium` image variants, height/megapixel settings, variant detection, and regeneration.
 * **`class-settings.php`** — Manages plugin options (`afgp_show_breadcrumb`, `afgp_show_subfolders`) and boolean flag parsing.
 * **`class-gallery-theme-manager.php`** — Discovers, resolves, activates, configures, deletes, and renders gallery themes, enqueuing theme styles and scripts and appending active lightbox output.
 * **`class-lightbox-theme-manager.php`** — Discovers, resolves, activates, configures, deletes, and renders lightbox themes (such as `glightbox`), building `data-afgp-lightbox-*` link attributes and enqueuing theme assets.
 * **`class-theme-workspace-helper.php`** — Discovers theme metadata/schemas, reads and updates per-theme settings options, and deletes non-active themes.
-* **`class-frontend-shortcode.php`** — Registers and renders `[folder_gallery]` (`path`, `gallery`, `lightbox`, `sort`, `breadcrumb`, `subfolders`) with strict path boundary checks (`realpath()`), multi-instance query isolation (`afgp_path`, `afgp_path_2`, ...), breadcrumb generation, and scroll-position preservation via `wp_register_script()` / `wp_add_inline_script()` / `wp_enqueue_script()`.
+* **`class-frontend-shortcode.php`** — Registers and renders `[admiror_gallery]` (`path`, `gallery`, `lightbox`, `sort`, `breadcrumb`, `subfolders`) with strict path boundary checks (`realpath()`), multi-instance query isolation (`afgp_path`, `afgp_path_2`, ...), breadcrumb generation, and scroll-position preservation via `wp_register_script()` / `wp_add_inline_script()` / `wp_enqueue_script()`.
 
 ## Administration (`admin/`)
 
