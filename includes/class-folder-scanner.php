@@ -7,13 +7,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class AFGP_Scanner {
 
 	/**
-	 * Allowed image extensions.
-	 *
-	 * @var string[]
-	 */
-	private static $allowed_extensions = array( 'jpg', 'jpeg', 'png', 'webp', 'gif' );
-
-	/**
 	 * Initialize and return the WordPress filesystem instance.
 	 *
 	 * @return WP_Filesystem_Base|null
@@ -112,7 +105,7 @@ class AFGP_Scanner {
 				);
 			} elseif ( is_file( $full_path ) ) {
 				$ext = strtolower( pathinfo( $item, PATHINFO_EXTENSION ) );
-				if ( ! in_array( $ext, self::$allowed_extensions, true ) ) {
+				if ( ! AFGP_Image_Formats::supports( $ext ) ) {
 					continue;
 				}
 
@@ -381,7 +374,7 @@ class AFGP_Scanner {
 			$full_path = $dir_path . DIRECTORY_SEPARATOR . $item;
 			if ( is_file( $full_path ) ) {
 				$ext = strtolower( pathinfo( $item, PATHINFO_EXTENSION ) );
-				if ( in_array( $ext, self::$allowed_extensions, true ) ) {
+				if ( AFGP_Image_Formats::supports( $ext ) ) {
 					$count++;
 				}
 			}
@@ -490,12 +483,6 @@ class AFGP_Scanner {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
 
-		$allowed_mimes = array(
-			'jpg|jpeg|jpe' => 'image/jpeg',
-			'png'          => 'image/png',
-			'webp'         => 'image/webp',
-			'gif'          => 'image/gif',
-		);
 
 		$max_bytes      = (int) wp_max_upload_size();
 		$uploaded       = 0;
@@ -564,7 +551,7 @@ class AFGP_Scanner {
 				$single_file,
 				array(
 					'test_form' => false,
-					'mimes'     => $allowed_mimes,
+					'mimes'     => AFGP_Image_Formats::MIMES,
 				)
 			);
 			remove_filter( 'upload_dir', $filter_dir, 999 );

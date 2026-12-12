@@ -7,18 +7,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class AFGP_Zip_Importer {
 
 	/**
-	 * Allowed MIME map for imported gallery image files.
-	 *
-	 * @var array<string, string>
-	 */
-	private static $allowed_mimes = array(
-		'jpg|jpeg|jpe' => 'image/jpeg',
-		'png'          => 'image/png',
-		'webp'         => 'image/webp',
-		'gif'          => 'image/gif',
-	);
-
-	/**
 	 * Initialize and return the WordPress filesystem instance.
 	 *
 	 * @return WP_Filesystem_Base|null
@@ -196,7 +184,7 @@ class AFGP_Zip_Importer {
 		}
 
 		$ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
-		if ( ! in_array( $ext, array( 'jpg', 'jpeg', 'png', 'webp', 'gif' ), true ) ) {
+		if ( ! AFGP_Image_Formats::supports( $ext ) ) {
 			return false;
 		}
 
@@ -404,7 +392,7 @@ class AFGP_Zip_Importer {
 				continue;
 			}
 
-			$checked = wp_check_filetype_and_ext( $dest_file, $unique_name, self::$allowed_mimes );
+			$checked = wp_check_filetype_and_ext( $dest_file, $unique_name, AFGP_Image_Formats::MIMES );
 			if ( empty( $checked['ext'] ) || empty( $checked['type'] ) ) {
 				wp_delete_file( $dest_file );
 				$stats['skipped_files']++;

@@ -40,7 +40,7 @@ call_user_func(
 			<input
 				type="file"
 				id="afgp-image-input"
-				accept="image/jpeg,image/png,image/webp,image/gif"
+				accept="<?php echo esc_attr( implode( ',', AFGP_Image_Formats::MIMES ) ); ?>"
 				multiple
 				hidden
 			>

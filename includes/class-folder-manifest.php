@@ -109,7 +109,7 @@ class AFGP_Manifest {
 			return false;
 		}
 		$ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
-		return in_array( $ext, array( 'jpg', 'jpeg', 'png', 'webp', 'gif' ), true );
+		return AFGP_Image_Formats::supports( $ext );
 	}
 
 	/**

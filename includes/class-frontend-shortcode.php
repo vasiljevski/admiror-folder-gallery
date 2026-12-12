@@ -7,13 +7,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class AFGP_Frontend_Shortcode {
 
 	/**
-	 * Allowed image extensions.
-	 *
-	 * @var string[]
-	 */
-	private static $allowed_extensions = array( 'jpg', 'jpeg', 'png', 'webp', 'gif' );
-
-	/**
 	 * Counter to isolate query parameters when multiple shortcodes appear on one page.
 	 *
 	 * @var int
@@ -210,7 +203,7 @@ class AFGP_Frontend_Shortcode {
 				);
 			} elseif ( is_file( $full_path ) ) {
 				$ext = strtolower( pathinfo( $item, PATHINFO_EXTENSION ) );
-				if ( ! in_array( $ext, self::$allowed_extensions, true ) ) {
+				if ( ! AFGP_Image_Formats::supports( $ext ) ) {
 					continue;
 				}
 

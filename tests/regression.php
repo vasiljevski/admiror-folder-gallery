@@ -43,9 +43,10 @@ $wp_filesystem = new class {
 	public function move( $a, $b ) { return rename( $a, $b ); }
 	public function put_contents( $a, $b ) { return file_put_contents( $a, $b ); }
 };
-foreach ( array( 'storage', 'folder-manifest', 'image-sizes', 'folder-scanner', 'zip-importer', 'frontend-shortcode' ) as $class ) {
+foreach ( array( 'image-formats', 'storage', 'folder-manifest', 'image-sizes', 'folder-scanner', 'zip-importer', 'frontend-shortcode' ) as $class ) {
 	require AFGP_PATH . 'includes/class-' . $class . '.php';
 }
+check( AFGP_Image_Formats::supports( 'JPE' ) && ! AFGP_Image_Formats::supports( 'txt' ), 'shared format registry' );
 $root = AFGP_Storage::get_galleries_dir();
 $dir = $root . '/small/medium';
 wp_mkdir_p( $dir );

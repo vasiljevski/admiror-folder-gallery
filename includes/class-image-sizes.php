@@ -444,8 +444,6 @@ class AFGP_Image_Sizes {
 			$counts['next'] = $batch['offset'] + count( $items );
 		}
 
-		$allowed_ext = array( 'jpg', 'jpeg', 'png', 'webp', 'gif' );
-
 		foreach ( $items as $item ) {
 			if ( '.' === $item[0] || AFGP_Manifest::FILENAME === $item ) {
 				continue;
@@ -461,7 +459,7 @@ class AFGP_Image_Sizes {
 			}
 
 			$ext = strtolower( pathinfo( $item, PATHINFO_EXTENSION ) );
-			if ( ! in_array( $ext, $allowed_ext, true ) ) {
+			if ( ! AFGP_Image_Formats::supports( $ext ) ) {
 				continue;
 			}
 

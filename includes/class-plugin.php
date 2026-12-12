@@ -29,6 +29,7 @@ class AFGP_Plugin {
 	}
 
 	private function load_dependencies() {
+		require_once AFGP_PATH . 'includes/class-image-formats.php';
 		require_once AFGP_PATH . 'includes/class-storage.php';
 		require_once AFGP_PATH . 'includes/class-zip-importer.php';
 		require_once AFGP_PATH . 'includes/class-folder-scanner.php';
