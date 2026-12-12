@@ -490,30 +490,33 @@ class AFGP_Image_Sizes {
 	 *
 	 * @param string $dir_path Full filesystem path to folder.
 	 * @param string $filename Original image file name.
-	 * @return void
+	 * @return bool
 	 */
 	public static function delete_for_image( $dir_path, $filename ) {
 		if ( self::is_generated_variant( $filename ) ) {
-			return;
+			return false;
 		}
 
 		$safe_dir = self::resolve_safe_gallery_path( $dir_path, true );
 		if ( false === $safe_dir || ! is_dir( $safe_dir ) ) {
-			return;
+			return false;
 		}
 
 		$clean_name = sanitize_file_name( (string) $filename );
 		if ( '' === $clean_name ) {
-			return;
+			return false;
 		}
 
+		$ok = true;
 		foreach ( array( 'small', 'medium' ) as $size ) {
 			$variant_path = $safe_dir . DIRECTORY_SEPARATOR . self::get_variant_filename( $clean_name, $size );
 			$safe_variant = self::resolve_safe_gallery_path( $variant_path, false );
 			if ( false !== $safe_variant && file_exists( $safe_variant ) ) {
 				wp_delete_file( $safe_variant );
+				$ok = $ok && ! file_exists( $safe_variant );
 			}
 		}
+		return $ok;
 	}
 
 	/**
@@ -522,23 +525,25 @@ class AFGP_Image_Sizes {
 	 * @param string $dir_path Full filesystem path to folder.
 	 * @param string $old_name Previous image file name.
 	 * @param string $new_name New image file name.
-	 * @return void
+	 * @return bool
 	 */
 	public static function rename_for_image( $dir_path, $old_name, $new_name ) {
 		$safe_dir = self::resolve_safe_gallery_path( $dir_path, true );
 		if ( false === $safe_dir || ! is_dir( $safe_dir ) ) {
-			return;
+			return false;
 		}
 
-		self::delete_for_image( $safe_dir, $old_name );
+		$cleaned = self::delete_for_image( $safe_dir, $old_name );
 		$clean_new = sanitize_file_name( (string) $new_name );
 		if ( '' === $clean_new ) {
-			return;
+			return false;
 		}
 		$new_file = $safe_dir . DIRECTORY_SEPARATOR . $clean_new;
 		if ( is_file( $new_file ) ) {
-			self::generate_for_image( $new_file, true, true );
+			$sizes = self::generate_for_image( $new_file, true, true );
+			return $cleaned && ( $sizes['skipped'] || ( $sizes['small'] && $sizes['medium'] ) );
 		}
+		return false;
 	}
 
 	/**

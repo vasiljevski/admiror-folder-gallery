@@ -445,8 +445,11 @@ class AFGP_Scanner {
 				);
 			}
 
-			AFGP_Image_Sizes::delete_for_image( $parent_dir, $file_name );
-			AFGP_Manifest::handle_image_delete( $parent_dir, $file_name );
+			$cleaned = AFGP_Image_Sizes::delete_for_image( $parent_dir, $file_name );
+			$updated = AFGP_Manifest::handle_image_delete( $parent_dir, $file_name );
+			if ( ! $cleaned || ! $updated ) {
+				return new WP_Error( 'afgp_partial_delete', sprintf( __( '%s deleted. Refresh to sync metadata and check for leftover previews.', 'admiror-folder-gallery' ), $file_name ) );
+			}
 			return true;
 		}
 
@@ -749,11 +752,13 @@ class AFGP_Scanner {
 			if ( ! self::copy_directory_recursive( $real_source, $dest_path ) ) {
 				return new WP_Error(
 					'afgp_copy_dir_failed',
-					__( 'Could not paste the selected folder.', 'admiror-folder-gallery' )
+					__( 'Folder copy interrupted. Check the destination for partially copied files before retrying.', 'admiror-folder-gallery' )
 				);
 			}
 
-			self::ensure_variants_recursive( $dest_path );
+			if ( ! self::ensure_variants_recursive( $dest_path ) ) {
+				return new WP_Error( 'afgp_partial_folder', __( 'Folder copied. Open affected folders and regenerate missing previews.', 'admiror-folder-gallery' ) );
+			}
 		} elseif ( is_file( $real_source ) ) {
 			if ( AFGP_Image_Sizes::is_generated_variant( $source_name ) ) {
 				return new WP_Error(
@@ -773,13 +778,16 @@ class AFGP_Scanner {
 				);
 			}
 
-			AFGP_Image_Sizes::generate_for_image( $dest_path, true );
-			AFGP_Manifest::copy_image_metadata(
+			$sizes = AFGP_Image_Sizes::generate_for_image( $dest_path, true );
+			$updated = AFGP_Manifest::copy_image_metadata(
 				dirname( $real_source ),
 				$source_name,
 				$real_target,
 				$dest_name
 			);
+			if ( ! $updated || ( ! $sizes['skipped'] && ( ! $sizes['small'] || ! $sizes['medium'] ) ) ) {
+				return new WP_Error( 'afgp_partial_copy', sprintf( __( '%s copied. Refresh and check its metadata and previews before continuing.', 'admiror-folder-gallery' ), $dest_name ) );
+			}
 		} else {
 			return new WP_Error(
 				'afgp_source_missing',
@@ -801,14 +809,15 @@ class AFGP_Scanner {
 	 */
 	private static function ensure_variants_recursive( $dir_path ) {
 		if ( ! is_dir( $dir_path ) ) {
-			return;
+			return false;
 		}
 
-		AFGP_Image_Sizes::process_directory( $dir_path, true );
+		$result = AFGP_Image_Sizes::process_directory( $dir_path, true );
+		$ok = ! is_wp_error( $result ) && ! $result['failed'];
 
 		$items = @scandir( $dir_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $items ) {
-			return;
+			return false;
 		}
 
 		foreach ( $items as $item ) {
@@ -817,9 +826,10 @@ class AFGP_Scanner {
 			}
 			$full_path = $dir_path . DIRECTORY_SEPARATOR . $item;
 			if ( is_dir( $full_path ) ) {
-				self::ensure_variants_recursive( $full_path );
+				$ok = self::ensure_variants_recursive( $full_path ) && $ok;
 			}
 		}
+		return $ok;
 	}
 
 	/**
@@ -1043,8 +1053,15 @@ class AFGP_Scanner {
 		}
 
 		if ( $is_file ) {
-			AFGP_Image_Sizes::rename_for_image( $parent_dir, $current_name, $clean_name );
-			AFGP_Manifest::handle_image_rename( $parent_dir, $current_name, $clean_name );
+			if ( ! AFGP_Manifest::handle_image_rename( $parent_dir, $current_name, $clean_name ) ) {
+				$restored = $wp_filesystem->move( $new_full_path, $real_target, false );
+				return new WP_Error( 'afgp_rename_metadata', $restored
+					? __( 'Could not save metadata. Original name restored. Refresh before retrying.', 'admiror-folder-gallery' )
+					: __( 'File renamed but metadata is unchanged. Restore the original filename before refreshing.', 'admiror-folder-gallery' ) );
+			}
+			if ( ! AFGP_Image_Sizes::rename_for_image( $parent_dir, $current_name, $clean_name ) ) {
+				return new WP_Error( 'afgp_partial_rename', __( 'File renamed. Refresh and regenerate previews.', 'admiror-folder-gallery' ) );
+			}
 		}
 
 		$parent_rel = dirname( $relative_path );
