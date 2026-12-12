@@ -98,7 +98,7 @@ class AFGP_Scanner {
 			if (
 				'.' === $item[0] ||
 				AFGP_Manifest::FILENAME === $item ||
-				AFGP_Image_Sizes::is_generated_variant( $item )
+				( is_file( $real_target . DIRECTORY_SEPARATOR . $item ) && AFGP_Image_Sizes::is_generated_variant( $item ) )
 			) {
 				continue;
 			}
@@ -526,6 +526,10 @@ class AFGP_Scanner {
 				$clean_name = 'image';
 			}
 
+			if ( AFGP_Image_Sizes::is_generated_variant( $clean_name ) ) {
+				$errors[] = sprintf( __( 'Rename %s before uploading. The suffixes -afgp-small and -afgp-medium are reserved for previews.', 'admiror-folder-gallery' ), $original_name );
+				continue;
+			}
 			$unique_name = wp_unique_filename( $real_target, $clean_name );
 			$destination = $real_target . DIRECTORY_SEPARATOR . $unique_name;
 
@@ -999,6 +1003,10 @@ class AFGP_Scanner {
 				'afgp_invalid_new_name',
 				__( 'Please enter a valid name.', 'admiror-folder-gallery' )
 			);
+		}
+
+		if ( $is_file && ( AFGP_Image_Sizes::is_generated_variant( $clean_name ) || ! AFGP_Manifest::is_supported_image_file( $clean_name ) ) ) {
+			return new WP_Error( 'afgp_reserved_name', __( 'Use an image filename without the reserved -afgp-small or -afgp-medium suffix.', 'admiror-folder-gallery' ) );
 		}
 
 		$current_name = basename( $real_target );

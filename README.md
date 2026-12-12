@@ -23,3 +23,6 @@ Free and open-source WordPress plugin that creates responsive galleries directly
 1. Upload the plugin folder to `/wp-content/plugins/` or install it through WordPress.
 2. Activate **Admiror Folder Gallery** in the Plugins menu.
 3. Manage folders, images, themes, and settings from the **Admiror Folder Gallery** admin menu.
+## Original filenames
+
+Reserve the suffixes `-afgp-small` and `-afgp-medium` before the extension for generated previews. Rename matching originals before uploading or copying them into storage. ZIP import and scans skip these names, and regeneration may replace them.

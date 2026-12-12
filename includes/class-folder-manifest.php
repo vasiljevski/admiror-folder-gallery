@@ -604,7 +604,7 @@ class AFGP_Manifest {
 				if ( '.' === $entry || '..' === $entry ) {
 					continue;
 				}
-				if ( is_file( $safe_dir . DIRECTORY_SEPARATOR . $entry ) && self::is_supported_image_file( $entry ) ) {
+				if ( is_file( $safe_dir . DIRECTORY_SEPARATOR . $entry ) && ! AFGP_Image_Sizes::is_generated_variant( $entry ) && self::is_supported_image_file( $entry ) ) {
 					$disk_images[] = $entry;
 				}
 			}

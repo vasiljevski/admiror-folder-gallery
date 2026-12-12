@@ -183,7 +183,7 @@ class AFGP_Frontend_Shortcode {
 				continue;
 			}
 
-			if ( $has_sizes_class && AFGP_Image_Sizes::is_generated_variant( $item ) ) {
+			if ( $has_sizes_class && is_file( $real_current_dir . DIRECTORY_SEPARATOR . $item ) && AFGP_Image_Sizes::is_generated_variant( $item ) ) {
 				continue;
 			}
 
