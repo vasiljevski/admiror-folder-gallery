@@ -1,0 +1,59 @@
+name: Gallery compatibility
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  wordpress:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.2', '8.4']
+        editor: [gd, imagick]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: gallery
+          MYSQL_DATABASE: wordpress
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -pgallery" --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: gd, imagick, mysqli, zip
+          tools: wp-cli
+      - run: |
+          find . -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/regression.php
+          php tests/themes.php
+      - name: WordPress integration
+        env:
+          AFGP_EDITOR: ${{ matrix.editor }}
+        run: |
+          export AFGP_WP="$RUNNER_TEMP/wordpress"
+          wp core download --version=7.1 --path="$AFGP_WP"
+          wp config create --path="$AFGP_WP" --dbname=wordpress --dbuser=root --dbpass=gallery --dbhost=127.0.0.1
+          wp core install --path="$AFGP_WP" --url=http://localhost --title=Gallery --admin_user=test --admin_email=test@example.org --skip-email
+          php tests/wordpress.php
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - run: |
+          node tests/admin.cjs
+          node tests/vendor.cjs
+          npm install --no-save playwright-core@1.66.0
+          npx playwright-core install --with-deps ${{ matrix.engine }}
+          BROWSER_ENGINE=${{ matrix.engine }} node tests/browser.cjs

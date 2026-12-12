@@ -30,3 +30,12 @@ Reserve the suffixes `-afgp-small` and `-afgp-medium` before the extension for g
 ## Regression checks
 
 Run `php tests/regression.php` with ext-zip and `php tests/themes.php` from the plugin root. These CLI tests use temporary storage and WordPress stand-ins. They check archive contents, gallery operations, metadata, shortcodes and theme activation. Run upload and import checks on a WordPress site to exercise HTTP file handling.
+
+### Compatibility checks
+
+The [CI workflow](.github/workflows/compatibility.yml) targets WordPress 7.1 with MySQL, PHP 7.4, 8.2 and 8.4, and both GD and Imagick. It also runs browser tests in Chromium, Firefox and WebKit. Consult the job results for each commit.
+
+- Point `AFGP_WP` at a disposable installed WordPress root and run `php tests/wordpress.php`. The plugin initializes storage and synchronizes bundled themes. GD creates the fixture. Set `AFGP_EDITOR` to `gd` or `imagick` to select the resize implementation.
+- Run `node tests/admin.cjs` and `node tests/vendor.cjs` with Node 24.
+- Install playwright-core 1.66.0 and its selected browser, then run `node tests/browser.cjs`. The default engine is Chromium. Set `BROWSER_ENGINE` to change it or `BROWSER_CHANNEL=msedge` to use installed Edge. Set `PHP_BINARY` if PHP is outside PATH.
+- Run `php tests/render.php 500` to time four templates with 500 synthetic images each, excluding WordPress startup, filesystem scans and browser rendering.

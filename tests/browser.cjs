@@ -1,10 +1,10 @@
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { chromium } = require('playwright-core');
+const engine = require('playwright-core')[process.env.BROWSER_ENGINE || 'chromium'];
 
 async function run() {
-	const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL, headless: true });
+	const browser = await engine.launch({ channel: process.env.BROWSER_CHANNEL, headless: true });
 	try {
 		const page = await browser.newPage();
 		page.setDefaultTimeout(5000);
