@@ -26,3 +26,7 @@ Free and open-source WordPress plugin that creates responsive galleries directly
 ## Original filenames
 
 Reserve the suffixes `-afgp-small` and `-afgp-medium` before the extension for generated previews. Rename matching originals before uploading or copying them into storage. ZIP import and scans skip these names, and regeneration may replace them.
+
+## Regression checks
+
+Run `php tests/regression.php` with ext-zip and `php tests/themes.php` from the plugin root. These CLI tests use temporary storage and WordPress stand-ins. They check archive contents, gallery operations, metadata, shortcodes and theme activation. Run upload and import checks on a WordPress site to exercise HTTP file handling.
