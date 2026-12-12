@@ -3,6 +3,11 @@ if ( PHP_SAPI !== 'cli' ) {
 	exit;
 }
 define( 'ABSPATH', __DIR__ . '/' );
+require dirname( __DIR__ ) . '/includes/class-image-sizes.php';
+if ( isset( $argv[1] ) ) {
+	ob_start( static function () { return ''; }, 65536 );
+}
+$started = microtime( true );
 require dirname( __DIR__ ) . '/includes/trait-theme-operations.php';
 require dirname( __DIR__ ) . '/includes/class-lightbox-theme-manager.php';
 function esc_attr( $s ) { return htmlspecialchars( $s, ENT_QUOTES ); }
@@ -18,11 +23,20 @@ function wp_json_encode( $v ) { return json_encode( $v ); }
 
 $images = array();
 foreach ( range( 1, (int) ( $argv[1] ?? 4 ) ) as $i ) {
-	$images[] = array( 'name' => "$i.gif", 'url' => "https://gallery.test/$i.gif", 'title' => "Photo $i", 'description' => '' );
+	$images[] = array( 'name' => "$i.gif", 'url' => "https://gallery.test/$i.gif", 'title' => "Photo $i", 'description' => '',
+		'variants' => array(
+			'small' => array( 'width' => 320, 'url' => "https://gallery.test/s-$i.gif" ),
+			'medium' => array( 'width' => 900, 'url' => "https://gallery.test/m-$i.gif" ),
+		),
+	);
 }
 foreach ( array( 'simple', 'masonry', 'swiper', 'stpageflip' ) as $name ) {
 	$gallery_data = array( 'images' => $images, 'group_id' => $name, 'lightbox' => 'glightbox' );
 	include dirname( __DIR__ ) . "/gallery-themes/$name/template.php";
 	$lightbox_data = array( 'group_id' => $name );
 	include dirname( __DIR__ ) . '/lightbox-themes/glightbox/template.php';
+}
+if ( isset( $argv[1] ) ) {
+	ob_end_clean();
+	fprintf( STDERR, "%d images per theme, %.1f ms across four templates, %.1f MiB peak\n", count( $images ), ( microtime( true ) - $started ) * 1000, memory_get_peak_usage( true ) / 1048576 );
 }

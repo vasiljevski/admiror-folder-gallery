@@ -163,7 +163,7 @@ call_user_func(
 							$img_url   = isset( $image['url'] ) ? trim( (string) $image['url'] ) : '';
 							$img_name  = isset( $image['name'] ) ? trim( (string) $image['name'] ) : '';
 
-							$medium_url = '';
+							$medium_url = $image['variants']['medium']['url'] ?? '';
 							foreach ( array( 'medium_url', 'mediumUrl', 'medium', 'thumb_medium', 'thumbnail_medium' ) as $m_key ) {
 								if ( ! empty( $image[ $m_key ] ) && is_string( $image[ $m_key ] ) ) {
 									$medium_url = trim( $image[ $m_key ] );
@@ -215,7 +215,7 @@ call_user_func(
 							<div class="<?php echo esc_attr( $page_classes ); ?>" data-density="<?php echo esc_attr( $density_attr ); ?>">
 								<div class="afgp-theme-flipbook__page-inner">
 									<div class="afgp-theme-flipbook__media">
-										<img
+										<img<?php AFGP_Image_Sizes::responsive_attributes( $image, '(max-width: 768px) 100vw, 50vw' ); ?>
 											class="afgp-theme-flipbook__img"
 											src="<?php echo esc_url( $display_img_url ); ?>"
 											alt="<?php echo esc_attr( $img_alt ); ?>"

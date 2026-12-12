@@ -124,7 +124,7 @@ class AFGP_Gallery_Theme_Manager {
 		$gallery_data['theme_settings'] = self::get_theme_settings( $theme['slug'] );
 
 		$requested_lightbox = isset( $gallery_data['requested_lightbox'] ) ? (string) $gallery_data['requested_lightbox'] : '';
-		$lightbox_theme     = class_exists( 'AFGP_Lightbox_Theme_Manager' )
+		$lightbox_theme     = ! empty( $theme['supports_lightbox'] ) && class_exists( 'AFGP_Lightbox_Theme_Manager' )
 			? AFGP_Lightbox_Theme_Manager::resolve_active_for_gallery( $requested_lightbox )
 			: null;
 

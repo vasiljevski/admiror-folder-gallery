@@ -24,6 +24,9 @@ async function run() {
 		}
 		assert.deepEqual(errors, []);
 		assert.equal(await page.locator('.afgp-gallery img:not([alt]), .afgp-gallery img[alt=""]').count(), 0);
+		assert.equal(await page.locator('.afgp-gallery img:not([srcset])').count(), 0);
+		assert.match(await page.locator('.afgp-theme-simple img').first().evaluate(img => img.currentSrc), /s-1.gif/);
+		assert(await page.locator('.afgp-gallery img[loading="lazy"]').count() >= 8);
 		for (const theme of ['simple', 'masonry']) {
 			const link = page.locator('.afgp-theme-' + theme + ' a[data-afgp-lightbox-item]').first();
 			await link.focus();

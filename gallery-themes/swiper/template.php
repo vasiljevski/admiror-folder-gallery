@@ -155,9 +155,9 @@ call_user_func(
 							?>
 							<div class="swiper-slide afgp-theme-swiper__slide">
 								<figure class="afgp-theme-swiper__card">
-									<img
+									<img<?php AFGP_Image_Sizes::responsive_attributes( $image, '100vw' ); ?>
 										class="afgp-theme-swiper__img"
-										src="<?php echo esc_url( $img_url ); ?>"
+										src="<?php echo esc_url( $image['variants']['medium']['url'] ?? $img_url ); ?>"
 										alt="<?php echo esc_attr( $img_alt ); ?>"
 										<?php echo 0 === $index ? '' : 'loading="lazy"'; ?>
 									/>

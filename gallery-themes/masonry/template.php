@@ -127,7 +127,7 @@ call_user_func(
 							?>
 						>
 							<div class="afgp-theme-masonry__media">
-								<img class="afgp-theme-masonry__img" src="<?php echo esc_url( $display_src ); ?>" alt="<?php echo esc_attr( $alt_text ); ?>" loading="lazy" />
+								<img<?php AFGP_Image_Sizes::responsive_attributes( $image, '(max-width: 576px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 34vw, ' . ceil( 100 / $afgp_cols ) . 'vw' ); ?> class="afgp-theme-masonry__img" src="<?php echo esc_url( $display_src ); ?>" alt="<?php echo esc_attr( $alt_text ); ?>" loading="lazy" />
 							</div>
 
 							<?php if ( $has_caption ) : ?>

@@ -6,6 +6,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class AFGP_Image_Sizes {
 
+	/** Emit a width descriptor once per distinct preview size. */
+	public static function responsive_attributes( array $image, $sizes ) {
+		$candidates = array();
+		foreach ( array( 'small', 'medium' ) as $key ) {
+			$variant = $image['variants'][ $key ] ?? array();
+			$width = (int) ( $variant['width'] ?? 0 );
+			if ( $width > 0 && ! empty( $variant['url'] ) ) {
+				$candidates[ $width ] = esc_url( $variant['url'] ) . ' ' . $width . 'w';
+			}
+		}
+		if ( count( $candidates ) > 1 ) {
+			printf( ' srcset="%s" sizes="%s"', esc_attr( implode( ', ', $candidates ) ), esc_attr( $sizes ) );
+		}
+	}
+
+
 	const OPTION_SMALL_HEIGHT  = 'afgp_small_height';
 	const OPTION_MEDIUM_HEIGHT = 'afgp_medium_height';
 	const OPTION_MAX_IMAGE_MP  = 'afgp_max_image_mp';

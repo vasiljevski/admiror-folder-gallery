@@ -341,6 +341,7 @@ class AFGP_Theme_Workspace_Helper {
 			$meta['has_style']       = ! empty( $styles );
 			$meta['has_script']      = ! empty( $scripts );
 			$meta['screenshot_url']  = $screenshot_url;
+			$meta['supports_lightbox'] = $decoded['supports_lightbox'] ?? true;
 			$meta['settings_schema'] = self::parse_settings_schema( $decoded );
 			$meta['has_settings']    = ! empty( $meta['settings_schema'] );
 			$themes[ $slug ]         = $meta;
