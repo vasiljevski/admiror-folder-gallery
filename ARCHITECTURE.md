@@ -13,7 +13,7 @@
 * **`class-storage.php`** — Manages plugin storage under `wp_upload_dir()` (`admiror-folder-gallery/galleries`, `gallery-themes`, `lightbox-themes`), enforces strict `realpath()` path validation with trailing directory separators, writes `index.html` protection files, and syncs bundled themes using `WP_Filesystem`.
 * **`class-zip-importer.php`** — Validates ZIP paths, blocks unsafe paths and disallowed/executable entries, streams/imports gallery archives into `uploads/admiror-folder-gallery/galleries`, merges `manifest.json` metadata, and installs theme ZIP archives into `uploads/admiror-folder-gallery/{gallery-themes|lightbox-themes}`.
 * **`class-folder-scanner.php`** — Scans folders and image files on disk, sorts items (`custom`, `name_asc`, `name_desc`, `date_desc`, `date_asc`), syncs with `manifest.json`, and handles folder/image operations.
-* **`class-uploader.php`** — Contains upload adapters for `AFGP_Scanner`. The admin menu currently registers and handles both upload actions directly.
+* **`class-uploader.php`** — Registers both gallery upload actions and delegates image and ZIP processing to `AFGP_Scanner`.
 * **`class-folder-manifest.php`** — Reads, sanitizes (`wp_kses` / `sanitize_text_field`), syncs, and writes `manifest.json` via `WP_Filesystem` strictly within validated gallery directories (`AFGP_Storage::resolve_safe_gallery_dir()`), storing folder/image titles, descriptions, sorting mode, `custom_order`, and `sizes_meta`.
 * **`class-image-sizes.php`** — Manages `small` and `medium` image variants, height/megapixel settings, variant detection, and regeneration.
 * **`class-settings.php`** — Manages plugin options (`afgp_show_breadcrumb`, `afgp_show_subfolders`) and boolean flag parsing.

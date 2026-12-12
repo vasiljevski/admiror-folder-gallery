@@ -586,13 +586,16 @@ class AFGP_Scanner {
 			$destination = $real_saved;
 			$unique_name = basename( $destination );
 
-			AFGP_Image_Sizes::generate_for_image( $destination, true );
+			$sizes = AFGP_Image_Sizes::generate_for_image( $destination, true );
+			if ( ! $sizes['small'] || ! $sizes['medium'] ) {
+				$errors[] = sprintf( __( 'Uploaded %s without all previews. Check dimensions and regenerate sizes.', 'admiror-folder-gallery' ), $unique_name );
+			}
 			$uploaded++;
 			$uploaded_names[] = $unique_name;
 		}
 
-		if ( $uploaded > 0 ) {
-			AFGP_Manifest::ensure_images_registered( $real_target, $uploaded_names );
+		if ( $uploaded > 0 && ! AFGP_Manifest::ensure_images_registered( $real_target, $uploaded_names ) ) {
+			$errors[] = __( 'Images uploaded. Could not register metadata. Refresh the folder to retry.', 'admiror-folder-gallery' );
 		}
 
 		if ( 0 === $uploaded && ! empty( $errors ) ) {
