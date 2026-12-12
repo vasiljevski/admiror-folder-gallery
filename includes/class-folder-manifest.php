@@ -473,7 +473,7 @@ class AFGP_Manifest {
 	}
 
 	/**
-	 * Write manifest.json safely via WP_Filesystem.
+	 * Write manifest.json with a local lock and revision check.
 	 *
 	 * @param string $dir_path Real directory path on disk.
 	 * @param array  $manifest Manifest data.

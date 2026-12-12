@@ -300,6 +300,7 @@ class AFGP_Zip_Importer {
 
 		$wp_filesystem = self::get_filesystem();
 		$stats         = array(
+			'errors' => array(),
 			'images_imported' => 0,
 			'folders_created' => 0,
 			'skipped_files'   => 0,
@@ -399,7 +400,10 @@ class AFGP_Zip_Importer {
 				continue;
 			}
 
-			AFGP_Image_Sizes::generate_for_image( $dest_file, true );
+			$sizes = AFGP_Image_Sizes::generate_for_image( $dest_file, true );
+			if ( ! $sizes['small'] || ! $sizes['medium'] ) {
+				$stats['errors'][] = sprintf( __( 'Imported %s without all previews. Check dimensions and regenerate sizes.', 'admiror-folder-gallery' ), $unique_name );
+			}
 			$stats['images_imported']++;
 
 			if ( ! isset( $imported_by_dir[ $dest_dir ] ) ) {
@@ -414,7 +418,9 @@ class AFGP_Zip_Importer {
 		foreach ( $all_manifest_dirs as $dir_path ) {
 			$name_map = isset( $imported_by_dir[ $dir_path ] ) ? $imported_by_dir[ $dir_path ] : array();
 			$parsed   = isset( $manifests_by_dir[ $dir_path ] ) ? $manifests_by_dir[ $dir_path ] : null;
-			self::apply_imported_manifest( $dir_path, $parsed, $name_map );
+			if ( ! self::apply_imported_manifest( $dir_path, $parsed, $name_map ) ) {
+				$stats['errors'][] = sprintf( __( 'Could not merge metadata for %s. Keep the ZIP and review the folder before retrying.', 'admiror-folder-gallery' ), basename( $dir_path ) );
+			}
 		}
 
 		return $stats;
@@ -793,9 +799,7 @@ class AFGP_Zip_Importer {
 			}
 		}
 
-		if ( $changed ) {
-			AFGP_Manifest::write( $dest_dir, $manifest );
-		}
+		return ! isset( $manifest['_error'] ) && ( ! $changed || AFGP_Manifest::write( $dest_dir, $manifest ) );
 	}
 
 	/**

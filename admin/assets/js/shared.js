@@ -43,7 +43,7 @@
 			if (!response.ok) {
 				var serverMsg = (parsed && parsed.data && parsed.data.message)
 					? parsed.data.message
-					: ('HTTP ' + response.status + (rawText ? ': ' + rawText.slice(0, 240) : ''));
+					: (fallback + ' (HTTP ' + response.status + ')');
 				throw new Error(serverMsg || fallback);
 			}
 			if (!parsed) {

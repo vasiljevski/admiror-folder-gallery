@@ -76,7 +76,7 @@ class AFGP_Gallery_Controller {
 		$resolved    = $this->resolve_valid_gallery_dir( $target_path, 'afgp_invalid_zip_path' );
 
 		if ( is_wp_error( $resolved ) ) {
-			wp_send_json_error( array( 'message' => $resolved->get_error_message() ), 400 );
+			AFGP_Ajax_Errors::send( $resolved );
 		}
 
 		$real_target = $resolved['real_target'];
@@ -174,12 +174,12 @@ class AFGP_Gallery_Controller {
 		$resolved    = $this->resolve_valid_gallery_dir( $target_path );
 
 		if ( is_wp_error( $resolved ) ) {
-			wp_send_json_error( array( 'message' => $resolved->get_error_message() ), 400 );
+			AFGP_Ajax_Errors::send( $resolved );
 		}
 
 		$updated = AFGP_Manifest::update_sorting( $resolved['real_target'], $sorting, null );
 		if ( is_wp_error( $updated ) ) {
-			wp_send_json_error( array( 'message' => $updated->get_error_message() ), 400 );
+			AFGP_Ajax_Errors::send( $updated );
 		}
 
 		wp_send_json_success( $updated );
@@ -214,7 +214,7 @@ class AFGP_Gallery_Controller {
 
 		$resolved = $this->resolve_valid_gallery_dir( $target_path );
 		if ( is_wp_error( $resolved ) ) {
-			wp_send_json_error( array( 'message' => $resolved->get_error_message() ), 400 );
+			AFGP_Ajax_Errors::send( $resolved );
 		}
 
 		$real_target  = $resolved['real_target'];
@@ -223,7 +223,7 @@ class AFGP_Gallery_Controller {
 		$updated      = AFGP_Manifest::update_sorting( $real_target, $next_sorting, $clean_order );
 
 		if ( is_wp_error( $updated ) ) {
-			wp_send_json_error( array( 'message' => $updated->get_error_message() ), 400 );
+			AFGP_Ajax_Errors::send( $updated );
 		}
 
 		wp_send_json_success( $updated );
@@ -251,10 +251,7 @@ class AFGP_Gallery_Controller {
 		);
 
 		if ( is_wp_error( $result ) ) {
-			wp_send_json_error(
-				array( 'message' => $result->get_error_message() ),
-				400
-			);
+			AFGP_Ajax_Errors::send( $result );
 		}
 
 		wp_send_json_success( $result );
@@ -282,10 +279,7 @@ class AFGP_Gallery_Controller {
 		$saved = AFGP_Scanner::save_details( $target_path, $kind, $title, $description );
 
 		if ( is_wp_error( $saved ) ) {
-			wp_send_json_error(
-				array( 'message' => $saved->get_error_message() ),
-				400
-			);
+			AFGP_Ajax_Errors::send( $saved );
 		}
 
 		wp_send_json_success( $saved );
@@ -311,7 +305,7 @@ class AFGP_Gallery_Controller {
 		}
 
 		if ( is_wp_error( $result ) ) {
-			wp_send_json_error( array( 'message' => $result->get_error_message() ), 400 );
+			AFGP_Ajax_Errors::send( $result );
 		}
 
 		$date_format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
@@ -393,10 +387,7 @@ class AFGP_Gallery_Controller {
 		$result = AFGP_Scanner::delete_items( $paths );
 
 		if ( is_wp_error( $result ) ) {
-			wp_send_json_error(
-				array( 'message' => $result->get_error_message() ),
-				400
-			);
+			AFGP_Ajax_Errors::send( $result );
 		}
 
 		wp_send_json_success( $result );
@@ -418,10 +409,7 @@ class AFGP_Gallery_Controller {
 		$created = AFGP_Scanner::create_folder( $parent_path, $folder_name );
 
 		if ( is_wp_error( $created ) ) {
-			wp_send_json_error(
-				array( 'message' => $created->get_error_message() ),
-				400
-			);
+			AFGP_Ajax_Errors::send( $created );
 		}
 
 		wp_send_json_success( $created );
@@ -506,10 +494,7 @@ class AFGP_Gallery_Controller {
 		$renamed = AFGP_Scanner::rename_item( $target_path, $new_name );
 
 		if ( is_wp_error( $renamed ) ) {
-			wp_send_json_error(
-				array( 'message' => $renamed->get_error_message() ),
-				400
-			);
+			AFGP_Ajax_Errors::send( $renamed );
 		}
 
 		wp_send_json_success( $renamed );

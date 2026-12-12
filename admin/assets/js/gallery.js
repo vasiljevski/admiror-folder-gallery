@@ -710,15 +710,6 @@
 				})
 				.catch(function (err) {
 					setLoading(false);
-					if (isInitialSavedFallback) {
-						saveLastFolderToStorage('');
-						loadFolder('', {
-							clearSelectionOnLoad: true,
-							skipUnsavedCheck: true,
-							fallbackToRootOnMissing: false,
-						});
-						return;
-					}
 					window.alert(err && err.message ? err.message : (i18n.unknownError || 'Could not load folder contents.'));
 				});
 		}
@@ -1085,6 +1076,9 @@
 				.then(function (payload) {
 					if (!payload || !payload.success) {
 						throw new Error((payload && payload.data && payload.data.message) || i18n.zipError || 'Error');
+					}
+					if (payload.data && payload.data.errors && payload.data.errors.length) {
+						window.alert(payload.data.errors.join('\n'));
 					}
 					if (payload.data && typeof payload.data.skipped_files === 'number' && payload.data.skipped_files > 0) {
 						var statsTpl = i18n.zipImportStats || 'Imported %1$s image(s) and %2$s folder(s). Skipped files: %3$s';

@@ -41,6 +41,7 @@ class AFGP_Plugin {
 		require_once AFGP_PATH . 'includes/class-lightbox-theme-manager.php';
 		require_once AFGP_PATH . 'includes/class-settings.php';
 		require_once AFGP_PATH . 'includes/class-frontend-shortcode.php';
+		require_once AFGP_PATH . 'includes/class-ajax-errors.php';
 		require_once AFGP_PATH . 'includes/class-uploader.php';
 		require_once AFGP_PATH . 'admin/class-gallery-controller.php';
 		require_once AFGP_PATH . 'admin/class-theme-controller.php';

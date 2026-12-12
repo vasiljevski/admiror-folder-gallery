@@ -54,10 +54,7 @@ class AFGP_Uploader {
 		$result      = AFGP_Scanner::upload_images( $target_path, $normalized_files );
 
 		if ( is_wp_error( $result ) ) {
-			wp_send_json_error(
-				array( 'message' => $result->get_error_message() ),
-				400
-			);
+			AFGP_Ajax_Errors::send( $result );
 		}
 
 		wp_send_json_success( $result );
@@ -101,10 +98,7 @@ class AFGP_Uploader {
 		$result      = AFGP_Scanner::upload_zip( $target_path, $file );
 
 		if ( is_wp_error( $result ) ) {
-			wp_send_json_error(
-				array( 'message' => $result->get_error_message() ),
-				400
-			);
+			AFGP_Ajax_Errors::send( $result );
 		}
 
 		wp_send_json_success( $result );
