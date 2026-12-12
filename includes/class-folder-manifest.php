@@ -273,6 +273,7 @@ class AFGP_Manifest {
 						}
 					}
 					unset( $manifest['_error'] );
+					$manifest['_revision'] = hash( 'sha256', $raw );
 					if ( isset( $decoded['title'] ) && is_scalar( $decoded['title'] ) ) {
 						$manifest['title'] = sanitize_text_field( (string) $decoded['title'] );
 					}
@@ -371,7 +372,11 @@ class AFGP_Manifest {
 		$manifest['custom_order'] = $synced_order;
 
 		if ( $write_if_changed && $changed ) {
-			self::write( $safe_dir, $manifest );
+			if ( ! self::write( $safe_dir, $manifest ) ) {
+				$manifest['_error'] = __( 'Manifest synchronization failed. Refresh to reload changes and check folder permissions.', 'admiror-folder-gallery' );
+			} else {
+				return self::read_raw_manifest( $safe_dir );
+			}
 		}
 
 		return $manifest;
@@ -519,7 +524,33 @@ class AFGP_Manifest {
 		$file_path = $safe_dir . DIRECTORY_SEPARATOR . self::FILENAME;
 		$chmod     = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
 
-		return false !== $wp_filesystem->put_contents( $file_path, $json . PHP_EOL, $chmod );
+		// Use a stable lock file because replacing the manifest changes its inode.
+		$lock = @fopen( $safe_dir . DIRECTORY_SEPARATOR . '.afgp.lock', 'c' );
+		if ( ! $lock ) {
+			return false;
+		}
+		$temp = null;
+		try {
+			if ( ! flock( $lock, LOCK_EX ) ) {
+				return false;
+			}
+			clearstatcache( true, $file_path );
+			$current = file_exists( $file_path ) ? hash_file( 'sha256', $file_path ) : null;
+			if ( $current !== ( $manifest['_revision'] ?? null ) ) {
+				return false;
+			}
+			$temp = tempnam( $safe_dir, '.afgp-' );
+			$bytes = $json . PHP_EOL;
+			if ( ! $temp || dirname( $temp ) !== $safe_dir || strlen( $bytes ) !== file_put_contents( $temp, $bytes ) ) {
+				return false;
+			}
+			return chmod( $temp, $chmod ) && @rename( $temp, $file_path );
+		} finally {
+			if ( $temp && file_exists( $temp ) ) {
+				wp_delete_file( $temp );
+			}
+			fclose( $lock );
+		}
 	}
 
 	/**
@@ -565,6 +596,9 @@ class AFGP_Manifest {
 
 		$disk_images = array();
 		$entries     = @scandir( $safe_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( false === $entries ) {
+			return new WP_Error( 'afgp_scan_failed', __( 'Cannot list images to update metadata.', 'admiror-folder-gallery' ) );
+		}
 		if ( is_array( $entries ) ) {
 			foreach ( $entries as $entry ) {
 				if ( '.' === $entry || '..' === $entry ) {
