@@ -267,7 +267,15 @@ class AFGP_Admin_Menu {
 		}
 
 		$target_path = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
-		$result      = AFGP_Scanner::regenerate_folder_sizes( $target_path );
+		$result      = AFGP_Scanner::regenerate_folder_sizes(
+			$target_path,
+			empty( $_POST['automatic'] ),
+			array(
+				'offset' => absint( $_POST['offset'] ?? 0 ),
+				'signature' => sanitize_text_field( wp_unslash( $_POST['signature'] ?? '' ) ),
+				'incomplete' => ! empty( $_POST['incomplete'] ),
+			)
+		);
 
 		if ( is_wp_error( $result ) ) {
 			wp_send_json_error(
@@ -541,6 +549,7 @@ class AFGP_Admin_Menu {
 				'path'         => trim( str_replace( '\\', '/', $relative_path ), '/' ),
 				'sorting'      => isset( $result['sorting'] ) ? $result['sorting'] : 'custom',
 				'custom_order' => isset( $result['custom_order'] ) ? $result['custom_order'] : array(),
+				'needs_sizes' => $result['needs_sizes'],
 				'folders'      => $folders,
 				'images'       => $images,
 			)

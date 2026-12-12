@@ -917,6 +917,9 @@
 					updateNavShortcode(state.currentPath);
 					renderListing(payload.data);
 					setLoading(false);
+					if (payload.data.needs_sizes && !opts.sizesProcessed) {
+						regenerateCurrentFolderSizes(true);
+					}
 				})
 				.catch(function (err) {
 					setLoading(false);
@@ -1041,33 +1044,48 @@
 			});
 		}
 
-		function regenerateCurrentFolderSizes() {
+		function regenerateCurrentFolderSizes(automatic) {
 			if (state.isLoading || !config.ajaxUrl || !config.nonce) {
 				return;
 			}
-
 			setLoading(true);
+			var progress = document.createElement('p');
+			progress.setAttribute('role', 'status');
+			explorer.parentNode.insertBefore(progress, explorer);
+			var totals = { generated: 0, skipped: 0, failed: 0 };
 
-			postAjax(
-				config.ajaxUrl,
-				config.nonce,
-				'afgp_regenerate_sizes',
-				{ path: state.currentPath },
-				i18n.regenError || 'Could not regenerate image sizes for this folder.'
-			)
-				.then(function (payload) {
+			function runBatch(offset, signature) {
+				return postAjax(config.ajaxUrl, config.nonce, 'afgp_regenerate_sizes', {
+					path: state.currentPath,
+					automatic: automatic === true ? 1 : 0,
+					offset: offset,
+					signature: signature,
+					incomplete: totals.failed || totals.skipped ? 1 : 0,
+				}, i18n.regenError).then(function (payload) {
 					if (!payload || !payload.success) {
-						throw new Error((payload && payload.data && payload.data.message) || i18n.regenError || 'Error');
+						throw new Error((payload && payload.data && payload.data.message) || i18n.regenError);
 					}
 					var counts = payload.data;
-					window.alert('Generated: ' + counts.generated + ', skipped: ' + counts.skipped + ', failed: ' + counts.failed);
-					setLoading(false);
-					loadFolder(state.currentPath, { skipUnsavedCheck: true });
-				})
-				.catch(function (err) {
-					setLoading(false);
-					window.alert(err && err.message ? err.message : (i18n.regenError || 'Could not regenerate image sizes for this folder.'));
+					Object.keys(totals).forEach(function (key) { totals[key] += counts[key]; });
+					progress.textContent = counts.next + ' / ' + counts.total;
+					if (counts.next < counts.total) {
+						return runBatch(counts.next, counts.signature);
+					}
 				});
+			}
+
+			runBatch(0, '').then(function () {
+				progress.remove();
+				setLoading(false);
+				if (!automatic || totals.failed) {
+					window.alert('Generated: ' + totals.generated + ', skipped: ' + totals.skipped + ', failed: ' + totals.failed);
+				}
+				loadFolder(state.currentPath, { skipUnsavedCheck: true, sizesProcessed: true });
+			}).catch(function (err) {
+				progress.remove();
+				setLoading(false);
+				window.alert(err.message || i18n.regenError);
+			});
 		}
 
 		function renameSelectedItem() {

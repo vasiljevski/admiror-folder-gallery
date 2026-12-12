@@ -130,7 +130,8 @@ class AFGP_Scanner {
 		if ( isset( $manifest['_error'] ) ) {
 			return new WP_Error( 'afgp_manifest_read', $manifest['_error'] );
 		}
-		AFGP_Image_Sizes::process_directory( $real_target, false, $manifest );
+		$needs_sizes = $manifest['sizes_meta']['small_height'] !== AFGP_Image_Sizes::get_small_height()
+			|| $manifest['sizes_meta']['medium_height'] !== AFGP_Image_Sizes::get_medium_height();
 
 		$folders = array();
 		foreach ( $raw_folders as $f ) {
@@ -206,9 +207,17 @@ class AFGP_Scanner {
 			? $manifest['custom_order']
 			: array();
 
+		foreach ( $images as $image ) {
+			if ( ! $image['too_large'] && ( ! $image['variants']['small']['exists'] || ! $image['variants']['medium']['exists'] ) ) {
+				$needs_sizes = true;
+				break;
+			}
+		}
+
 		self::sort_items( $folders, $images, $sorting, $custom_order );
 
 		return array(
+			'needs_sizes' => $needs_sizes && ! empty( $images ),
 			'folders'      => $folders,
 			'images'       => $images,
 			'sorting'      => $sorting,
@@ -325,7 +334,7 @@ class AFGP_Scanner {
 	 * @param string $relative_path Relative path inside galleries (empty for root).
 	 * @return array|WP_Error
 	 */
-	public static function regenerate_folder_sizes( $relative_path ) {
+	public static function regenerate_folder_sizes( $relative_path, $force = true, $batch = null ) {
 		$base_dir = AFGP_Storage::get_galleries_dir();
 		if ( is_wp_error( $base_dir ) ) {
 			return $base_dir;
@@ -344,7 +353,7 @@ class AFGP_Scanner {
 			);
 		}
 
-		return AFGP_Image_Sizes::process_directory( $real_target, true );
+		return AFGP_Image_Sizes::process_directory( $real_target, $force, null, $batch );
 	}
 
 	/**

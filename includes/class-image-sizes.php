@@ -404,7 +404,7 @@ class AFGP_Image_Sizes {
 	 * @param array|null $manifest Optional pre-loaded manifest array for this folder.
 	 * @return void
 	 */
-	public static function process_directory( $dir_path, $force = false, $manifest = null ) {
+	public static function process_directory( $dir_path, $force = false, $manifest = null, $batch = null ) {
 		$counts = array( 'generated' => 0, 'skipped' => 0, 'failed' => 0 );
 		$safe_dir = self::resolve_safe_gallery_path( $dir_path, true );
 		if ( false === $safe_dir || ! is_dir( $safe_dir ) ) {
@@ -427,6 +427,21 @@ class AFGP_Image_Sizes {
 		$items = @scandir( $safe_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $items ) {
 			return new WP_Error( 'afgp_scan_failed', __( 'Could not list gallery files.', 'admiror-folder-gallery' ) );
+		}
+
+		if ( is_array( $batch ) ) {
+			$items = array_values( array_filter( $items, static function ( $name ) use ( $safe_dir ) {
+				return '.' !== $name[0] && AFGP_Manifest::is_supported_image_file( $name )
+					&& ! self::is_generated_variant( $name ) && is_file( $safe_dir . DIRECTORY_SEPARATOR . $name );
+			} ) );
+			$signature = hash( 'sha256', serialize( array( $items, $cur_small, $cur_medium ) ) );
+			if ( $batch['offset'] && $batch['signature'] !== $signature ) {
+				return new WP_Error( 'afgp_changed', __( 'Gallery changed during processing. Refresh and retry.', 'admiror-folder-gallery' ) );
+			}
+			$counts['signature'] = $signature;
+			$counts['total'] = count( $items );
+			$items = array_slice( $items, $batch['offset'], 8 );
+			$counts['next'] = $batch['offset'] + count( $items );
 		}
 
 		$allowed_ext = array( 'jpg', 'jpeg', 'png', 'webp', 'gif' );
@@ -460,7 +475,8 @@ class AFGP_Image_Sizes {
 			}
 		}
 
-		if ( ! $counts['failed'] && ! $counts['skipped'] && ( $force_small || $force_medium ) ) {
+		$complete = null === $batch || ( ! $batch['incomplete'] && $counts['next'] === $counts['total'] );
+		if ( $complete && ! $counts['failed'] && ! $counts['skipped'] && ( $force_small || $force_medium ) ) {
 			if ( ! AFGP_Manifest::update_sizes_meta( $safe_dir, $cur_small, $cur_medium ) ) {
 				return new WP_Error( 'afgp_sizes_meta', __( 'Could not save gallery size settings.', 'admiror-folder-gallery' ) );
 			}
