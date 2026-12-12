@@ -742,9 +742,13 @@ class AFGP_Admin_Menu {
 		$fallback_to_root  = ! empty( $_POST['fallback_to_root'] );
 		$result            = AFGP_Scanner::scan( $relative_path );
 
-		if ( is_wp_error( $result ) && $fallback_to_root && '' !== trim( $relative_path, '/' ) ) {
+		if ( is_wp_error( $result ) && 'afgp_manifest_read' !== $result->get_error_code() && $fallback_to_root && '' !== trim( $relative_path, '/' ) ) {
 			$relative_path = '';
 			$result        = AFGP_Scanner::scan( '' );
+		}
+
+		if ( is_wp_error( $result ) ) {
+			wp_send_json_error( array( 'message' => $result->get_error_message() ), 400 );
 		}
 
 		$date_format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );

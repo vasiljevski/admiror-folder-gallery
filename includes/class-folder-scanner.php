@@ -127,6 +127,9 @@ class AFGP_Scanner {
 
 		$manifest = AFGP_Manifest::read_and_sync( $real_target, $disk_image_names, true );
 
+		if ( isset( $manifest['_error'] ) ) {
+			return new WP_Error( 'afgp_manifest_read', $manifest['_error'] );
+		}
 		AFGP_Image_Sizes::process_directory( $real_target, false, $manifest );
 
 		$folders = array();

@@ -255,11 +255,24 @@ class AFGP_Manifest {
 
 		$file_path = $safe_dir . DIRECTORY_SEPARATOR . self::FILENAME;
 
-		if ( is_file( $file_path ) && is_readable( $file_path ) ) {
+		if ( file_exists( $file_path ) ) {
+			$manifest['_error'] = __( 'Cannot read manifest.json. Check file permissions before retrying.', 'admiror-folder-gallery' );
+			if ( ! is_file( $file_path ) || ! is_readable( $file_path ) ) {
+				return $manifest;
+			}
 			$raw = file_get_contents( $file_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			if ( false !== $raw ) {
+				$manifest['_error'] = __( 'Invalid manifest.json. Repair the original or restore a backup before editing this gallery.', 'admiror-folder-gallery' );
+			}
 			if ( false !== $raw && '' !== trim( $raw ) ) {
 				$decoded = json_decode( $raw, true );
-				if ( is_array( $decoded ) ) {
+				if ( is_array( $decoded ) && '{' === substr( ltrim( $raw ), 0, 1 ) ) {
+					foreach ( array( 'images', 'custom_order', 'sizes_meta' ) as $field ) {
+						if ( array_key_exists( $field, $decoded ) && ! is_array( $decoded[ $field ] ) ) {
+							return $manifest;
+						}
+					}
+					unset( $manifest['_error'] );
 					if ( isset( $decoded['title'] ) && is_scalar( $decoded['title'] ) ) {
 						$manifest['title'] = sanitize_text_field( (string) $decoded['title'] );
 					}
@@ -305,6 +318,10 @@ class AFGP_Manifest {
 		$file_path = $safe_dir . DIRECTORY_SEPARATOR . self::FILENAME;
 		$changed   = ! file_exists( $file_path );
 		$manifest  = self::read_raw_manifest( $safe_dir );
+
+		if ( isset( $manifest['_error'] ) ) {
+			return $manifest;
+		}
 
 		$valid_disk_images = array_values(
 			array_filter(
@@ -458,6 +475,9 @@ class AFGP_Manifest {
 	 * @return bool
 	 */
 	public static function write( $dir_path, $manifest ) {
+		if ( isset( $manifest['_error'] ) ) {
+			return false;
+		}
 		$safe_dir = self::resolve_safe_dir( $dir_path );
 		if ( false === $safe_dir ) {
 			return false;
