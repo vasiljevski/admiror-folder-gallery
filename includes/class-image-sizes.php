@@ -331,6 +331,10 @@ class AFGP_Image_Sizes {
 		$small_dst = $dir . DIRECTORY_SEPARATOR . self::get_variant_filename( $filename, 'small' );
 		$med_dst   = $dir . DIRECTORY_SEPARATOR . self::get_variant_filename( $filename, 'medium' );
 
+		$source_time = filemtime( $safe_file );
+		$force_small  = $force_small || ( is_file( $small_dst ) && filemtime( $small_dst ) < $source_time );
+		$force_medium = $force_medium || ( is_file( $med_dst ) && filemtime( $med_dst ) < $source_time );
+
 		$need_small  = (bool) $force_small || ! is_file( $small_dst );
 		$need_medium = (bool) $force_medium || ! is_file( $med_dst );
 
@@ -553,6 +557,7 @@ class AFGP_Image_Sizes {
 	 * @return array{small: array, medium: array}
 	 */
 	public static function get_variants_info( $dir_path, $dir_url, $filename ) {
+		$source_time = @filemtime( $dir_path . DIRECTORY_SEPARATOR . $filename );
 		$info     = array();
 		$safe_dir = self::resolve_safe_gallery_path( $dir_path, true );
 
@@ -561,7 +566,7 @@ class AFGP_Image_Sizes {
 			$var_path = false !== $safe_dir ? $safe_dir . DIRECTORY_SEPARATOR . $var_name : '';
 			$safe_var = '' !== $var_path ? self::resolve_safe_gallery_path( $var_path, false ) : false;
 
-			if ( false !== $safe_var && is_file( $safe_var ) ) {
+			if ( false !== $safe_var && is_file( $safe_var ) && filemtime( $safe_var ) >= $source_time ) {
 				$mtime = @filemtime( $safe_var ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 				$dims  = function_exists( 'wp_getimagesize' ) ? @wp_getimagesize( $safe_var ) : @getimagesize( $safe_var ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 				$url   = trailingslashit( $dir_url ) . rawurlencode( $var_name );
