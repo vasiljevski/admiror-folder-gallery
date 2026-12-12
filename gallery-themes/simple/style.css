@@ -62,3 +62,8 @@
 	border: 1px solid #dcdcde;
 	border-radius: 3px;
 }
+
+.afgp-theme-simple :focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: 3px;
+}

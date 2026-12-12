@@ -1,0 +1,46 @@
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
+const { chromium } = require('playwright-core');
+
+async function run() {
+	const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL, headless: true });
+	try {
+		const page = await browser.newPage();
+		page.setDefaultTimeout(5000);
+		const errors = [];
+		page.on('pageerror', err => errors.push(err.message));
+		await page.route('https://gallery.test/**', route => route.fulfill({
+			contentType: 'image/gif',
+			body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64'),
+		}));
+		const html = execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname, 'render.php')], {encoding:'utf8'});
+		await page.setContent('<!doctype html><html lang="en"><body>' + html + '</body></html>');
+		for (const theme of ['gallery-themes/simple', 'gallery-themes/masonry', 'gallery-themes/swiper', 'gallery-themes/stpageflip', 'lightbox-themes/glightbox']) {
+			const root = path.join(__dirname, '..', theme);
+			const meta = require(path.join(root, 'theme.json'));
+			for (const file of meta.styles || []) await page.addStyleTag({path:path.join(root, file)});
+			for (const file of meta.scripts || []) await page.addScriptTag({path:path.join(root, file)});
+		}
+		assert.deepEqual(errors, []);
+		assert.equal(await page.locator('.afgp-gallery img:not([alt]), .afgp-gallery img[alt=""]').count(), 0);
+		for (const theme of ['simple', 'masonry']) {
+			const link = page.locator('.afgp-theme-' + theme + ' a[data-afgp-lightbox-item]').first();
+			await link.focus();
+			await page.keyboard.press('Enter');
+			await page.waitForSelector('.gclose:focus');
+			await page.keyboard.press('Escape');
+			await page.waitForSelector('.glightbox-container', {state:'detached'});
+			assert(await link.evaluate(el => el === document.activeElement));
+		}
+		await page.getByRole('button', {name:'Next slide'}).press('Enter');
+		await page.waitForFunction(() => document.querySelector('.swiper').swiper.realIndex === 1);
+		await page.getByRole('button', {name:'Next page'}).press('Enter');
+		await page.waitForFunction(() => !document.querySelector('.afgp-theme-flipbook__status').textContent.trim().startsWith('1 /'));
+		assert.deepEqual(errors, []);
+		console.log('PASS keyboard navigation and focus in', browser.version());
+	} finally {
+		await browser.close();
+	}
+}
+run().catch(err => { console.error(err); process.exitCode = 1; });

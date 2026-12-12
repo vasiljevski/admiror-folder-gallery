@@ -151,7 +151,7 @@ call_user_func(
 							$has_desc  = $show_desc && ( '' !== $img_desc );
 							$img_alt   = isset( $image['alt'] ) && '' !== trim( (string) $image['alt'] )
 								? trim( (string) $image['alt'] )
-								: $img_title;
+								: ( '' !== $img_title ? $img_title : $img_name );
 							?>
 							<div class="swiper-slide afgp-theme-swiper__slide">
 								<figure class="afgp-theme-swiper__card">
@@ -180,8 +180,8 @@ call_user_func(
 						<div class="swiper-pagination"></div>
 					<?php endif; ?>
 
-					<div class="swiper-button-prev" aria-label="<?php esc_attr_e( 'Previous slide', 'admiror-folder-gallery' ); ?>"></div>
-					<div class="swiper-button-next" aria-label="<?php esc_attr_e( 'Next slide', 'admiror-folder-gallery' ); ?>"></div>
+					<button type="button" class="swiper-button-prev" aria-label="<?php esc_attr_e( 'Previous slide', 'admiror-folder-gallery' ); ?>"></button>
+					<button type="button" class="swiper-button-next" aria-label="<?php esc_attr_e( 'Next slide', 'admiror-folder-gallery' ); ?>"></button>
 				</div>
 			<?php elseif ( empty( $folders ) ) : ?>
 				<p class="afgp-theme-swiper__empty"><?php esc_html_e( 'This folder is empty.', 'admiror-folder-gallery' ); ?></p>

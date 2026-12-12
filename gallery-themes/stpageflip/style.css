@@ -225,3 +225,7 @@
 	touch-action: pan-y pinch-zoom;
 	overscroll-behavior-x: contain;
 }
+.afgp-theme-flipbook :focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: 3px;
+}

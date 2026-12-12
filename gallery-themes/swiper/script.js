@@ -18,7 +18,7 @@
 			return;
 		}
 
-		var cfg = parseConfig(el.dataset.fgSwiper);
+		var cfg = parseConfig(el.dataset.afgpSwiper);
 		var slideCount = el.querySelectorAll('.swiper-slide').length;
 
 		var options = {
@@ -40,15 +40,19 @@
 			};
 		}
 
-		if (cfg.autoplay && slideCount > 1) {
+		if (cfg.autoplay && slideCount > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			options.autoplay = {
 				delay: 4000,
-				disableOnInteraction: false
+				disableOnInteraction: true,
+				pauseOnMouseEnter: true
 			};
 		}
 
 		var swiperInstance = new window.Swiper(el, options);
 		el.dataset.fgSwiperReady = '1';
+		if (options.autoplay) {
+			el.addEventListener('focusin', function () { swiperInstance.autoplay.stop(); });
+		}
 
 		if (options.autoHeight && swiperInstance) {
 			el.querySelectorAll('img').forEach(function (img) {

@@ -206,7 +206,7 @@ call_user_func(
 							$has_desc  = $show_desc && ( '' !== $img_desc );
 							$img_alt   = isset( $image['alt'] ) && '' !== trim( (string) $image['alt'] )
 								? trim( (string) $image['alt'] )
-								: $img_title;
+								: ( '' !== $img_title ? $img_title : $img_name );
 
 							$is_cover_page = $use_cover && ( 0 === $index || ( $total_pages - 1 ) === $index );
 							$density_attr  = $is_cover_page ? 'hard' : 'soft';

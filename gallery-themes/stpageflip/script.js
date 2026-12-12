@@ -39,7 +39,7 @@
 			return;
 		}
 
-		var cfg = parseConfig(stageEl.dataset.fgFlipbook);
+		var cfg = parseConfig(stageEl.dataset.afgpFlipbook);
 		var baseWidth = Number(cfg.width) > 0 ? Number(cfg.width) : 550;
 		var baseHeight = Number(cfg.height) > 0 ? Number(cfg.height) : 733;
 		var showCover = Boolean(cfg.showCover);

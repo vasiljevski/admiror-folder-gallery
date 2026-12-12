@@ -196,3 +196,7 @@
 	font-size: 0.8rem;
 	opacity: 0.78;
 }
+.afgp-theme-swiper :focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: 3px;
+}
