@@ -1,0 +1,18 @@
+{
+  "name": "Contact sheet",
+  "version": "1.0.0",
+  "author": "Admiror Folder Gallery",
+  "description": "A small gallery theme example.",
+  "supports_lightbox": false,
+  "styles": [
+    "style.css"
+  ],
+  "scripts": [],
+  "settings": {
+    "captions": {
+      "type": "boolean",
+      "label": "Show captions",
+      "default": true
+    }
+  }
+}

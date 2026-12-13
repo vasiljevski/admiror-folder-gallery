@@ -39,3 +39,5 @@ The [CI workflow](.github/workflows/compatibility.yml) targets WordPress 7.1 wit
 - Run `node tests/admin.cjs` and `node tests/vendor.cjs` with Node 24.
 - Install playwright-core 1.66.0 and its selected browser, then run `node tests/browser.cjs`. The default engine is Chromium. Set `BROWSER_ENGINE` to change it or `BROWSER_CHANNEL=msedge` to use installed Edge. Set `PHP_BINARY` if PHP is outside PATH.
 - Run `php tests/render.php 500` to time four templates with 500 synthetic images each, excluding WordPress startup, filesystem scans and browser rendering.
+
+See the [theme developer guide](THEMES.md), [architecture](ARCHITECTURE.md) and [bundled dependency notices](THIRD_PARTY.md).
