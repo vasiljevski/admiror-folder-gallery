@@ -200,3 +200,32 @@
 	outline: 3px solid currentColor;
 	outline-offset: 3px;
 }
+
+
+.afgp-theme-swiper__media {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+}
+
+.afgp-theme-swiper--fixed-height .afgp-theme-swiper__media {
+	height: var(--afgp-swiper-height);
+	max-height: var(--afgp-swiper-height);
+}
+
+.afgp-theme-swiper__img {
+	display: block;
+	max-width: 100%;
+	max-height: 100%;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+}
+
+/* Kad je height: auto, neka slika ne preliva širinu kontejnera */
+.afgp-theme-swiper:not(.afgp-theme-swiper--fixed-height) .afgp-theme-swiper__img {
+	width: 100%;
+	height: auto;
+	max-height: none;
+}
