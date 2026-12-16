@@ -7,13 +7,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class AFGP_Frontend_Shortcode {
 
 	/**
-	 * Allowed image extensions.
-	 *
-	 * @var string[]
-	 */
-	private static $allowed_extensions = array( 'jpg', 'jpeg', 'png', 'webp', 'gif' );
-
-	/**
 	 * Counter to isolate query parameters when multiple shortcodes appear on one page.
 	 *
 	 * @var int
@@ -35,7 +28,7 @@ class AFGP_Frontend_Shortcode {
 	}
 
 	/**
-	 * Render [admiror_gallery path="..." theme="..."] using the active theme.
+	 * Render [admiror_gallery path="..." gallery="..."] using the active theme.
 	 *
 	 * @param array|string $atts Shortcode attributes.
 	 * @return string
@@ -44,6 +37,11 @@ class AFGP_Frontend_Shortcode {
 		self::$instance_counter++;
 		$instance_id = self::$instance_counter;
 		$query_key   = 1 === $instance_id ? 'afgp_path' : 'afgp_path_' . $instance_id;
+
+		// Older admin screens copied folder= instead of path=.
+		if ( is_array( $atts ) && ! isset( $atts['path'] ) && isset( $atts['folder'] ) ) {
+			$atts['path'] = $atts['folder'];
+		}
 
 		$atts = shortcode_atts(
 			array(
@@ -178,7 +176,7 @@ class AFGP_Frontend_Shortcode {
 				continue;
 			}
 
-			if ( $has_sizes_class && AFGP_Image_Sizes::is_generated_variant( $item ) ) {
+			if ( $has_sizes_class && is_file( $real_current_dir . DIRECTORY_SEPARATOR . $item ) && AFGP_Image_Sizes::is_generated_variant( $item ) ) {
 				continue;
 			}
 
@@ -205,7 +203,7 @@ class AFGP_Frontend_Shortcode {
 				);
 			} elseif ( is_file( $full_path ) ) {
 				$ext = strtolower( pathinfo( $item, PATHINFO_EXTENSION ) );
-				if ( ! in_array( $ext, self::$allowed_extensions, true ) ) {
+				if ( ! AFGP_Image_Formats::supports( $ext ) ) {
 					continue;
 				}
 

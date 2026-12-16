@@ -7,6 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 class AFGP_Uploader {
 
 	public function init() {
+		add_action( 'wp_ajax_afgp_upload_images', array( $this, 'ajax_upload_images' ) );
+		add_action( 'wp_ajax_afgp_upload_zip', array( $this, 'ajax_upload_zip' ) );
 	}
 
 	public function ajax_upload_images() {
@@ -52,10 +54,7 @@ class AFGP_Uploader {
 		$result      = AFGP_Scanner::upload_images( $target_path, $normalized_files );
 
 		if ( is_wp_error( $result ) ) {
-			wp_send_json_error(
-				array( 'message' => $result->get_error_message() ),
-				400
-			);
+			AFGP_Ajax_Errors::send( $result );
 		}
 
 		wp_send_json_success( $result );
@@ -77,7 +76,7 @@ class AFGP_Uploader {
 		}
 
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Upload fields are sanitized/handled below.
-		$zip_data = isset( $_FILES['zip_file'] ) ? $_FILES['zip_file'] : null;
+		$zip_data = isset( $_FILES['archive'] ) ? $_FILES['archive'] : null;
 
 		if ( ! is_array( $zip_data ) ) {
 			wp_send_json_error(
@@ -99,10 +98,7 @@ class AFGP_Uploader {
 		$result      = AFGP_Scanner::upload_zip( $target_path, $file );
 
 		if ( is_wp_error( $result ) ) {
-			wp_send_json_error(
-				array( 'message' => $result->get_error_message() ),
-				400
-			);
+			AFGP_Ajax_Errors::send( $result );
 		}
 
 		wp_send_json_success( $result );

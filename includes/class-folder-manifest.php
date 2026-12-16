@@ -109,7 +109,7 @@ class AFGP_Manifest {
 			return false;
 		}
 		$ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
-		return in_array( $ext, array( 'jpg', 'jpeg', 'png', 'webp', 'gif' ), true );
+		return AFGP_Image_Formats::supports( $ext );
 	}
 
 	/**
@@ -255,11 +255,25 @@ class AFGP_Manifest {
 
 		$file_path = $safe_dir . DIRECTORY_SEPARATOR . self::FILENAME;
 
-		if ( is_file( $file_path ) && is_readable( $file_path ) ) {
+		if ( file_exists( $file_path ) ) {
+			$manifest['_error'] = __( 'Cannot read manifest.json. Check file permissions before retrying.', 'admiror-folder-gallery' );
+			if ( ! is_file( $file_path ) || ! is_readable( $file_path ) ) {
+				return $manifest;
+			}
 			$raw = file_get_contents( $file_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			if ( false !== $raw ) {
+				$manifest['_error'] = __( 'Invalid manifest.json. Repair the original or restore a backup before editing this gallery.', 'admiror-folder-gallery' );
+			}
 			if ( false !== $raw && '' !== trim( $raw ) ) {
 				$decoded = json_decode( $raw, true );
-				if ( is_array( $decoded ) ) {
+				if ( is_array( $decoded ) && '{' === substr( ltrim( $raw ), 0, 1 ) ) {
+					foreach ( array( 'images', 'custom_order', 'sizes_meta' ) as $field ) {
+						if ( array_key_exists( $field, $decoded ) && ! is_array( $decoded[ $field ] ) ) {
+							return $manifest;
+						}
+					}
+					unset( $manifest['_error'] );
+					$manifest['_revision'] = hash( 'sha256', $raw );
 					if ( isset( $decoded['title'] ) && is_scalar( $decoded['title'] ) ) {
 						$manifest['title'] = sanitize_text_field( (string) $decoded['title'] );
 					}
@@ -305,6 +319,10 @@ class AFGP_Manifest {
 		$file_path = $safe_dir . DIRECTORY_SEPARATOR . self::FILENAME;
 		$changed   = ! file_exists( $file_path );
 		$manifest  = self::read_raw_manifest( $safe_dir );
+
+		if ( isset( $manifest['_error'] ) ) {
+			return $manifest;
+		}
 
 		$valid_disk_images = array_values(
 			array_filter(
@@ -354,7 +372,11 @@ class AFGP_Manifest {
 		$manifest['custom_order'] = $synced_order;
 
 		if ( $write_if_changed && $changed ) {
-			self::write( $safe_dir, $manifest );
+			if ( ! self::write( $safe_dir, $manifest ) ) {
+				$manifest['_error'] = __( 'Manifest synchronization failed. Refresh to reload changes and check folder permissions.', 'admiror-folder-gallery' );
+			} else {
+				return self::read_raw_manifest( $safe_dir );
+			}
 		}
 
 		return $manifest;
@@ -451,13 +473,16 @@ class AFGP_Manifest {
 	}
 
 	/**
-	 * Write manifest.json safely via WP_Filesystem.
+	 * Write manifest.json with a local lock and revision check.
 	 *
 	 * @param string $dir_path Real directory path on disk.
 	 * @param array  $manifest Manifest data.
 	 * @return bool
 	 */
 	public static function write( $dir_path, $manifest ) {
+		if ( isset( $manifest['_error'] ) ) {
+			return false;
+		}
 		$safe_dir = self::resolve_safe_dir( $dir_path );
 		if ( false === $safe_dir ) {
 			return false;
@@ -499,7 +524,33 @@ class AFGP_Manifest {
 		$file_path = $safe_dir . DIRECTORY_SEPARATOR . self::FILENAME;
 		$chmod     = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
 
-		return false !== $wp_filesystem->put_contents( $file_path, $json . PHP_EOL, $chmod );
+		// Use a stable lock file because replacing the manifest changes its inode.
+		$lock = @fopen( $safe_dir . DIRECTORY_SEPARATOR . '.afgp.lock', 'c' );
+		if ( ! $lock ) {
+			return false;
+		}
+		$temp = null;
+		try {
+			if ( ! flock( $lock, LOCK_EX ) ) {
+				return false;
+			}
+			clearstatcache( true, $file_path );
+			$current = file_exists( $file_path ) ? hash_file( 'sha256', $file_path ) : null;
+			if ( $current !== ( $manifest['_revision'] ?? null ) ) {
+				return false;
+			}
+			$temp = tempnam( $safe_dir, '.afgp-' );
+			$bytes = $json . PHP_EOL;
+			if ( ! $temp || dirname( $temp ) !== $safe_dir || strlen( $bytes ) !== file_put_contents( $temp, $bytes ) ) {
+				return false;
+			}
+			return chmod( $temp, $chmod ) && @rename( $temp, $file_path );
+		} finally {
+			if ( $temp && file_exists( $temp ) ) {
+				wp_delete_file( $temp );
+			}
+			fclose( $lock );
+		}
 	}
 
 	/**
@@ -545,12 +596,15 @@ class AFGP_Manifest {
 
 		$disk_images = array();
 		$entries     = @scandir( $safe_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( false === $entries ) {
+			return new WP_Error( 'afgp_scan_failed', __( 'Cannot list images to update metadata.', 'admiror-folder-gallery' ) );
+		}
 		if ( is_array( $entries ) ) {
 			foreach ( $entries as $entry ) {
 				if ( '.' === $entry || '..' === $entry ) {
 					continue;
 				}
-				if ( is_file( $safe_dir . DIRECTORY_SEPARATOR . $entry ) && self::is_supported_image_file( $entry ) ) {
+				if ( is_file( $safe_dir . DIRECTORY_SEPARATOR . $entry ) && ! AFGP_Image_Sizes::is_generated_variant( $entry ) && self::is_supported_image_file( $entry ) ) {
 					$disk_images[] = $entry;
 				}
 			}

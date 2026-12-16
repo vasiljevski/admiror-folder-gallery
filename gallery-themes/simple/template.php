@@ -127,7 +127,7 @@ call_user_func(
 									endforeach;
 									?>
 								>
-									<img
+									<img<?php AFGP_Image_Sizes::responsive_attributes( $image, '96px' ); ?>
 										class="afgp-theme-simple__thumb"
 										src="<?php echo esc_url( $small_url ); ?>"
 										alt="<?php echo esc_attr( $alt_text ); ?>"

@@ -7,18 +7,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class AFGP_Zip_Importer {
 
 	/**
-	 * Allowed MIME map for imported gallery image files.
-	 *
-	 * @var array<string, string>
-	 */
-	private static $allowed_mimes = array(
-		'jpg|jpeg|jpe' => 'image/jpeg',
-		'png'          => 'image/png',
-		'webp'         => 'image/webp',
-		'gif'          => 'image/gif',
-	);
-
-	/**
 	 * Initialize and return the WordPress filesystem instance.
 	 *
 	 * @return WP_Filesystem_Base|null
@@ -196,7 +184,7 @@ class AFGP_Zip_Importer {
 		}
 
 		$ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
-		if ( ! in_array( $ext, array( 'jpg', 'jpeg', 'png', 'webp', 'gif' ), true ) ) {
+		if ( ! AFGP_Image_Formats::supports( $ext ) ) {
 			return false;
 		}
 
@@ -205,6 +193,33 @@ class AFGP_Zip_Importer {
 		}
 
 		return count( $segments ) > 0;
+	}
+
+	/** Queue gallery originals and metadata. Fail the export on any incomplete entry. */
+	public static function add_gallery_entries( $zip, $root ) {
+		$count = 0;
+		$tree = new RecursiveDirectoryIterator( $root, FilesystemIterator::SKIP_DOTS );
+		$visible = new RecursiveCallbackFilterIterator(
+			$tree,
+			static function ( $entry ) {
+				return ! $entry->isLink() && '.' !== $entry->getFilename()[0] && '__MACOSX' !== $entry->getFilename();
+			}
+		);
+		foreach ( new RecursiveIteratorIterator( $visible, RecursiveIteratorIterator::SELF_FIRST ) as $entry ) {
+			$name = $entry->getFilename();
+			$path = str_replace( DIRECTORY_SEPARATOR, '/', substr( $entry->getPathname(), strlen( $root ) + 1 ) );
+			if ( $entry->isDir() ) {
+				if ( ! $zip->addEmptyDir( $path ) ) {
+					return false;
+				}
+			} elseif ( AFGP_Manifest::FILENAME === $name || ( AFGP_Manifest::is_supported_image_file( $name ) && ! AFGP_Image_Sizes::is_generated_variant( $name ) ) ) {
+				if ( ! $entry->isReadable() || ! $zip->addFile( $entry->getPathname(), $path ) ) {
+					return false;
+				}
+				$count++;
+			}
+		}
+		return $count;
 	}
 
 	/**
@@ -285,6 +300,7 @@ class AFGP_Zip_Importer {
 
 		$wp_filesystem = self::get_filesystem();
 		$stats         = array(
+			'errors' => array(),
 			'images_imported' => 0,
 			'folders_created' => 0,
 			'skipped_files'   => 0,
@@ -377,14 +393,17 @@ class AFGP_Zip_Importer {
 				continue;
 			}
 
-			$checked = wp_check_filetype_and_ext( $dest_file, $unique_name, self::$allowed_mimes );
+			$checked = wp_check_filetype_and_ext( $dest_file, $unique_name, AFGP_Image_Formats::MIMES );
 			if ( empty( $checked['ext'] ) || empty( $checked['type'] ) ) {
 				wp_delete_file( $dest_file );
 				$stats['skipped_files']++;
 				continue;
 			}
 
-			AFGP_Image_Sizes::generate_for_image( $dest_file, true );
+			$sizes = AFGP_Image_Sizes::generate_for_image( $dest_file, true );
+			if ( ! $sizes['small'] || ! $sizes['medium'] ) {
+				$stats['errors'][] = sprintf( __( 'Imported %s without all previews. Check dimensions and regenerate sizes.', 'admiror-folder-gallery' ), $unique_name );
+			}
 			$stats['images_imported']++;
 
 			if ( ! isset( $imported_by_dir[ $dest_dir ] ) ) {
@@ -399,7 +418,9 @@ class AFGP_Zip_Importer {
 		foreach ( $all_manifest_dirs as $dir_path ) {
 			$name_map = isset( $imported_by_dir[ $dir_path ] ) ? $imported_by_dir[ $dir_path ] : array();
 			$parsed   = isset( $manifests_by_dir[ $dir_path ] ) ? $manifests_by_dir[ $dir_path ] : null;
-			self::apply_imported_manifest( $dir_path, $parsed, $name_map );
+			if ( ! self::apply_imported_manifest( $dir_path, $parsed, $name_map ) ) {
+				$stats['errors'][] = sprintf( __( 'Could not merge metadata for %s. Keep the ZIP and review the folder before retrying.', 'admiror-folder-gallery' ), basename( $dir_path ) );
+			}
 		}
 
 		return $stats;
@@ -778,9 +799,7 @@ class AFGP_Zip_Importer {
 			}
 		}
 
-		if ( $changed ) {
-			AFGP_Manifest::write( $dest_dir, $manifest );
-		}
+		return ! isset( $manifest['_error'] ) && ( ! $changed || AFGP_Manifest::write( $dest_dir, $manifest ) );
 	}
 
 	/**

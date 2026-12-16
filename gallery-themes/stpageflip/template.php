@@ -11,104 +11,63 @@ call_user_func(
 		$images         = isset( $gallery_data['images'] ) && is_array( $gallery_data['images'] ) ? $gallery_data['images'] : array();
 		$theme_settings = isset( $gallery_data['theme_settings'] ) && is_array( $gallery_data['theme_settings'] ) ? $gallery_data['theme_settings'] : array();
 
-		$page_width = isset( $theme_settings['pageWidth'] ) ? absint( $theme_settings['pageWidth'] ) : ( isset( $theme_settings['pagewidth'] ) ? absint( $theme_settings['pagewidth'] ) : 550 );
-		if ( $page_width < 200 ) {
-			$page_width = 550;
-		}
+		$use_hardcover    = isset( $theme_settings['usehardcover'] ) ? (bool) $theme_settings['usehardcover'] : false;
+		$start_from_right = isset( $theme_settings['startfromright'] ) ? (bool) $theme_settings['startfromright'] : true;
+		$show_title       = isset( $theme_settings['showtitle'] ) ? (bool) $theme_settings['showtitle'] : true;
+		$show_desc        = isset( $theme_settings['showdescription'] ) ? (bool) $theme_settings['showdescription'] : true;
+		$show_page_number = isset( $theme_settings['showpagenumber'] ) ? (bool) $theme_settings['showpagenumber'] : true;
+		$show_navigation  = isset( $theme_settings['shownavigation'] ) ? (bool) $theme_settings['shownavigation'] : true;
 
-		$page_height = isset( $theme_settings['pageHeight'] ) ? absint( $theme_settings['pageHeight'] ) : ( isset( $theme_settings['pageheight'] ) ? absint( $theme_settings['pageheight'] ) : 733 );
-		if ( $page_height < 200 ) {
-			$page_height = 733;
-		}
+		$allowed_aligns  = array( 'left', 'center', 'right', 'justify' );
+		$raw_align       = isset( $theme_settings['textalign'] ) ? strtolower( trim( (string) $theme_settings['textalign'] ) ) : 'left';
+		$afgp_text_align = in_array( $raw_align, $allowed_aligns, true ) ? $raw_align : 'left';
 
-		if ( array_key_exists( 'usecover', $theme_settings ) ) {
-			$use_cover = (bool) $theme_settings['usecover'];
-		} elseif ( array_key_exists( 'useCover', $theme_settings ) ) {
-			$use_cover = (bool) $theme_settings['useCover'];
-		} else {
-			$use_cover = true;
-		}
+		$raw_height = isset( $theme_settings['height'] ) ? trim( (string) $theme_settings['height'] ) : '';
+		$has_height = ( '' !== $raw_height && 'auto' !== strtolower( $raw_height ) );
 
-		if ( array_key_exists( 'showtitle', $theme_settings ) ) {
-			$show_title = (bool) $theme_settings['showtitle'];
-		} elseif ( array_key_exists( 'showTitle', $theme_settings ) ) {
-			$show_title = (bool) $theme_settings['showTitle'];
-		} else {
-			$show_title = true;
-		}
-
-		if ( array_key_exists( 'showdescription', $theme_settings ) ) {
-			$show_desc = (bool) $theme_settings['showdescription'];
-		} elseif ( array_key_exists( 'showDescription', $theme_settings ) ) {
-			$show_desc = (bool) $theme_settings['showDescription'];
-		} else {
-			$show_desc = true;
-		}
-
-		if ( array_key_exists( 'showpagenumber', $theme_settings ) ) {
-			$show_page_number = (bool) $theme_settings['showpagenumber'];
-		} elseif ( array_key_exists( 'showPageNumber', $theme_settings ) ) {
-			$show_page_number = (bool) $theme_settings['showPageNumber'];
-		} else {
-			$show_page_number = true;
-		}
-
-		if ( array_key_exists( 'shownavigation', $theme_settings ) ) {
-			$show_navigation = (bool) $theme_settings['shownavigation'];
-		} elseif ( array_key_exists( 'showNavigation', $theme_settings ) ) {
-			$show_navigation = (bool) $theme_settings['showNavigation'];
-		} else {
-			$show_navigation = true;
-		}
-
-		$allowed_aligns = array( 'left', 'center', 'right', 'justify' );
-		$align_keys     = array( 'textalign', 'textAlign', 'text_align', 'captionAlign', 'caption_align', 'align' );
-		$raw_align      = 'left';
-
-		foreach ( $align_keys as $key ) {
-			if ( isset( $theme_settings[ $key ] ) && '' !== trim( (string) $theme_settings[ $key ] ) ) {
-				$raw_align = (string) $theme_settings[ $key ];
-				break;
+		$raw_page_color = isset( $theme_settings['pagecolor'] ) ? trim( (string) $theme_settings['pagecolor'] ) : '';
+		$page_color     = '';
+		if ( '' !== $raw_page_color ) {
+			if ( preg_match( '/^#[0-9a-fA-F]{3,8}$/', $raw_page_color ) ) {
+				$page_color = $raw_page_color;
+			} elseif ( preg_match( '/^(?:rgb|rgba|hsl|hsla)\(\s*[0-9.%\s,\/]+\s*\)$/i', $raw_page_color ) ) {
+				$page_color = $raw_page_color;
+			} elseif ( preg_match( '/^[a-zA-Z]{2,24}$/', $raw_page_color ) ) {
+				$page_color = strtolower( $raw_page_color );
 			}
 		}
 
-		$padding_keys = array( 'pagepadding', 'pagePadding', 'page_padding', 'padding' );
-		$raw_padding  = '16px';
-
-		foreach ( $padding_keys as $key ) {
-			if ( isset( $theme_settings[ $key ] ) && '' !== trim( (string) $theme_settings[ $key ] ) ) {
-				$raw_padding = trim( (string) $theme_settings[ $key ] );
-				break;
+		$raw_page_padding = isset( $theme_settings['pagepadding'] ) ? trim( (string) $theme_settings['pagepadding'] ) : '';
+		$page_padding     = '';
+		if ( '' !== $raw_page_padding ) {
+			if ( preg_match( '/^\d+(?:\.\d+)?$/', $raw_page_padding ) ) {
+				$page_padding = $raw_page_padding . 'px';
+			} elseif ( preg_match( '/^\d+(?:\.\d+)?(?:px|rem|em|%)$/i', $raw_page_padding ) ) {
+				$page_padding = $raw_page_padding;
 			}
 		}
-
-		if ( is_numeric( $raw_padding ) ) {
-			$page_padding = max( 0, (float) $raw_padding ) . 'px';
-		} else {
-			$page_padding = $raw_padding;
-		}
-
-		$normalized_align = strtolower( trim( $raw_align ) );
-		$afgp_text_align    = in_array( $normalized_align, $allowed_aligns, true ) ? $normalized_align : 'left';
 
 		$folder_title = ! empty( $current_folder['title'] ) ? trim( (string) $current_folder['title'] ) : '';
 		$folder_desc  = ! empty( $current_folder['description'] ) ? trim( (string) $current_folder['description'] ) : '';
 		$has_header   = ( '' !== $folder_title ) || ( '' !== $folder_desc );
 
 		$flipbook_config = array(
-			'width'     => $page_width,
-			'height'    => $page_height,
-			'showCover' => $use_cover,
+			'useHardcover'   => $use_hardcover,
+			'startFromRight' => $start_from_right,
 		);
+		if ( $has_height ) {
+			$flipbook_config['height'] = $raw_height;
+		}
+
+		$stage_style = '';
+		if ( '' !== $page_color ) {
+			$stage_style .= '--afgp-page-bg:' . $page_color . ';';
+		}
 
 		$wrapper_classes = 'afgp-gallery afgp-theme-flipbook afgp-theme-flipbook--align-' . $afgp_text_align;
-		$caption_class   = 'afgp-theme-flipbook__caption afgp-theme-flipbook__caption--' . $afgp_text_align;
 		$total_pages     = count( $images );
 		?>
-		<div
-			class="<?php echo esc_attr( $wrapper_classes ); ?>"
-			style="--afgp-flipbook-text-align: <?php echo esc_attr( $afgp_text_align ); ?>; --afgp-flipbook-page-padding: <?php echo esc_attr( $page_padding ); ?>;"
-		>
+		<div class="<?php echo esc_attr( $wrapper_classes ); ?>">
 			<?php if ( ! empty( $breadcrumbs ) ) : ?>
 				<nav class="afgp-theme-flipbook__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'admiror-folder-gallery' ); ?>">
 					<ol class="afgp-theme-flipbook__breadcrumb-list">
@@ -154,94 +113,60 @@ call_user_func(
 			<?php endif; ?>
 
 			<?php if ( ! empty( $images ) ) : ?>
-				<div class="afgp-theme-flipbook__stage" data-afgp-flipbook="<?php echo esc_attr( wp_json_encode( $flipbook_config ) ); ?>">
-					<div class="afgp-theme-flipbook__book">
-						<?php foreach ( $images as $index => $image ) : ?>
-							<?php
-							$raw_title = isset( $image['title'] ) ? trim( (string) $image['title'] ) : '';
-							$raw_desc  = isset( $image['description'] ) ? trim( (string) $image['description'] ) : '';
-							$img_url   = isset( $image['url'] ) ? trim( (string) $image['url'] ) : '';
-							$img_name  = isset( $image['name'] ) ? trim( (string) $image['name'] ) : '';
+				<div class="afgp-theme-flipbook__stage" data-afgp-flipbook="<?php echo esc_attr( wp_json_encode( $flipbook_config ) ); ?>"<?php echo '' !== $stage_style ? ' style="' . esc_attr( $stage_style ) . '"' : ''; ?>>
+					<div class="afgp-theme-flipbook__viewport"<?php echo $has_height ? ' style="height:' . esc_attr( $raw_height ) . ';"' : ''; ?>>
+						<div class="afgp-theme-flipbook__book">
+							<?php foreach ( $images as $index => $image ) : ?>
+								<?php
+								$img_title = $show_title && ! empty( $image['title'] ) ? trim( (string) $image['title'] ) : '';
+								$img_desc  = $show_desc && ! empty( $image['description'] ) ? trim( (string) $image['description'] ) : '';
+								$img_url   = isset( $image['url'] ) ? trim( (string) $image['url'] ) : '';
+								$img_name  = isset( $image['name'] ) ? trim( (string) $image['name'] ) : '';
+								$img_alt   = ! empty( $image['alt'] ) ? trim( (string) $image['alt'] ) : ( '' !== $img_title ? $img_title : $img_name );
 
-							$medium_url = '';
-							foreach ( array( 'medium_url', 'mediumUrl', 'medium', 'thumb_medium', 'thumbnail_medium' ) as $m_key ) {
-								if ( ! empty( $image[ $m_key ] ) && is_string( $image[ $m_key ] ) ) {
-									$medium_url = trim( $image[ $m_key ] );
-									break;
-								}
-							}
-							if ( '' === $medium_url && isset( $image['sizes'] ) && is_array( $image['sizes'] ) ) {
-								foreach ( array( 'medium', 'medium_large' ) as $s_key ) {
-									if ( ! empty( $image['sizes'][ $s_key ] ) && is_string( $image['sizes'][ $s_key ] ) ) {
-										$medium_url = trim( $image['sizes'][ $s_key ] );
-										break;
-									}
-								}
-							}
-							$display_img_url = '' !== $medium_url ? $medium_url : $img_url;
+								$is_hardcover_page = $use_hardcover && ( 0 === $index || ( $total_pages - 1 ) === $index );
+								$page_classes      = 'afgp-theme-flipbook__page' . ( $is_hardcover_page ? ' afgp-theme-flipbook__page--cover' : '' );
 
-							$is_url_or_file = static function ( string $val ) use ( $img_url, $display_img_url, $img_name ): bool {
-								if ( '' === $val ) {
-									return true;
+								$page_style = '';
+								if ( '' !== $page_color ) {
+									$page_style .= '--afgp-page-bg:' . $page_color . ';background-color:' . $page_color . ';';
 								}
-								if ( '' !== $img_url && 0 === strcasecmp( $val, $img_url ) ) {
-									return true;
-								}
-								if ( '' !== $display_img_url && 0 === strcasecmp( $val, $display_img_url ) ) {
-									return true;
-								}
-								if ( '' !== $img_name && 0 === strcasecmp( $val, $img_name ) ) {
-									return true;
-								}
-								if ( (bool) filter_var( $val, FILTER_VALIDATE_URL ) ) {
-									return true;
-								}
-								return false;
-							};
 
-							$img_title = $is_url_or_file( $raw_title ) ? '' : $raw_title;
-							$img_desc  = $is_url_or_file( $raw_desc ) ? '' : $raw_desc;
+								$inner_style = '';
+								if ( '' !== $page_padding ) {
+									$inner_style .= 'padding:' . $page_padding . ';';
+								}
+								?>
+								<div class="<?php echo esc_attr( $page_classes ); ?>" data-density="<?php echo esc_attr( $is_hardcover_page ? 'hard' : 'soft' ); ?>"<?php echo '' !== $page_style ? ' style="' . esc_attr( $page_style ) . '"' : ''; ?>>
+									<div class="afgp-theme-flipbook__page-inner"<?php echo '' !== $inner_style ? ' style="' . esc_attr( $inner_style ) . '"' : ''; ?>>
+										<div class="afgp-theme-flipbook__media">
+											<img<?php AFGP_Image_Sizes::responsive_attributes( $image, '(max-width: 768px) 100vw, 50vw' ); ?>
+												class="afgp-theme-flipbook__img"
+												src="<?php echo esc_url( $img_url ); ?>"
+												alt="<?php echo esc_attr( $img_alt ); ?>"
+											/>
+										</div>
 
-							$has_title = $show_title && ( '' !== $img_title );
-							$has_desc  = $show_desc && ( '' !== $img_desc );
-							$img_alt   = isset( $image['alt'] ) && '' !== trim( (string) $image['alt'] )
-								? trim( (string) $image['alt'] )
-								: $img_title;
+										<?php if ( '' !== $img_title || '' !== $img_desc ) : ?>
+											<div class="afgp-theme-flipbook__caption">
+												<?php if ( '' !== $img_title ) : ?>
+													<h3 class="afgp-theme-flipbook__title"><?php echo esc_html( $img_title ); ?></h3>
+												<?php endif; ?>
+												<?php if ( '' !== $img_desc ) : ?>
+													<div class="afgp-theme-flipbook__item-desc"><?php echo wp_kses_post( $img_desc ); ?></div>
+												<?php endif; ?>
+											</div>
+										<?php endif; ?>
 
-							$is_cover_page = $use_cover && ( 0 === $index || ( $total_pages - 1 ) === $index );
-							$density_attr  = $is_cover_page ? 'hard' : 'soft';
-							$page_classes  = 'afgp-theme-flipbook__page' . ( $is_cover_page ? ' afgp-theme-flipbook__page--cover' : '' );
-							?>
-							<div class="<?php echo esc_attr( $page_classes ); ?>" data-density="<?php echo esc_attr( $density_attr ); ?>">
-								<div class="afgp-theme-flipbook__page-inner">
-									<div class="afgp-theme-flipbook__media">
-										<img
-											class="afgp-theme-flipbook__img"
-											src="<?php echo esc_url( $display_img_url ); ?>"
-											alt="<?php echo esc_attr( $img_alt ); ?>"
-											<?php echo $index < 2 ? '' : 'loading="lazy"'; ?>
-										/>
+										<?php if ( $show_page_number && ! ( $use_hardcover && 0 === $index ) ) : ?>
+											<div class="afgp-theme-flipbook__page-number">
+												<?php echo esc_html( (string) ( $index + 1 ) ); ?>
+											</div>
+										<?php endif; ?>
 									</div>
-
-									<?php if ( $has_title || $has_desc ) : ?>
-										<div class="<?php echo esc_attr( $caption_class ); ?>">
-											<?php if ( $has_title ) : ?>
-												<h3 class="afgp-theme-flipbook__title"><?php echo esc_html( $img_title ); ?></h3>
-											<?php endif; ?>
-											<?php if ( $has_desc ) : ?>
-												<div class="afgp-theme-flipbook__item-desc"><?php echo wp_kses_post( $img_desc ); ?></div>
-											<?php endif; ?>
-										</div>
-									<?php endif; ?>
-
-									<?php if ( $show_page_number && ! ( $use_cover && 0 === $index ) ) : ?>
-										<div class="afgp-theme-flipbook__page-number">
-											<?php echo esc_html( (string) ( $index + 1 ) ); ?>
-										</div>
-									<?php endif; ?>
 								</div>
-							</div>
-						<?php endforeach; ?>
+							<?php endforeach; ?>
+						</div>
 					</div>
 
 					<?php if ( $show_navigation ) : ?>
@@ -265,3 +190,4 @@ call_user_func(
 		<?php
 	}
 );
+

@@ -23,12 +23,73 @@
 		return null;
 	}
 
+	function normalizeCssHeight(rawHeight) {
+		if (typeof rawHeight !== 'string') {
+			return '';
+		}
+		var trimmed = rawHeight.trim();
+		if (!trimmed || trimmed.toLowerCase() === 'auto') {
+			return '';
+		}
+		if (/^\d+(\.\d+)?$/.test(trimmed)) {
+			return trimmed + 'px';
+		}
+		return trimmed;
+	}
+
+	function applyHardcoverDensity(pageFlip, totalPages, useHardcover) {
+		if (!pageFlip || typeof pageFlip.getPage !== 'function' || totalPages < 1) {
+			return;
+		}
+
+		var density = useHardcover ? 'hard' : 'soft';
+		var targets = [0];
+		if (totalPages - 1 !== 0) {
+			targets.push(totalPages - 1);
+		}
+
+		targets.forEach(function (idx) {
+			var page = pageFlip.getPage(idx);
+			if (!page) {
+				return;
+			}
+			if (typeof page.setDensity === 'function') {
+				page.setDensity(density);
+			}
+			if (typeof page.setDrawingDensity === 'function') {
+				page.setDrawingDensity(density);
+			}
+		});
+	}
+
+	function syncCustomHeight(viewportEl, customHeight, pageFlip, baseHeight) {
+		if (!viewportEl || !customHeight) {
+			return baseHeight;
+		}
+
+		viewportEl.style.height = customHeight;
+		var measured = viewportEl.clientHeight;
+		if (!measured || measured <= 0) {
+			return baseHeight;
+		}
+
+		var settings = pageFlip && typeof pageFlip.getSettings === 'function' ? pageFlip.getSettings() : null;
+		if (settings) {
+			settings.height = measured;
+			settings.maxHeight = measured;
+			settings.minHeight = Math.min(200, measured);
+		}
+
+		return measured;
+	}
+
 	function initFlipbook(stageEl) {
 		var PageFlipCtor = getPageFlipCtor();
 		if (!stageEl || stageEl.dataset.fgFlipbookReady === '1' || !PageFlipCtor) {
 			return;
 		}
 
+		var viewportEl = stageEl.querySelector('.afgp-theme-flipbook__viewport');
 		var bookEl = stageEl.querySelector('.afgp-theme-flipbook__book');
 		if (!bookEl) {
 			return;
@@ -39,33 +100,54 @@
 			return;
 		}
 
-		var cfg = parseConfig(stageEl.dataset.fgFlipbook);
+		var cfg = parseConfig(stageEl.dataset.afgpFlipbook);
 		var baseWidth = Number(cfg.width) > 0 ? Number(cfg.width) : 550;
 		var baseHeight = Number(cfg.height) > 0 ? Number(cfg.height) : 733;
-		var showCover = Boolean(cfg.showCover);
+		var customHeight = normalizeCssHeight(cfg.height);
+		var useHardcover = Boolean(cfg.useHardcover);
+		var startFromRight = typeof cfg.startFromRight === 'boolean'
+			? cfg.startFromRight
+			: (typeof cfg.showCover === 'boolean' ? cfg.showCover : true);
+		var totalPages = pages.length;
+
+		var initialHeight = baseHeight;
+		if (viewportEl && customHeight) {
+			viewportEl.style.height = customHeight;
+			if (viewportEl.clientHeight > 0) {
+				initialHeight = viewportEl.clientHeight;
+			}
+		}
 
 		var pageFlip = new PageFlipCtor(bookEl, {
 			width: baseWidth,
-			height: baseHeight,
+			height: initialHeight,
 			size: 'stretch',
 			minWidth: 260,
 			maxWidth: baseWidth * 2,
-			minHeight: 340,
-			maxHeight: baseHeight * 2,
+			minHeight: customHeight ? Math.min(200, initialHeight) : 340,
+			maxHeight: customHeight ? initialHeight : baseHeight * 2,
 			maxShadowOpacity: 0.4,
-			showCover: showCover,
+			showCover: startFromRight,
 			mobileScrollSupport: true,
 			swipeDistance: 65,
 			usePortrait: true
 		});
 
 		pageFlip.loadFromHTML(pages);
+
+		if (customHeight && viewportEl) {
+			syncCustomHeight(viewportEl, customHeight, pageFlip, baseHeight);
+			if (typeof pageFlip.update === 'function') {
+				pageFlip.update();
+			}
+		}
+
+		applyHardcoverDensity(pageFlip, totalPages, useHardcover);
 		stageEl.dataset.fgFlipbookReady = '1';
 
 		var prevBtn = stageEl.querySelector('.afgp-theme-flipbook__btn--prev');
 		var nextBtn = stageEl.querySelector('.afgp-theme-flipbook__btn--next');
 		var statusEl = stageEl.querySelector('.afgp-theme-flipbook__status');
-		var totalPages = pages.length;
 
 		function updateControls() {
 			var current = typeof pageFlip.getCurrentPageIndex === 'function' ? pageFlip.getCurrentPageIndex() : 0;
@@ -138,6 +220,16 @@
 			}
 		}, { capture: true });
 
+		pageFlip.on('init', function () {
+			if (customHeight && viewportEl) {
+				syncCustomHeight(viewportEl, customHeight, pageFlip, baseHeight);
+			}
+			applyHardcoverDensity(pageFlip, totalPages, useHardcover);
+			updateControls();
+		});
+		pageFlip.on('update', function () {
+			applyHardcoverDensity(pageFlip, totalPages, useHardcover);
+		});
 		pageFlip.on('flip', updateControls);
 		pageFlip.on('changeOrientation', updateControls);
 		updateControls();
@@ -155,9 +247,13 @@
 				}
 				lastWidth = currentWidth;
 				var savedIndex = typeof pageFlip.getCurrentPageIndex === 'function' ? pageFlip.getCurrentPageIndex() : 0;
+				if (customHeight && viewportEl) {
+					syncCustomHeight(viewportEl, customHeight, pageFlip, baseHeight);
+				}
 				if (typeof pageFlip.update === 'function') {
 					pageFlip.update();
 				}
+				applyHardcoverDensity(pageFlip, totalPages, useHardcover);
 				if (savedIndex > 0 && typeof pageFlip.turnToPage === 'function') {
 					pageFlip.turnToPage(savedIndex);
 				}

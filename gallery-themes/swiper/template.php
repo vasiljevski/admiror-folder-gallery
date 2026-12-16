@@ -68,12 +68,13 @@ call_user_func(
 		);
 
 		$wrapper_classes = 'afgp-gallery afgp-theme-swiper afgp-theme-swiper--align-' . $afgp_text_align . ( $afgp_is_fixed_height ? ' afgp-theme-swiper--fixed-height' : '' );
-		$caption_class   = 'afgp-theme-swiper__caption afgp-theme-swiper__caption--' . $afgp_text_align;
+		$total_pages     = count( $images );
 		?>
 		<div
 			class="<?php echo esc_attr( $wrapper_classes ); ?>"
 			style="--afgp-swiper-height: <?php echo esc_attr( $afgp_height ); ?>; --afgp-swiper-text-align: <?php echo esc_attr( $afgp_text_align ); ?>;"
 		>
+
 			<?php if ( ! empty( $breadcrumbs ) ) : ?>
 				<nav class="afgp-theme-swiper__breadcrumbs" aria-label="<?php esc_attr_e( 'Gallery navigation', 'admiror-folder-gallery' ); ?>">
 					<ol class="afgp-theme-swiper__breadcrumb-list">
@@ -151,16 +152,18 @@ call_user_func(
 							$has_desc  = $show_desc && ( '' !== $img_desc );
 							$img_alt   = isset( $image['alt'] ) && '' !== trim( (string) $image['alt'] )
 								? trim( (string) $image['alt'] )
-								: $img_title;
+								: ( '' !== $img_title ? $img_title : $img_name );
 							?>
 							<div class="swiper-slide afgp-theme-swiper__slide">
 								<figure class="afgp-theme-swiper__card">
-									<img
-										class="afgp-theme-swiper__img"
-										src="<?php echo esc_url( $img_url ); ?>"
-										alt="<?php echo esc_attr( $img_alt ); ?>"
-										<?php echo 0 === $index ? '' : 'loading="lazy"'; ?>
-									/>
+									<div class="afgp-theme-swiper__media">
+										<img<?php AFGP_Image_Sizes::responsive_attributes( $image, '100vw' ); ?>
+											class="afgp-theme-swiper__img"
+											src="<?php echo esc_url( $image['variants']['medium']['url'] ?? $img_url ); ?>"
+											alt="<?php echo esc_attr( $img_alt ); ?>"
+											<?php echo 0 === $index ? '' : 'loading="lazy"'; ?>
+										/>
+									</div>
 									<?php if ( $has_title || $has_desc ) : ?>
 										<figcaption class="<?php echo esc_attr( $caption_class ); ?>">
 											<?php if ( $has_title ) : ?>
@@ -180,8 +183,8 @@ call_user_func(
 						<div class="swiper-pagination"></div>
 					<?php endif; ?>
 
-					<div class="swiper-button-prev" aria-label="<?php esc_attr_e( 'Previous slide', 'admiror-folder-gallery' ); ?>"></div>
-					<div class="swiper-button-next" aria-label="<?php esc_attr_e( 'Next slide', 'admiror-folder-gallery' ); ?>"></div>
+					<button type="button" class="swiper-button-prev" aria-label="<?php esc_attr_e( 'Previous slide', 'admiror-folder-gallery' ); ?>"></button>
+					<button type="button" class="swiper-button-next" aria-label="<?php esc_attr_e( 'Next slide', 'admiror-folder-gallery' ); ?>"></button>
 				</div>
 			<?php elseif ( empty( $folders ) ) : ?>
 				<p class="afgp-theme-swiper__empty"><?php esc_html_e( 'This folder is empty.', 'admiror-folder-gallery' ); ?></p>

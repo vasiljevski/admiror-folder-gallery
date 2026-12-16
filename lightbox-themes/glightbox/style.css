@@ -19,3 +19,8 @@
 .glightbox-container .gslide-desc p:last-child {
 	margin-bottom: 0;
 }
+
+.glightbox-container :focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: 3px;
+}

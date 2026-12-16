@@ -22,7 +22,7 @@
 			return;
 		}
 
-		var groupId = galleryEl.dataset.fgGalleryId || '';
+		var groupId = galleryEl.dataset.afgpGalleryId || '';
 		var items = Array.from(galleryEl.querySelectorAll('a[data-afgp-lightbox-item="1"]'));
 		if (items.length === 0) {
 			return;
@@ -51,6 +51,7 @@
 				slides.push({
 					href: src,
 					type: 'image',
+					alt: link.dataset.afgpLightboxTitle || '',
 					title: link.dataset.afgpLightboxTitle || '',
 					description: link.dataset.afgpLightboxDescription || '',
 					descPosition: opts.descPosition || 'bottom'
@@ -76,6 +77,16 @@
 			moreLength: 0
 		});
 
+		var opener = null;
+		lightbox.on('open', function () {
+			var close = document.querySelector('.glightbox-container .gclose');
+			if (close) close.focus();
+		});
+		lightbox.on('close', function () {
+			if (opener && opener.isConnected) opener.focus();
+			opener = null;
+		});
+
 		galleryEl.addEventListener('click', function (e) {
 			if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
 				return;
@@ -92,6 +103,7 @@
 			}
 
 			e.preventDefault();
+			opener = link;
 			lightbox.openAt(idx);
 		});
 

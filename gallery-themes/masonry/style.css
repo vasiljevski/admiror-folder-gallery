@@ -204,3 +204,7 @@
 		width: 100%;
 	}
 }
+.afgp-theme-masonry :focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: 3px;
+}
