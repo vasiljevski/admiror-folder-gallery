@@ -36,13 +36,6 @@
 			: {};
 
 		var listBody = document.getElementById(prefix + '-list-body');
-		var zipInput = document.getElementById(prefix + '-zip-input');
-		var uploadBtn = workspace.closest('.afgp-explorer')
-			? workspace.closest('.afgp-explorer').querySelector('[data-action="add-theme"]')
-			: null;
-		var deleteBtn = workspace.closest('.afgp-explorer')
-			? workspace.closest('.afgp-explorer').querySelector('[data-action="delete-theme"]')
-			: null;
 
 		var detailsPlaceholder = document.getElementById(prefix + '-details-placeholder');
 		var detailsForm = document.getElementById(prefix + '-details-form');
@@ -74,9 +67,6 @@
 		function setBusy(busy) {
 			state.busy = busy;
 			workspace.classList.toggle('is-loading', busy);
-			if (uploadBtn) {
-				uploadBtn.disabled = busy;
-			}
 			updateActionButtons();
 		}
 
@@ -93,25 +83,11 @@
 			return listBody ? Array.prototype.slice.call(listBody.querySelectorAll('.afgp-row')) : [];
 		}
 
-		function getRowBySlug(slug) {
-			var rows = getRows();
-			for (var i = 0; i < rows.length; i++) {
-				if (rows[i].getAttribute('data-slug') === slug) {
-					return rows[i];
-				}
-			}
-			return null;
-		}
-
 		function getThemeBySlug(slug) {
 			return (slug && Object.prototype.hasOwnProperty.call(themesMap, slug)) ? themesMap[slug] : null;
 		}
 
 		function updateActionButtons() {
-			var isSelectedActive = Boolean(state.selectedSlug) && state.selectedSlug === state.activeSlug;
-			if (deleteBtn) {
-				deleteBtn.disabled = state.busy || !state.selectedSlug || isSelectedActive;
-			}
 			if (saveSettingsBtn) {
 				saveSettingsBtn.disabled = state.busy || !state.selectedSlug || !state.dirty;
 			}
@@ -415,118 +391,6 @@
 				});
 		}
 
-		function uploadThemeZip(fileList) {
-			if (!fileList || !fileList.length || state.busy || !config.ajaxUrl || !config.nonce) {
-				return;
-			}
-
-			var file = fileList[0];
-			var maxBytes = parseInt(config.maxUploadBytes, 10) || 0;
-			var maxLabel = config.maxUploadLabel || '';
-
-			if (maxBytes > 0 && file.size > maxBytes) {
-				var tpl = i18n.fileTooLarge || 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.';
-				window.alert(tpl.replace('%1$s', file.name).replace('%2$s', maxLabel));
-				if (zipInput) {
-					zipInput.value = '';
-				}
-				return;
-			}
-
-			var formData = new FormData();
-			formData.append('action', actions.installZip);
-			formData.append('nonce', config.nonce);
-			formData.append('theme_zip', file, file.name);
-
-			setBusy(true);
-
-			fetch(config.ajaxUrl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				body: formData,
-			})
-				.then(function (res) {
-					return parseJsonResponse(res, i18n.installError || 'Could not install theme ZIP archive.');
-				})
-				.then(function (payload) {
-					if (!payload || !payload.success) {
-						throw new Error((payload && payload.data && payload.data.message) || i18n.installError || 'Error');
-					}
-					var nextUrl = new URL(window.location.href);
-					if (payload.data && payload.data.slug) {
-						nextUrl.searchParams.set('theme', payload.data.slug);
-					}
-					nextUrl.searchParams.set('afgp_message', 'theme_installed');
-					window.location.assign(nextUrl.toString());
-				})
-				.catch(function (err) {
-					setBusy(false);
-					window.alert(err && err.message ? err.message : (i18n.installError || 'Could not install theme ZIP archive.'));
-				})
-				.finally(function () {
-					if (zipInput) {
-						zipInput.value = '';
-					}
-				});
-		}
-
-		function deleteSelectedTheme() {
-			if (state.busy || !state.selectedSlug || !config.ajaxUrl || !config.nonce) {
-				return;
-			}
-			if (state.selectedSlug === state.activeSlug) {
-				window.alert(i18n.cannotDeleteAct || 'Cannot delete the currently active theme.');
-				return;
-			}
-
-			var themeObj = getThemeBySlug(state.selectedSlug);
-			var themeName = (themeObj && themeObj.name) || state.selectedSlug;
-			var confirmTpl = i18n.confirmDelete || 'Are you sure you want to permanently delete the "%s" theme?';
-
-			if (!window.confirm(confirmTpl.replace('%s', themeName))) {
-				return;
-			}
-
-			var slugToDelete = state.selectedSlug;
-			var row = getRowBySlug(slugToDelete);
-			setBusy(true);
-
-			postAjax(
-				config.ajaxUrl,
-				config.nonce,
-				actions.deleteTheme,
-				{ theme: slugToDelete },
-				i18n.deleteError || 'Could not delete the selected theme.'
-			)
-				.then(function (payload) {
-					if (!payload || !payload.success) {
-						throw new Error((payload && payload.data && payload.data.message) || i18n.deleteError || 'Error');
-					}
-					delete themesMap[slugToDelete];
-					if (row && row.parentNode) {
-						row.parentNode.removeChild(row);
-					}
-					state.dirty = false;
-					var fallbackSlug = state.activeSlug;
-					if (!getRowBySlug(fallbackSlug)) {
-						var remaining = getRows();
-						fallbackSlug = remaining.length ? remaining[0].getAttribute('data-slug') : '';
-					}
-					if (fallbackSlug) {
-						selectThemeRow(fallbackSlug, true);
-					} else {
-						state.selectedSlug = '';
-						renderDetails(null);
-					}
-				})
-				.catch(function (err) {
-					window.alert(err && err.message ? err.message : (i18n.deleteError || 'Could not delete the selected theme.'));
-				})
-				.finally(function () {
-					setBusy(false);
-				});
-		}
-
 		if (listBody) {
 			listBody.addEventListener('click', function (e) {
 				var radio = e.target.closest('.' + prefix + '-active-radio');
@@ -565,23 +429,6 @@
 			detailsForm.addEventListener('submit', function (e) {
 				e.preventDefault();
 				saveCurrentThemeSettings();
-			});
-		}
-
-		if (uploadBtn && zipInput) {
-			uploadBtn.addEventListener('click', function () {
-				if (!state.busy) {
-					zipInput.click();
-				}
-			});
-			zipInput.addEventListener('change', function () {
-				uploadThemeZip(zipInput.files);
-			});
-		}
-
-		if (deleteBtn) {
-			deleteBtn.addEventListener('click', function () {
-				deleteSelectedTheme();
 			});
 		}
 

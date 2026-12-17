@@ -40,17 +40,6 @@ trait AFGP_Theme_Operations {
 		return self::$themes_cache;
 	}
 
-	public static function install_theme_from_zip( $zip_path ) {
-		$result = AFGP_Zip_Importer::install_theme_zip(
-			$zip_path,
-			self::get_themes_dir()
-		);
-		if ( ! empty( $result['ok'] ) ) {
-			self::clear_cache();
-		}
-		return $result;
-	}
-
 	/**
 	 * Set the active theme slug.
 	 *
@@ -138,25 +127,6 @@ trait AFGP_Theme_Operations {
 			self::get_available_themes(),
 			self::OPTION_THEME_SETTINGS_PREFIX
 		);
-	}
-
-	/**
-	 * Delete a non-active theme.
-	 *
-	 * @param string $slug Theme slug.
-	 * @return array{ok: bool, error?: string}
-	 */
-	public static function delete_theme( $slug ) {
-		$result = AFGP_Theme_Workspace_Helper::delete_theme(
-			$slug,
-			self::get_active_theme_slug(),
-			self::get_themes_dir(),
-			self::OPTION_THEME_SETTINGS_PREFIX
-		);
-		if ( ! empty( $result['ok'] ) ) {
-			self::clear_cache();
-		}
-		return $result;
 	}
 
 	/**

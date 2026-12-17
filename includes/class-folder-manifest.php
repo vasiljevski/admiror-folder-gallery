@@ -443,24 +443,6 @@ class AFGP_Manifest {
 	}
 
 	/**
-	 * Initialize and return the WordPress filesystem instance.
-	 *
-	 * @return WP_Filesystem_Base|null
-	 */
-	private static function get_filesystem() {
-		global $wp_filesystem;
-
-		if ( ! is_object( $wp_filesystem ) ) {
-			if ( ! function_exists( 'WP_Filesystem' ) ) {
-				require_once ABSPATH . 'wp-admin/includes/file.php';
-			}
-			WP_Filesystem();
-		}
-
-		return is_object( $wp_filesystem ) ? $wp_filesystem : null;
-	}
-
-	/**
 	 * Log manifest write failure when WP_DEBUG_LOG is enabled.
 	 *
 	 * @param string $context  Operation context.
@@ -488,7 +470,7 @@ class AFGP_Manifest {
 			return false;
 		}
 
-		$wp_filesystem = self::get_filesystem();
+		$wp_filesystem = AFGP_Storage::get_filesystem();
 		if ( null === $wp_filesystem || ! $wp_filesystem->is_writable( $safe_dir ) ) {
 			return false;
 		}

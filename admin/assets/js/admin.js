@@ -38,8 +38,6 @@
 			actions: {
 				activate: 'afgp_activate_gallery_theme',
 				saveSettings: 'afgp_save_gallery_theme_settings',
-				installZip: 'afgp_install_gallery_theme_zip',
-				deleteTheme: 'afgp_delete_gallery_theme',
 			},
 		});
 
@@ -52,8 +50,6 @@
 			actions: {
 				activate: 'afgp_activate_lightbox_theme',
 				saveSettings: 'afgp_save_lightbox_theme_settings',
-				installZip: 'afgp_install_lightbox_theme_zip',
-				deleteTheme: 'afgp_delete_lightbox_theme',
 			},
 		});
 

@@ -8,7 +8,6 @@ class AFGP_Lightbox_Theme_Manager {
 
 	const OPTION_ACTIVE_THEME          = 'afgp_active_lightbox_theme';
 	const OPTION_THEME_SETTINGS_PREFIX = 'afgp_lightbox_theme_settings_';
-	const BUNDLED_THEMES               = array( 'glightbox' );
 
 	use AFGP_Theme_Operations;
 
@@ -18,11 +17,7 @@ class AFGP_Lightbox_Theme_Manager {
 	 * @return string
 	 */
 	public static function get_themes_dir() {
-		$dir = AFGP_Storage::get_lightbox_themes_dir();
-		if ( is_wp_error( $dir ) ) {
-			return trailingslashit( AFGP_PATH ) . 'lightbox-themes';
-		}
-		return $dir;
+		return trailingslashit( AFGP_PATH ) . 'lightbox-themes';
 	}
 
 	/**
@@ -31,21 +26,7 @@ class AFGP_Lightbox_Theme_Manager {
 	 * @return string
 	 */
 	public static function get_themes_url() {
-		$url = AFGP_Storage::get_lightbox_themes_url();
-		if ( is_wp_error( $url ) ) {
-			return trailingslashit( AFGP_URL ) . 'lightbox-themes';
-		}
-		return $url;
-	}
-
-	public static function sync_bundled_themes( $force_check = false ) {
-		$target_dir = AFGP_Storage::get_lightbox_themes_dir();
-		if ( is_wp_error( $target_dir ) ) {
-			return;
-		}
-		$source_dir = trailingslashit( AFGP_PATH ) . 'lightbox-themes';
-		AFGP_Storage::sync_bundled_themes( self::BUNDLED_THEMES, $source_dir, $target_dir, $force_check );
-		self::clear_cache();
+		return trailingslashit( AFGP_URL ) . 'lightbox-themes';
 	}
 
 	/**

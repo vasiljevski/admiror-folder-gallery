@@ -82,24 +82,6 @@ class AFGP_Image_Sizes {
 	}
 
 	/**
-	 * Initialize and return the WordPress filesystem instance.
-	 *
-	 * @return WP_Filesystem_Base|null
-	 */
-	private static function get_filesystem() {
-		global $wp_filesystem;
-
-		if ( ! is_object( $wp_filesystem ) ) {
-			if ( ! function_exists( 'WP_Filesystem' ) ) {
-				require_once ABSPATH . 'wp-admin/includes/file.php';
-			}
-			WP_Filesystem();
-		}
-
-		return is_object( $wp_filesystem ) ? $wp_filesystem : null;
-	}
-
-	/**
 	 * Verify that a target file or directory resolves strictly inside the galleries root directory.
 	 *
 	 * @param string $path   Filesystem path to file or directory.
@@ -176,7 +158,7 @@ class AFGP_Image_Sizes {
 			return false;
 		}
 
-		$wp_filesystem = self::get_filesystem();
+		$wp_filesystem = AFGP_Storage::get_filesystem();
 		if ( null === $wp_filesystem ) {
 			return false;
 		}

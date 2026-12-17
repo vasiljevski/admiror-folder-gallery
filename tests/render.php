@@ -2,6 +2,14 @@
 if ( PHP_SAPI !== 'cli' ) {
 	exit;
 }
+set_error_handler(
+	static function ( $severity, $message, $file, $line ) {
+		if ( error_reporting() & $severity ) {
+			throw new ErrorException( $message, 0, $severity, $file, $line );
+		}
+		return false;
+	}
+);
 define( 'ABSPATH', __DIR__ . '/' );
 require dirname( __DIR__ ) . '/includes/class-image-sizes.php';
 if ( isset( $argv[1] ) ) {
@@ -31,7 +39,13 @@ foreach ( range( 1, (int) ( $argv[1] ?? 4 ) ) as $i ) {
 	);
 }
 foreach ( array( 'simple', 'masonry', 'swiper', 'stpageflip' ) as $name ) {
-	$gallery_data = array( 'images' => $images, 'group_id' => $name, 'lightbox' => 'glightbox' );
+	$theme_settings = 'stpageflip' === $name ? array( 'pagewidth' => 640, 'pageheight' => 800 ) : array();
+	$gallery_data   = array(
+		'images'         => $images,
+		'group_id'       => $name,
+		'lightbox'       => 'glightbox',
+		'theme_settings' => $theme_settings,
+	);
 	include dirname( __DIR__ ) . "/gallery-themes/$name/template.php";
 	$lightbox_data = array( 'group_id' => $name );
 	include dirname( __DIR__ ) . '/lightbox-themes/glightbox/template.php';

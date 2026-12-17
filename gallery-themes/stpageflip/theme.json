@@ -1,7 +1,7 @@
 {
 	"name": "StPageFlip Flipbook",
 	"description": "Interactive page-flip book gallery powered by StPageFlip with responsive sizing, optional hard covers, right-side start, title, description, page numbers, and text alignment.",
-	"version": "1.0.6",
+	"version": "1.0.7",
 	"supports_lightbox": false,
 	"author": "Igor Kekeljevic",
 	"template": "template.php",
@@ -13,11 +13,23 @@
 		"script.js"
 	],
 	"settings": {
-		"height": {
-			"type": "text",
-			"label": "Height",
-			"description": "Target height for the flipbook and pagination (e.g. auto, 500px, 50vh, 32em). Leave as auto for full width.",
-			"default": "auto"
+		"pageWidth": {
+			"type": "integer",
+			"label": "Page width",
+			"description": "Reference width of a single page in pixels. StPageFlip scales the book while preserving this page ratio.",
+			"default": 550,
+			"min": 1,
+			"max": 2000,
+			"step": 1
+		},
+		"pageHeight": {
+			"type": "integer",
+			"label": "Page height",
+			"description": "Reference height of a single page in pixels. StPageFlip scales the book while preserving this page ratio.",
+			"default": 733,
+			"min": 1,
+			"max": 2000,
+			"step": 1
 		},
 		"useHardcover": {
 			"type": "boolean",

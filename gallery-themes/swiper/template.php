@@ -55,7 +55,8 @@ call_user_func(
 		}
 
 		$normalized_align = strtolower( trim( $raw_align ) );
-		$afgp_text_align    = in_array( $normalized_align, $allowed_aligns, true ) ? $normalized_align : 'left';
+		$afgp_text_align  = in_array( $normalized_align, $allowed_aligns, true ) ? $normalized_align : 'left';
+		$caption_class    = 'afgp-theme-swiper__caption afgp-theme-swiper__caption--' . $afgp_text_align;
 
 		$folder_title = ! empty( $current_folder['title'] ) ? trim( (string) $current_folder['title'] ) : '';
 		$folder_desc  = ! empty( $current_folder['description'] ) ? trim( (string) $current_folder['description'] ) : '';

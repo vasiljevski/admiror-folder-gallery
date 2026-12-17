@@ -3,12 +3,12 @@
  * Plugin Name:       Admiror Folder Gallery
  * Plugin URI:        https://admiror-design-studio.com/
  * Description:       Create responsive WordPress galleries directly from folders of images in uploads, with subfolder navigation, automatic image variants, and themes.
- * Version:           0.3.0
+ * Version:           0.3.1
  * Requires at least: 7.1
  * Requires PHP:      7.4
  * Author:            Igor Kekeljevic, Nikola Vasiljevski
- * License:           GPLv2 or later
- * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * License:           GPLv3 or later
+ * License URI:       https://www.gnu.org/licenses/gpl-3.0.html
  * Text Domain:       admiror-folder-gallery
  */
 
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AFGP_VERSION', '0.3.0' );
+define( 'AFGP_VERSION', '0.3.1' );
 define( 'AFGP_PATH', plugin_dir_path( __FILE__ ) );
 define( 'AFGP_URL', plugin_dir_url( __FILE__ ) );
 

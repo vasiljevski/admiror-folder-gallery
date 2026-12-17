@@ -23,20 +23,6 @@
 		return null;
 	}
 
-	function normalizeCssHeight(rawHeight) {
-		if (typeof rawHeight !== 'string') {
-			return '';
-		}
-		var trimmed = rawHeight.trim();
-		if (!trimmed || trimmed.toLowerCase() === 'auto') {
-			return '';
-		}
-		if (/^\d+(\.\d+)?$/.test(trimmed)) {
-			return trimmed + 'px';
-		}
-		return trimmed;
-	}
-
 	function applyHardcoverDensity(pageFlip, totalPages, useHardcover) {
 		if (!pageFlip || typeof pageFlip.getPage !== 'function' || totalPages < 1) {
 			return;
@@ -62,34 +48,12 @@
 		});
 	}
 
-	function syncCustomHeight(viewportEl, customHeight, pageFlip, baseHeight) {
-		if (!viewportEl || !customHeight) {
-			return baseHeight;
-		}
-
-		viewportEl.style.height = customHeight;
-		var measured = viewportEl.clientHeight;
-		if (!measured || measured <= 0) {
-			return baseHeight;
-		}
-
-		var settings = pageFlip && typeof pageFlip.getSettings === 'function' ? pageFlip.getSettings() : null;
-		if (settings) {
-			settings.height = measured;
-			settings.maxHeight = measured;
-			settings.minHeight = Math.min(200, measured);
-		}
-
-		return measured;
-	}
-
 	function initFlipbook(stageEl) {
 		var PageFlipCtor = getPageFlipCtor();
 		if (!stageEl || stageEl.dataset.fgFlipbookReady === '1' || !PageFlipCtor) {
 			return;
 		}
 
-		var viewportEl = stageEl.querySelector('.afgp-theme-flipbook__viewport');
 		var bookEl = stageEl.querySelector('.afgp-theme-flipbook__book');
 		if (!bookEl) {
 			return;
@@ -101,31 +65,18 @@
 		}
 
 		var cfg = parseConfig(stageEl.dataset.afgpFlipbook);
-		var baseWidth = Number(cfg.width) > 0 ? Number(cfg.width) : 550;
-		var baseHeight = Number(cfg.height) > 0 ? Number(cfg.height) : 733;
-		var customHeight = normalizeCssHeight(cfg.height);
+		var pageWidth = Number(cfg.pageWidth) > 0 ? Number(cfg.pageWidth) : 550;
+		var pageHeight = Number(cfg.pageHeight) > 0 ? Number(cfg.pageHeight) : 733;
 		var useHardcover = Boolean(cfg.useHardcover);
 		var startFromRight = typeof cfg.startFromRight === 'boolean'
 			? cfg.startFromRight
 			: (typeof cfg.showCover === 'boolean' ? cfg.showCover : true);
 		var totalPages = pages.length;
 
-		var initialHeight = baseHeight;
-		if (viewportEl && customHeight) {
-			viewportEl.style.height = customHeight;
-			if (viewportEl.clientHeight > 0) {
-				initialHeight = viewportEl.clientHeight;
-			}
-		}
-
 		var pageFlip = new PageFlipCtor(bookEl, {
-			width: baseWidth,
-			height: initialHeight,
+			width: pageWidth,
+			height: pageHeight,
 			size: 'stretch',
-			minWidth: 260,
-			maxWidth: baseWidth * 2,
-			minHeight: customHeight ? Math.min(200, initialHeight) : 340,
-			maxHeight: customHeight ? initialHeight : baseHeight * 2,
 			maxShadowOpacity: 0.4,
 			showCover: startFromRight,
 			mobileScrollSupport: true,
@@ -134,13 +85,6 @@
 		});
 
 		pageFlip.loadFromHTML(pages);
-
-		if (customHeight && viewportEl) {
-			syncCustomHeight(viewportEl, customHeight, pageFlip, baseHeight);
-			if (typeof pageFlip.update === 'function') {
-				pageFlip.update();
-			}
-		}
 
 		applyHardcoverDensity(pageFlip, totalPages, useHardcover);
 		stageEl.dataset.fgFlipbookReady = '1';
@@ -221,9 +165,6 @@
 		}, { capture: true });
 
 		pageFlip.on('init', function () {
-			if (customHeight && viewportEl) {
-				syncCustomHeight(viewportEl, customHeight, pageFlip, baseHeight);
-			}
 			applyHardcoverDensity(pageFlip, totalPages, useHardcover);
 			updateControls();
 		});
@@ -247,9 +188,6 @@
 				}
 				lastWidth = currentWidth;
 				var savedIndex = typeof pageFlip.getCurrentPageIndex === 'function' ? pageFlip.getCurrentPageIndex() : 0;
-				if (customHeight && viewportEl) {
-					syncCustomHeight(viewportEl, customHeight, pageFlip, baseHeight);
-				}
 				if (typeof pageFlip.update === 'function') {
 					pageFlip.update();
 				}

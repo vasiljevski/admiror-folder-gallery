@@ -73,18 +73,6 @@ function afgp_render_theme_manager_page( array $args ) {
 			<span class="title-count theme-count" id="<?php echo esc_attr( $prefix ); ?>-count"><?php echo esc_html( (string) count( $themes ) ); ?></span>
 		</h1>
 		<hr class="wp-header-end">
-
-		<?php if ( ! empty( $i18n['upload_help'] ) ) : ?>
-			<p class="description afgp-upload-limit">
-				<?php
-				printf(
-					esc_html( $i18n['upload_help'] ),
-					esc_html( size_format( wp_max_upload_size() ) )
-				);
-				?>
-			</p>
-		<?php endif; ?>
-
 		<?php if ( '' !== $afgp_message && isset( $messages[ $afgp_message ] ) ) : ?>
 			<?php $notice_info = $messages[ $afgp_message ]; ?>
 			<div class="notice notice-<?php echo esc_attr( $notice_info['type'] ); ?> is-dismissible">
@@ -92,34 +80,8 @@ function afgp_render_theme_manager_page( array $args ) {
 			</div>
 		<?php endif; ?>
 
-		<input
-			type="file"
-			id="<?php echo esc_attr( $prefix ); ?>-zip-input"
-			accept=".zip,application/zip"
-			hidden
-		>
 
 		<div class="afgp-explorer <?php echo esc_attr( $prefix ); ?>-explorer" id="<?php echo esc_attr( $prefix ); ?>-explorer">
-			<div class="afgp-toolbar" role="toolbar" aria-label="<?php echo esc_attr( $i18n['toolbar_label'] ?? __( 'Theme actions', 'admiror-folder-gallery' ) ); ?>">
-				<button type="button" class="button afgp-toolbar-btn" data-action="add-theme">
-					<span class="dashicons dashicons-upload" aria-hidden="true"></span>
-					<span><?php esc_html_e( 'Add Theme', 'admiror-folder-gallery' ); ?></span>
-				</button>
-
-				<span class="afgp-toolbar-separator" aria-hidden="true"></span>
-
-				<button
-					type="button"
-					class="button afgp-toolbar-btn afgp-btn-danger"
-					data-action="delete-theme"
-					title="<?php echo esc_attr( $i18n['delete_title'] ?? __( 'Delete selected theme (Delete)', 'admiror-folder-gallery' ) ); ?>"
-					<?php disabled( null === $selected_theme || $selected_theme['slug'] === $active_slug ); ?>
-				>
-					<span class="dashicons dashicons-trash" aria-hidden="true"></span>
-					<span><?php esc_html_e( 'Delete', 'admiror-folder-gallery' ); ?></span>
-				</button>
-			</div>
-
 			<div class="afgp-workspace <?php echo esc_attr( $prefix ); ?>-workspace" id="<?php echo esc_attr( $prefix ); ?>-workspace" data-afgp-workspace="<?php echo esc_attr( $shortcode_attr ); ?>">
 				<div class="afgp-pane afgp-pane-list <?php echo esc_attr( $prefix ); ?>-pane-list" id="<?php echo esc_attr( $prefix ); ?>-pane-list">
 					<?php if ( empty( $themes_payload ) ) : ?>

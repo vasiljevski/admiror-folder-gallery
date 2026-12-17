@@ -20,12 +20,38 @@ async function run() {
 			const root = path.join(__dirname, '..', theme);
 			const meta = require(path.join(root, 'theme.json'));
 			for (const file of meta.styles || []) await page.addStyleTag({path:path.join(root, file)});
-			for (const file of meta.scripts || []) await page.addScriptTag({path:path.join(root, file)});
+			for (const file of meta.scripts || []) {
+				if (theme === 'gallery-themes/stpageflip' && file === 'script.js') {
+					await page.evaluate(() => {
+						const OriginalPageFlip = window.St.PageFlip;
+						window.__afgpPageFlipOptions = null;
+						window.St.PageFlip = class extends OriginalPageFlip {
+							constructor(element, options) {
+								super(element, options);
+								window.__afgpPageFlipOptions = this.getSettings();
+							}
+						};
+					});
+				}
+				await page.addScriptTag({path:path.join(root, file)});
+			}
 		}
 		assert.deepEqual(errors, []);
+		const flipbookOptions = await page.evaluate(() => window.__afgpPageFlipOptions);
+		assert.equal(flipbookOptions.width, 640);
+		assert.equal(flipbookOptions.height, 800);
+		assert.equal(flipbookOptions.autoSize, true);
+		assert.equal(flipbookOptions.minWidth, 100);
+		assert.equal(flipbookOptions.maxWidth, 2000);
+		assert.equal(flipbookOptions.minHeight, 100);
+		assert.equal(flipbookOptions.maxHeight, 2000);
+		assert.notEqual(await page.locator('.stf__wrapper').first().evaluate(el => el.style.paddingBottom), '0px');
 		assert.equal(await page.locator('.afgp-gallery img:not([alt]), .afgp-gallery img[alt=""]').count(), 0);
 		assert.equal(await page.locator('.afgp-gallery img:not([srcset])').count(), 0);
-		assert.match(await page.locator('.afgp-theme-simple img').first().evaluate(img => img.currentSrc), /s-1.gif/);
+		const simpleImage = page.locator('.afgp-theme-simple img').first();
+		await simpleImage.scrollIntoViewIfNeeded();
+		await simpleImage.evaluate(img => img.decode());
+		assert.match(await simpleImage.evaluate(img => img.currentSrc), /s-1.gif/);
 		assert(await page.locator('.afgp-gallery img[loading="lazy"]').count() >= 8);
 		for (const theme of ['simple', 'masonry']) {
 			const link = page.locator('.afgp-theme-' + theme + ' a[data-afgp-lightbox-item]').first();

@@ -7,36 +7,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 class AFGP_Zip_Importer {
 
 	/**
-	 * Initialize and return the WordPress filesystem instance.
-	 *
-	 * @return WP_Filesystem_Base|null
-	 */
-	private static function get_filesystem() {
-		global $wp_filesystem;
-
-		if ( ! is_object( $wp_filesystem ) ) {
-			if ( ! function_exists( 'WP_Filesystem' ) ) {
-				require_once ABSPATH . 'wp-admin/includes/file.php';
-			}
-			WP_Filesystem();
-		}
-
-		return is_object( $wp_filesystem ) ? $wp_filesystem : null;
-	}
-
-	/**
 	 * Recursively delete a directory.
 	 *
 	 * @param string $dir_path Directory path.
 	 * @return bool
 	 */
 	public static function delete_directory_recursive( $dir_path ) {
-		if ( ! is_dir( $dir_path ) ) {
+		if ( is_link( $dir_path ) || ! is_dir( $dir_path ) ) {
 			return false;
 		}
 
-		$items = @scandir( $dir_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		$real_dir = realpath( $dir_path );
+		$base_dir = AFGP_Storage::get_galleries_dir();
+		$real_base = is_wp_error( $base_dir ) ? false : realpath( $base_dir );
+		if ( false === $real_dir || ! AFGP_Storage::is_within_base( $real_dir, $real_base, false ) ) {
+			return false;
+		}
+
+		$items = @scandir( $real_dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		if ( false === $items ) {
+			return false;
+		}
+
+		$wp_filesystem = AFGP_Storage::get_filesystem();
+		if ( null === $wp_filesystem ) {
 			return false;
 		}
 
@@ -45,25 +39,39 @@ class AFGP_Zip_Importer {
 				continue;
 			}
 
-			$full_path = $dir_path . DIRECTORY_SEPARATOR . $item;
-			if ( is_dir( $full_path ) ) {
+			$full_path = $real_dir . DIRECTORY_SEPARATOR . $item;
+			if ( is_link( $full_path ) ) {
+				if ( is_dir( $full_path ) ) {
+					$wp_filesystem->rmdir( $full_path, false );
+				} else {
+					wp_delete_file( $full_path );
+				}
+				if ( file_exists( $full_path ) || is_link( $full_path ) ) {
+					return false;
+				}
+			} elseif ( is_dir( $full_path ) ) {
+				$real_item = realpath( $full_path );
+				if ( false === $real_item || ! AFGP_Storage::is_within_base( $real_item, $real_dir, false ) ) {
+					return false;
+				}
 				if ( ! self::delete_directory_recursive( $full_path ) ) {
 					return false;
 				}
-			} else {
-				wp_delete_file( $full_path );
-				if ( file_exists( $full_path ) ) {
+			} elseif ( is_file( $full_path ) ) {
+				$real_item = realpath( $full_path );
+				if ( false === $real_item || ! AFGP_Storage::is_within_base( $real_item, $real_dir, false ) ) {
 					return false;
 				}
+				wp_delete_file( $full_path );
+				if ( file_exists( $full_path ) || is_link( $full_path ) ) {
+					return false;
+				}
+			} else {
+				return false;
 			}
 		}
 
-		$wp_filesystem = self::get_filesystem();
-		if ( null !== $wp_filesystem ) {
-			return (bool) $wp_filesystem->rmdir( $dir_path, false );
-		}
-
-		return false;
+		return (bool) $wp_filesystem->rmdir( $real_dir, false );
 	}
 
 	/**
@@ -84,9 +92,8 @@ class AFGP_Zip_Importer {
 		$real_target = realpath( $target_dir );
 
 		if (
-			false === $real_base ||
-			false === $real_target ||
-			( $real_target !== $real_base && 0 !== strpos( $real_target, $real_base . DIRECTORY_SEPARATOR ) ) ||
+			is_link( $target_dir ) ||
+			! AFGP_Storage::is_within_base( $real_target, $real_base, true ) ||
 			! is_dir( $real_target )
 		) {
 			return new WP_Error(
@@ -102,23 +109,33 @@ class AFGP_Zip_Importer {
 	 * Ensure a newly created gallery folder has index.html and default manifest.json.
 	 *
 	 * @param string $folder_path Real folder path on disk.
-	 * @return void
+	 * @return true|WP_Error
 	 */
 	public static function prepare_gallery_folder( $folder_path ) {
-		if ( ! is_dir( $folder_path ) ) {
-			return;
+		if ( is_link( $folder_path ) || ! is_dir( $folder_path ) ) {
+			return new WP_Error(
+				'afgp_invalid_gallery_folder',
+				__( 'Could not prepare the gallery folder.', 'admiror-folder-gallery' )
+			);
 		}
 
-		if ( class_exists( 'AFGP_Storage' ) ) {
-			AFGP_Storage::ensure_dir_with_index( $folder_path );
+		$storage_result = AFGP_Storage::ensure_dir_with_index( $folder_path );
+		if ( is_wp_error( $storage_result ) ) {
+			return $storage_result;
 		}
 
-		if ( class_exists( 'AFGP_Manifest' ) ) {
-			$manifest_file = trailingslashit( $folder_path ) . AFGP_Manifest::FILENAME;
-			if ( ! file_exists( $manifest_file ) ) {
-				AFGP_Manifest::read_and_sync( $folder_path, array(), true );
+		$manifest_file = trailingslashit( $folder_path ) . AFGP_Manifest::FILENAME;
+		if ( ! file_exists( $manifest_file ) ) {
+			$manifest = AFGP_Manifest::read_and_sync( $folder_path, array(), true );
+			if ( is_wp_error( $manifest ) ) {
+				return $manifest;
+			}
+			if ( is_array( $manifest ) && isset( $manifest['_error'] ) ) {
+				return new WP_Error( 'afgp_manifest_prepare_failed', $manifest['_error'] );
 			}
 		}
+
+		return true;
 	}
 
 	/**
@@ -298,7 +315,7 @@ class AFGP_Zip_Importer {
 			);
 		}
 
-		$wp_filesystem = self::get_filesystem();
+		$wp_filesystem = AFGP_Storage::get_filesystem();
 		$stats         = array(
 			'errors' => array(),
 			'images_imported' => 0,
@@ -436,8 +453,6 @@ class AFGP_Zip_Importer {
 	 */
 	private static function ensure_zip_subfolders( $real_target, array $segments, array &$stats ) {
 		$current_dir = $real_target;
-		$base_prefix = rtrim( $real_target, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR;
-
 		foreach ( $segments as $part ) {
 			$clean_folder = sanitize_file_name( $part );
 			if ( '' === $clean_folder || '.' === $clean_folder || '..' === $clean_folder ) {
@@ -445,16 +460,24 @@ class AFGP_Zip_Importer {
 			}
 
 			$next_dir = $current_dir . DIRECTORY_SEPARATOR . $clean_folder;
+			if ( is_link( $next_dir ) ) {
+				return false;
+			}
+
 			if ( ! file_exists( $next_dir ) ) {
 				if ( ! wp_mkdir_p( $next_dir ) ) {
 					return false;
 				}
 				$stats['folders_created']++;
-				self::prepare_gallery_folder( $next_dir );
+				$prepare_result = self::prepare_gallery_folder( $next_dir );
+				if ( is_wp_error( $prepare_result ) ) {
+					$stats['errors'][] = $prepare_result->get_error_message();
+					return false;
+				}
 			}
 
 			$real_next = realpath( $next_dir );
-			if ( false === $real_next || 0 !== strpos( $real_next . DIRECTORY_SEPARATOR, $base_prefix ) ) {
+			if ( false === $real_next || ! is_dir( $real_next ) || ! AFGP_Storage::is_within_base( $real_next, $real_target, false ) ) {
 				return false;
 			}
 
@@ -462,221 +485,6 @@ class AFGP_Zip_Importer {
 		}
 
 		return $current_dir;
-	}
-
-	/**
-	 * Install a gallery or lightbox theme ZIP into uploads/admiror-folder-gallery/{gallery-themes|lightbox-themes}.
-	 *
-	 * @param string $zip_path   Path to ZIP file on disk.
-	 * @param string $themes_dir Target themes directory inside uploads/admiror-folder-gallery.
-	 * @return array{ok: bool, slug?: string, error?: string}
-	 */
-	public static function install_theme_zip( $zip_path, $themes_dir ) {
-		if ( ! class_exists( 'ZipArchive' ) ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'ZipArchive extension is not available on the server.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		if ( ! is_file( $zip_path ) || ! is_readable( $zip_path ) ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'Uploaded ZIP file could not be read.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$max_bytes = (int) wp_max_upload_size();
-		$real_size = (int) @filesize( $zip_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-		if ( $max_bytes > 0 && $real_size > $max_bytes ) {
-			return array(
-				'ok'    => false,
-				'error' => sprintf(
-					/* translators: 1: file name, 2: formatted maximum upload size */
-					__( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
-					sanitize_file_name( basename( $zip_path ) ),
-					size_format( $max_bytes )
-				),
-			);
-		}
-
-		$ensured = AFGP_Storage::ensure_dir_with_index( $themes_dir );
-		if ( is_wp_error( $ensured ) ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'Target themes directory could not be created.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$real_themes_dir = realpath( $themes_dir );
-		if ( false === $real_themes_dir ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'Target themes directory is invalid.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$zip    = new ZipArchive();
-		$opened = $zip->open( $zip_path );
-		if ( true !== $opened ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'Invalid or corrupted ZIP archive.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$allowed_theme_ext = array( 'json', 'md', 'txt', 'jpg', 'jpeg', 'png', 'webp', 'gif' );
-		$root_slugs        = array();
-		$staged_files      = array();
-
-		for ( $i = 0; $i < $zip->numFiles; $i++ ) {
-			$entry_name = $zip->getNameIndex( $i );
-			$segments   = self::normalize_zip_entry_segments( $entry_name );
-
-			if ( false === $segments ) {
-				$zip->close();
-				return array(
-					'ok'    => false,
-					'error' => __( 'ZIP archive contains unsafe file paths.', 'admiror-folder-gallery' ),
-				);
-			}
-
-			if ( empty( $segments ) || in_array( '__MACOSX', $segments, true ) ) {
-				continue;
-			}
-
-			$slug_candidate = sanitize_key( $segments[0] );
-			if ( '' === $slug_candidate || $slug_candidate !== $segments[0] ) {
-				$zip->close();
-				return array(
-					'ok'    => false,
-					'error' => __( 'Theme folder name must contain only lowercase letters, numbers, or underscores.', 'admiror-folder-gallery' ),
-				);
-			}
-
-			$root_slugs[ $slug_candidate ] = true;
-
-			if ( '/' === substr( (string) $entry_name, -1 ) ) {
-				continue;
-			}
-
-			if ( count( $segments ) < 2 ) {
-				continue;
-			}
-
-			$filename = $segments[ count( $segments ) - 1 ];
-			if ( '' === $filename || '.' === $filename[0] ) {
-				continue;
-			}
-
-			$ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
-			if ( ! in_array( $ext, $allowed_theme_ext, true ) ) {
-				continue;
-			}
-
-			if ( preg_match( '/\.(php\d*|phtml|phar|cgi|pl|py|sh|exe|bat|cmd)\./i', $filename ) ) {
-				continue;
-			}
-
-			$stream = $zip->getStream( $entry_name );
-			if ( false === $stream ) {
-				continue;
-			}
-
-			$contents = '';
-			while ( ! feof( $stream ) ) {
-				$chunk = fread( $stream, 65536 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread -- Reading ZipArchive stream resource.
-				if ( false === $chunk ) {
-					break;
-				}
-				$contents .= $chunk;
-				if ( $max_bytes > 0 && strlen( $contents ) > $max_bytes ) {
-					break;
-				}
-			}
-			fclose( $stream ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closing ZipArchive stream resource.
-
-			if ( $max_bytes > 0 && strlen( $contents ) > $max_bytes ) {
-				continue;
-			}
-
-			$rel_inside     = implode( DIRECTORY_SEPARATOR, array_slice( $segments, 1 ) );
-			$staged_files[] = array(
-				'slug'     => $slug_candidate,
-				'rel_path' => $rel_inside,
-				'contents' => $contents,
-			);
-		}
-
-		$zip->close();
-
-		if ( 1 !== count( $root_slugs ) ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'ZIP archive must contain a single theme folder (for example: masonry/theme.json).', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$slug_keys  = array_keys( $root_slugs );
-		$slug       = $slug_keys[0];
-		$target_dir = $real_themes_dir . DIRECTORY_SEPARATOR . $slug;
-
-		if ( file_exists( $target_dir ) ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'A theme with this folder name already exists.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$has_json = false;
-		foreach ( $staged_files as $sf ) {
-			if ( 'theme.json' === basename( $sf['rel_path'] ) ) {
-				$has_json = true;
-				break;
-			}
-		}
-
-		if ( ! $has_json || ! wp_mkdir_p( $target_dir ) ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'Theme folder must include theme.json.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$wp_filesystem = self::get_filesystem();
-		if ( null === $wp_filesystem ) {
-			return array(
-				'ok'    => false,
-				'error' => __( 'WordPress filesystem is not available.', 'admiror-folder-gallery' ),
-			);
-		}
-
-		$base_prefix = rtrim( $real_themes_dir, DIRECTORY_SEPARATOR ) . DIRECTORY_SEPARATOR . $slug . DIRECTORY_SEPARATOR;
-
-		foreach ( $staged_files as $sf ) {
-			$out_path   = $target_dir . DIRECTORY_SEPARATOR . $sf['rel_path'];
-			$out_parent = dirname( $out_path );
-			if ( ! is_dir( $out_parent ) && ! wp_mkdir_p( $out_parent ) ) {
-				continue;
-			}
-			$real_parent = realpath( $out_parent );
-			if ( false === $real_parent ) {
-				continue;
-			}
-			$clean_out = $real_parent . DIRECTORY_SEPARATOR . basename( $out_path );
-			if ( 0 !== strpos( $clean_out, $base_prefix ) ) {
-				continue;
-			}
-
-			$wp_filesystem->put_contents( $clean_out, $sf['contents'], FS_CHMOD_FILE );
-		}
-
-		AFGP_Storage::ensure_dir_with_index( $target_dir );
-
-		return array(
-			'ok'   => true,
-			'slug' => $slug,
-		);
 	}
 
 	/**

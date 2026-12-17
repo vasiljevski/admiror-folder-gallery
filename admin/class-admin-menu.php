@@ -35,28 +35,17 @@ class AFGP_Admin_Menu {
 	public function enqueue_assets( $hook_suffix ) {
 		if ( false !== strpos( (string) $hook_suffix, '_page_afgp-themes' ) ) {
 			$this->enqueue_base_admin_assets();
-			$max_upload_bytes = wp_max_upload_size();
-
 			wp_localize_script(
 				'afgp-admin',
 				'afgpGalleryThemesConfig',
 				array(
 					'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
 					'nonce'          => wp_create_nonce( 'afgp_gallery_themes_nonce' ),
-					'maxUploadBytes' => (int) $max_upload_bytes,
-					'maxUploadLabel' => size_format( $max_upload_bytes ),
 					'i18n'           => array(
 						'unsavedConfirm'  => __( 'You have unsaved theme settings. Discard changes and continue?', 'admiror-folder-gallery' ),
-						/* translators: %s: gallery theme name */
-						'confirmDelete'   => __( 'Are you sure you want to permanently delete the "%s" gallery theme?', 'admiror-folder-gallery' ),
-						'cannotDeleteAct' => __( 'Cannot delete the currently active gallery theme.', 'admiror-folder-gallery' ),
 						'activateError'   => __( 'Could not activate the selected gallery theme.', 'admiror-folder-gallery' ),
 						'saveError'       => __( 'Could not save gallery theme settings.', 'admiror-folder-gallery' ),
 						'saveSuccess'     => __( 'Settings saved.', 'admiror-folder-gallery' ),
-						'installError'    => __( 'Could not install the gallery theme ZIP archive.', 'admiror-folder-gallery' ),
-						'deleteError'     => __( 'Could not delete the selected gallery theme.', 'admiror-folder-gallery' ),
-						/* translators: 1: uploaded file name, 2: formatted maximum upload size */
-						'fileTooLarge'    => __( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
 						'copyShortcode'   => __( 'Copy', 'admiror-folder-gallery' ),
 						'copiedShortcode' => __( 'Copied!', 'admiror-folder-gallery' ),
 						'noSettingsText'  => __( 'This theme does not define configurable settings.', 'admiror-folder-gallery' ),
@@ -68,28 +57,17 @@ class AFGP_Admin_Menu {
 
 		if ( false !== strpos( (string) $hook_suffix, '_page_afgp-lightbox-themes' ) ) {
 			$this->enqueue_base_admin_assets();
-			$max_upload_bytes = wp_max_upload_size();
-
 			wp_localize_script(
 				'afgp-admin',
 				'afgpLightboxThemesConfig',
 				array(
 					'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
 					'nonce'          => wp_create_nonce( 'afgp_lightbox_themes_nonce' ),
-					'maxUploadBytes' => (int) $max_upload_bytes,
-					'maxUploadLabel' => size_format( $max_upload_bytes ),
 					'i18n'           => array(
 						'unsavedConfirm'  => __( 'You have unsaved lightbox theme settings. Discard changes and continue?', 'admiror-folder-gallery' ),
-						/* translators: %s: lightbox theme name */
-						'confirmDelete'   => __( 'Are you sure you want to permanently delete the "%s" lightbox theme?', 'admiror-folder-gallery' ),
-						'cannotDeleteAct' => __( 'Cannot delete the currently active lightbox theme.', 'admiror-folder-gallery' ),
 						'activateError'   => __( 'Could not activate the selected lightbox theme.', 'admiror-folder-gallery' ),
 						'saveError'       => __( 'Could not save lightbox theme settings.', 'admiror-folder-gallery' ),
 						'saveSuccess'     => __( 'Settings saved.', 'admiror-folder-gallery' ),
-						'installError'    => __( 'Could not install the lightbox theme ZIP archive.', 'admiror-folder-gallery' ),
-						'deleteError'     => __( 'Could not delete the selected lightbox theme.', 'admiror-folder-gallery' ),
-						/* translators: 1: uploaded file name, 2: formatted maximum upload size */
-						'fileTooLarge'    => __( 'The file "%1$s" exceeds the maximum allowed upload size of %2$s.', 'admiror-folder-gallery' ),
 						'copyShortcode'   => __( 'Copy', 'admiror-folder-gallery' ),
 						'copiedShortcode' => __( 'Copied!', 'admiror-folder-gallery' ),
 						'noSettingsText'  => __( 'This lightbox theme does not define configurable settings.', 'admiror-folder-gallery' ),

@@ -26,7 +26,7 @@ This theme uses **Swiper** for touch/mouse slider and carousel functionality:
 - **Author:** Vladimir Kharlampidi (`nolimits4web`)
 - **Website:** https://swiperjs.com
 - **Repository:** https://github.com/nolimits4web/swiper
-- **License:** MIT License (GPLv2+ compatible)
+- **License:** MIT License (GPLv3 compatible)
 
 ### MIT License (Swiper)
 

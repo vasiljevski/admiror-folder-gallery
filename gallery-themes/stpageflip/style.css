@@ -30,14 +30,6 @@
 	overflow: visible;
 }
 
-.afgp-theme-flipbook__viewport[style*="height"] .stf__parent,
-.afgp-theme-flipbook__viewport[style*="height"] .stf__wrapper,
-.afgp-theme-flipbook__viewport[style*="height"] .stf__block {
-	height: 100% !important;
-	min-height: 0 !important;
-	padding-bottom: 0 !important;
-}
-
 .afgp-theme-flipbook__book {
 	width: 100%;
 	height: 100%;

@@ -17,13 +17,12 @@ call_user_func(
 		$show_desc        = isset( $theme_settings['showdescription'] ) ? (bool) $theme_settings['showdescription'] : true;
 		$show_page_number = isset( $theme_settings['showpagenumber'] ) ? (bool) $theme_settings['showpagenumber'] : true;
 		$show_navigation  = isset( $theme_settings['shownavigation'] ) ? (bool) $theme_settings['shownavigation'] : true;
+		$page_width       = isset( $theme_settings['pagewidth'] ) ? max( 1, absint( $theme_settings['pagewidth'] ) ) : 550;
+		$page_height      = isset( $theme_settings['pageheight'] ) ? max( 1, absint( $theme_settings['pageheight'] ) ) : 733;
 
 		$allowed_aligns  = array( 'left', 'center', 'right', 'justify' );
 		$raw_align       = isset( $theme_settings['textalign'] ) ? strtolower( trim( (string) $theme_settings['textalign'] ) ) : 'left';
 		$afgp_text_align = in_array( $raw_align, $allowed_aligns, true ) ? $raw_align : 'left';
-
-		$raw_height = isset( $theme_settings['height'] ) ? trim( (string) $theme_settings['height'] ) : '';
-		$has_height = ( '' !== $raw_height && 'auto' !== strtolower( $raw_height ) );
 
 		$raw_page_color = isset( $theme_settings['pagecolor'] ) ? trim( (string) $theme_settings['pagecolor'] ) : '';
 		$page_color     = '';
@@ -54,10 +53,9 @@ call_user_func(
 		$flipbook_config = array(
 			'useHardcover'   => $use_hardcover,
 			'startFromRight' => $start_from_right,
+			'pageWidth'      => $page_width,
+			'pageHeight'     => $page_height,
 		);
-		if ( $has_height ) {
-			$flipbook_config['height'] = $raw_height;
-		}
 
 		$stage_style = '';
 		if ( '' !== $page_color ) {
@@ -114,7 +112,7 @@ call_user_func(
 
 			<?php if ( ! empty( $images ) ) : ?>
 				<div class="afgp-theme-flipbook__stage" data-afgp-flipbook="<?php echo esc_attr( wp_json_encode( $flipbook_config ) ); ?>"<?php echo '' !== $stage_style ? ' style="' . esc_attr( $stage_style ) . '"' : ''; ?>>
-					<div class="afgp-theme-flipbook__viewport"<?php echo $has_height ? ' style="height:' . esc_attr( $raw_height ) . ';"' : ''; ?>>
+					<div class="afgp-theme-flipbook__viewport">
 						<div class="afgp-theme-flipbook__book">
 							<?php foreach ( $images as $index => $image ) : ?>
 								<?php

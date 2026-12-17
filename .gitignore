@@ -55,3 +55,8 @@ wp-config.php
 # Thumbs
 .DS_Store
 Thumbs.db
+
+# Local test dependencies and output
+node_modules/
+playwright-report/
+test-results/

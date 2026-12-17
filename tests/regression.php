@@ -15,6 +15,7 @@ function check( $ok, $case ) {
 }
 class WP_Error {
 	public function __construct( $code, $message ) { $this->message = $message; }
+	public function get_error_message() { return $this->message; }
 	public $message;
 }
 function is_wp_error( $v ) { return $v instanceof WP_Error; }
@@ -41,7 +42,9 @@ $wp_filesystem = new class {
 	public function is_writable( $path ) { return is_writable( $path ); }
 	public function copy( $a, $b ) { return copy( $a, $b ); }
 	public function move( $a, $b ) { return rename( $a, $b ); }
-	public function put_contents( $a, $b ) { return file_put_contents( $a, $b ); }
+	public function put_contents( $a, $b ) { return $this->fail_put_contents ? false : false !== file_put_contents( $a, $b ); }
+	public function rmdir( $path, $recursive = false ) { return rmdir( $path ); }
+	public $fail_put_contents = false;
 };
 foreach ( array( 'image-formats', 'storage', 'folder-manifest', 'image-sizes', 'folder-scanner', 'zip-importer', 'frontend-shortcode' ) as $class ) {
 	require AFGP_PATH . 'includes/class-' . $class . '.php';
@@ -89,6 +92,31 @@ $info = AFGP_Image_Sizes::get_variants_info( $dir, '/test', '1.gif' );
 check( ! $info['small']['exists'], 'ignore stale preview' );
 AFGP_Image_Sizes::generate_for_image( "$dir/1.gif" );
 check( $pixel === file_get_contents( $preview ), 'refresh stale preview' );
+$index_failure_dir = $root . '/index-write-failure';
+wp_mkdir_p( $index_failure_dir );
+$wp_filesystem->fail_put_contents = true;
+$index_result = AFGP_Storage::ensure_dir_with_index( $index_failure_dir );
+$wp_filesystem->fail_put_contents = false;
+check( is_wp_error( $index_result ), 'report index protection write failure' );
+rmdir( $index_failure_dir );
+
+$outside_dir = $base . '/outside';
+wp_mkdir_p( $outside_dir );
+$outside_image = $outside_dir . '/keep.gif';
+file_put_contents( $outside_image, $pixel );
+$linked_image = $dir . '/external-link.gif';
+if ( function_exists( 'symlink' ) && @symlink( $outside_image, $linked_image ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Symlinks may be unavailable in local test environments.
+	$linked_scan = AFGP_Scanner::scan( 'small/medium' );
+	check( ! in_array( 'external-link.gif', array_column( $linked_scan['images'], 'name' ), true ), 'skip image symlinks while scanning' );
+	unlink( $linked_image );
+}
+$linked_tree = $root . '/linked-tree';
+wp_mkdir_p( $linked_tree );
+if ( function_exists( 'symlink' ) && @symlink( $outside_dir, $linked_tree . '/outside' ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- Symlinks may be unavailable in local test environments.
+	check( AFGP_Zip_Importer::delete_directory_recursive( $linked_tree ) && file_exists( $outside_image ), 'recursive delete does not follow directory symlinks' );
+} else {
+	rmdir( $linked_tree );
+}
 $shortcode = new AFGP_Frontend_Shortcode();
 $args = array( 'breadcrumb' => '0' );
 $a = $shortcode->render_shortcode( $args + array( 'folder' => 'small/medium' ) );
