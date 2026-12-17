@@ -47,12 +47,6 @@ try {
 		$html = do_shortcode( '[admiror_gallery path="' . $name . '" gallery="' . $slug . '"]' );
 		afgp_check( false !== strpos( $html, 'Test image' ) && false !== strpos( $html, 'srcset=' ), $slug );
 	}
-	$examples = AFGP_Theme_Workspace_Helper::discover_themes( dirname( __DIR__ ) . '/examples', '/examples' );
-	afgp_check( isset( $examples['contact-sheet']['settings_schema']['captions'] ), 'example settings' );
-	$gallery_data = array( 'images' => AFGP_Scanner::scan( $name )['images'], 'theme_settings' => array( 'captions' => true ) );
-	ob_start();
-	include $examples['contact-sheet']['template'];
-	afgp_check( false !== strpos( ob_get_clean(), '<figcaption>Test image</figcaption>' ), 'example template' );
 	echo 'WordPress ' . get_bloginfo( 'version' ) . ' / PHP ' . PHP_VERSION . PHP_EOL;
 } finally {
 	AFGP_Scanner::delete( $name );

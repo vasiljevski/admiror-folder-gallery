@@ -42,6 +42,6 @@ The [CI workflow](.github/workflows/compatibility.yml) targets WordPress 7.1 wit
 
 ## WordPress.org release package
 
-Keep development documentation, examples, and tests in the GitHub repository. Install WP-CLI's `wp-cli/dist-archive-command` package, then use `wp dist-archive` to build the WordPress.org archive from `.distignore`. Run Plugin Check against that archive rather than the full development checkout.
+Keep development documentation and tests in the GitHub repository. Install WP-CLI's `wp-cli/dist-archive-command` package, then use `wp dist-archive` to build the WordPress.org archive from `.distignore`. Run Plugin Check against that archive rather than the full development checkout.
 
 See the [theme developer guide](THEMES.md), [architecture](ARCHITECTURE.md) and [bundled dependency notices](THIRD_PARTY.txt).

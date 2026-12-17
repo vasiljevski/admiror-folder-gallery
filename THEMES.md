@@ -4,15 +4,15 @@
 
 Gallery and lightbox themes are bundled with the plugin and discovered from its `gallery-themes/` and `lightbox-themes/` directories. The admin interface does not upload, install, or delete theme files. Theme PHP and JavaScript are distributed only as part of a complete plugin update.
 
-To add a theme, create a source-controlled directory such as `gallery-themes/contact-sheet/` or `lightbox-themes/example-lightbox/`. Include a `theme.json` manifest and the files required by that theme. Increment the manifest version when changing its frontend assets so WordPress cache-busting URLs are refreshed. Test the theme, then include it in the next plugin release. Do not copy theme files into the uploads directory.
+To add a theme, create a source-controlled directory such as `gallery-themes/my-gallery-theme/` or `lightbox-themes/my-lightbox-theme/`. Include a `theme.json` manifest and the files required by that theme. Increment the manifest version when changing its frontend assets so WordPress cache-busting URLs are refreshed. Test the theme, then include it in the next plugin release. Do not copy theme files into the uploads directory.
 
 Use the [masonry gallery theme](gallery-themes/masonry) and [GLightbox theme](lightbox-themes/glightbox) as working examples. A gallery theme can be previewed with a shortcode such as:
 
 ```text
-[admiror_gallery path="trips" gallery="contact-sheet" lightbox="none" subfolders="0"]
+[admiror_gallery path="trips" gallery="masonry" lightbox="none" subfolders="0"]
 ```
 
-Replace `trips` with an existing gallery path and `contact-sheet` with the bundled theme slug. The `sort`, `subfolders`, and `breadcrumb` attributes can override folder or site defaults.
+Replace `trips` with an existing gallery path and `masonry` with the desired bundled theme slug. The `sort`, `subfolders`, and `breadcrumb` attributes can override folder or site defaults.
 
 ## Metadata and settings
 
