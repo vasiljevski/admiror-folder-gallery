@@ -538,7 +538,7 @@ class AFGP_Manifest {
 			if ( false === $temp_contents || strlen( $bytes ) !== strlen( $temp_contents ) || ! $wp_filesystem->chmod( $temp, $chmod ) ) {
 				return false;
 			}
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- Atomic replacement keeps readers from observing a partially written manifest.
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- Atomic replacement keeps readers from observing a partially written manifest.
 			return @rename( $temp, $file_path );
 		} finally {
 			if ( $temp && file_exists( $temp ) ) {
