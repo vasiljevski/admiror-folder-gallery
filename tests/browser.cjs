@@ -36,7 +36,14 @@ async function run() {
 				await page.addScriptTag({path:path.join(root, file)});
 			}
 		}
+		await page.addStyleTag({content:'button { box-sizing: border-box; padding: 15px 30px; }'});
 		assert.deepEqual(errors, []);
+		const swiperNavigation = await page.locator('.afgp-theme-swiper .swiper-button-prev, .afgp-theme-swiper .swiper-button-next').evaluateAll(buttons => buttons.map(button => ({
+			padding: getComputedStyle(button).padding,
+			iconWidth: button.querySelector('svg').getBoundingClientRect().width
+		})));
+		assert.equal(swiperNavigation.length, 2);
+		assert(swiperNavigation.every(button => button.padding === '0px' && button.iconWidth > 0));
 		const flipbookOptions = await page.evaluate(() => window.__afgpPageFlipOptions);
 		assert.equal(flipbookOptions.width, 640);
 		assert.equal(flipbookOptions.height, 800);

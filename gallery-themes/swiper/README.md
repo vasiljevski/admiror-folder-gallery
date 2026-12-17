@@ -5,7 +5,7 @@ Responsive carousel and slider gallery theme powered by **Swiper** (`swiper`). D
 ## Features
 
 - **Responsive Slider Layout:** Adapts slide count and spacing across breakpoints with optional automatic height (`autoHeight`).
-- **Navigation & Pagination:** Toggle previous/next navigation arrows and pagination indicators (`bullets`, `fraction`, `progressbar`).
+- **Navigation & Pagination:** Previous/next arrows are always available; pagination dots can be toggled.
 - **Playback Controls:** Optional `autoplay` and `loop` behavior.
 - **Slide Metadata:** Toggle image title and description independently, with `left`, `center`, `right`, and `justify` text alignment.
 - **Full Navigation Support:** Includes folder breadcrumbs, folder header (title and description), and subfolder chips.
