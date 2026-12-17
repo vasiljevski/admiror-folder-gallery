@@ -1,0 +1,12 @@
+.git
+.github
+.gitignore
+.distignore
+.vscode
+node_modules
+playwright-report
+test-results
+tests
+examples
+ARCHITECTURE.md
+THEMES.md

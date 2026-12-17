@@ -195,17 +195,18 @@ class AFGP_Gallery_Controller {
 			);
 		}
 
-		$target_path = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
-		$set_custom  = ! empty( $_POST['set_custom'] );
-		$clean_order = array();
+		$target_path   = isset( $_POST['path'] ) ? sanitize_text_field( wp_unslash( $_POST['path'] ) ) : '';
+		$set_custom    = ! empty( $_POST['set_custom'] );
+		$clean_order   = array();
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each scalar is sanitized with sanitize_file_name() before use.
+		$order_entries = isset( $_POST['order'] ) ? wp_unslash( $_POST['order'] ) : array();
 
-		if ( isset( $_POST['order'] ) && is_array( $_POST['order'] ) ) {
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each array item is unslashed and sanitized with sanitize_file_name() below.
-			foreach ( $_POST['order'] as $order_entry ) {
+		if ( is_array( $order_entries ) ) {
+			foreach ( $order_entries as $order_entry ) {
 				if ( ! is_scalar( $order_entry ) ) {
 					continue;
 				}
-				$clean_name = sanitize_file_name( basename( wp_unslash( (string) $order_entry ) ) );
+				$clean_name = sanitize_file_name( basename( (string) $order_entry ) );
 				if ( '' !== $clean_name ) {
 					$clean_order[] = $clean_name;
 				}

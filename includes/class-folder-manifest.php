@@ -507,6 +507,7 @@ class AFGP_Manifest {
 		$chmod     = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
 
 		// Use a stable lock file because replacing the manifest changes its inode.
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.PHP.NoSilencedErrors.Discouraged -- flock requires a native file handle for concurrent manifest writes.
 		$lock = @fopen( $safe_dir . DIRECTORY_SEPARATOR . '.afgp.lock', 'c' );
 		if ( ! $lock ) {
 			return false;
@@ -517,20 +518,33 @@ class AFGP_Manifest {
 				return false;
 			}
 			clearstatcache( true, $file_path );
-			$current = file_exists( $file_path ) ? hash_file( 'sha256', $file_path ) : null;
+			$current = null;
+			if ( file_exists( $file_path ) ) {
+				$current_contents = $wp_filesystem->get_contents( $file_path );
+				if ( false === $current_contents ) {
+					return false;
+				}
+				$current = hash( 'sha256', $current_contents );
+			}
 			if ( $current !== ( $manifest['_revision'] ?? null ) ) {
 				return false;
 			}
 			$temp = tempnam( $safe_dir, '.afgp-' );
 			$bytes = $json . PHP_EOL;
-			if ( ! $temp || dirname( $temp ) !== $safe_dir || strlen( $bytes ) !== file_put_contents( $temp, $bytes ) ) {
+			if ( ! $temp || dirname( $temp ) !== $safe_dir || ! $wp_filesystem->put_contents( $temp, $bytes, $chmod ) ) {
 				return false;
 			}
-			return chmod( $temp, $chmod ) && @rename( $temp, $file_path );
+			$temp_contents = $wp_filesystem->get_contents( $temp );
+			if ( false === $temp_contents || strlen( $bytes ) !== strlen( $temp_contents ) || ! $wp_filesystem->chmod( $temp, $chmod ) ) {
+				return false;
+			}
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- Atomic replacement keeps readers from observing a partially written manifest.
+			return @rename( $temp, $file_path );
 		} finally {
 			if ( $temp && file_exists( $temp ) ) {
 				wp_delete_file( $temp );
 			}
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Releases the native lock handle acquired above.
 			fclose( $lock );
 		}
 	}

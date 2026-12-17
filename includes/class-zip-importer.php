@@ -419,7 +419,11 @@ class AFGP_Zip_Importer {
 
 			$sizes = AFGP_Image_Sizes::generate_for_image( $dest_file, true );
 			if ( ! $sizes['small'] || ! $sizes['medium'] ) {
-				$stats['errors'][] = sprintf( __( 'Imported %s without all previews. Check dimensions and regenerate sizes.', 'admiror-folder-gallery' ), $unique_name );
+				$stats['errors'][] = sprintf(
+					/* translators: %s: imported image file name. */
+					__( 'Imported %s without all previews. Check dimensions and regenerate sizes.', 'admiror-folder-gallery' ),
+					$unique_name
+				);
 			}
 			$stats['images_imported']++;
 
@@ -436,7 +440,11 @@ class AFGP_Zip_Importer {
 			$name_map = isset( $imported_by_dir[ $dir_path ] ) ? $imported_by_dir[ $dir_path ] : array();
 			$parsed   = isset( $manifests_by_dir[ $dir_path ] ) ? $manifests_by_dir[ $dir_path ] : null;
 			if ( ! self::apply_imported_manifest( $dir_path, $parsed, $name_map ) ) {
-				$stats['errors'][] = sprintf( __( 'Could not merge metadata for %s. Keep the ZIP and review the folder before retrying.', 'admiror-folder-gallery' ), basename( $dir_path ) );
+				$stats['errors'][] = sprintf(
+					/* translators: %s: gallery folder name. */
+					__( 'Could not merge metadata for %s. Keep the ZIP and review the folder before retrying.', 'admiror-folder-gallery' ),
+					basename( $dir_path )
+				);
 			}
 		}
 

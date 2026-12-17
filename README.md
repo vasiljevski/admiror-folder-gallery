@@ -2,7 +2,7 @@
 * Contributors: [Igor Kekeljevic](https://github.com/kekeljevic), [Nikola Vasiljevski](https://github.com/vasiljevski)
 * Tags: gallery, folder, images, lightbox, responsive
 * Requires at least: 7.1
-* Tested up to: 7.1
+* Tested up to: 7.2
 * Requires PHP: 7.4
 * Stable tag: 0.3.1
 * Donate link: https://ko-fi.com/F7W62BDISX
@@ -40,4 +40,8 @@ The [CI workflow](.github/workflows/compatibility.yml) targets WordPress 7.1 wit
 - Install playwright-core 1.66.0 and its selected browser, then run `node tests/browser.cjs`. The default engine is Chromium. Set `BROWSER_ENGINE` to change it or `BROWSER_CHANNEL=msedge` to use installed Edge. Set `PHP_BINARY` if PHP is outside PATH.
 - Run `php tests/render.php 500` to time four templates with 500 synthetic images each, excluding WordPress startup, filesystem scans and browser rendering.
 
-See the [theme developer guide](THEMES.md), [architecture](ARCHITECTURE.md) and [bundled dependency notices](THIRD_PARTY.md).
+## WordPress.org release package
+
+Keep development documentation, examples, and tests in the GitHub repository. Install WP-CLI's `wp-cli/dist-archive-command` package, then use `wp dist-archive` to build the WordPress.org archive from `.distignore`. Run Plugin Check against that archive rather than the full development checkout.
+
+See the [theme developer guide](THEMES.md), [architecture](ARCHITECTURE.md) and [bundled dependency notices](THIRD_PARTY.txt).

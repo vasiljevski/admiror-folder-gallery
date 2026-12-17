@@ -3,7 +3,7 @@
 ## Root & Assets
 
 * **`admiror-folder-gallery.php`** — Main plugin entry file defining constants (`AFGP_VERSION`, `AFGP_PATH`, `AFGP_URL`), initializing `AFGP_Plugin`, registering activation storage setup (`AFGP_Storage::ensure_base_dir_exists`), enqueuing `plugins.php` styles via `wp_register_style()` / `wp_add_inline_style()` / `wp_enqueue_style()`, and adding plugin row meta links.
-* **`readme.txt` / `README.md` / `LICENSE` / `index.html`** — WordPress.org readme, developer documentation, GPLv3-or-later license file, and `index.html` files across directories to prevent directory listing.
+* **`readme.txt` / `README.md` / `LICENSE` / `THIRD_PARTY.txt` / `index.html`** — WordPress.org readme, developer documentation, GPLv3-or-later license file, third-party notices, and `index.html` files across directories to prevent directory listing.
 * **`gallery-themes/` & `lightbox-themes/`** — Bundled gallery themes (`masonry`, `simple`, `stpageflip`, `swiper`) and lightbox themes (`glightbox`) discovered directly in the plugin directory and enqueued via `wp_enqueue_style()` and `wp_enqueue_script()`. Theme files are shipped through plugin updates, not uploaded through the admin interface.
 * **`public/`** — Reserved frontend asset directories with `index.html` directory-listing guards.
 

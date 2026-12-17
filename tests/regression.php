@@ -43,6 +43,8 @@ $wp_filesystem = new class {
 	public function copy( $a, $b ) { return copy( $a, $b ); }
 	public function move( $a, $b ) { return rename( $a, $b ); }
 	public function put_contents( $a, $b ) { return $this->fail_put_contents ? false : false !== file_put_contents( $a, $b ); }
+	public function get_contents( $path ) { return file_get_contents( $path ); }
+	public function chmod( $path, $mode ) { return chmod( $path, $mode ); }
 	public function rmdir( $path, $recursive = false ) { return rmdir( $path ); }
 	public $fail_put_contents = false;
 };

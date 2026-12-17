@@ -409,7 +409,14 @@ class AFGP_Scanner {
 			$cleaned = AFGP_Image_Sizes::delete_for_image( $parent_dir, $file_name );
 			$updated = AFGP_Manifest::handle_image_delete( $parent_dir, $file_name );
 			if ( ! $cleaned || ! $updated ) {
-				return new WP_Error( 'afgp_partial_delete', sprintf( __( '%s deleted. Refresh to sync metadata and check for leftover previews.', 'admiror-folder-gallery' ), $file_name ) );
+				return new WP_Error(
+					'afgp_partial_delete',
+					sprintf(
+						/* translators: %s: deleted image file name. */
+						__( '%s deleted. Refresh to sync metadata and check for leftover previews.', 'admiror-folder-gallery' ),
+						$file_name
+					)
+				);
 			}
 			return true;
 		}
@@ -494,7 +501,11 @@ class AFGP_Scanner {
 			}
 
 			if ( AFGP_Image_Sizes::is_generated_variant( $clean_name ) ) {
-				$errors[] = sprintf( __( 'Rename %s before uploading. The suffixes -afgp-small and -afgp-medium are reserved for previews.', 'admiror-folder-gallery' ), $original_name );
+				$errors[] = sprintf(
+					/* translators: %s: image file name. */
+					__( 'Rename %s before uploading. The suffixes -afgp-small and -afgp-medium are reserved for previews.', 'admiror-folder-gallery' ),
+					$original_name
+				);
 				continue;
 			}
 			$unique_name = wp_unique_filename( $real_target, $clean_name );
@@ -559,7 +570,11 @@ class AFGP_Scanner {
 
 			$sizes = AFGP_Image_Sizes::generate_for_image( $destination, true );
 			if ( ! $sizes['small'] || ! $sizes['medium'] ) {
-				$errors[] = sprintf( __( 'Uploaded %s without all previews. Check dimensions and regenerate sizes.', 'admiror-folder-gallery' ), $unique_name );
+				$errors[] = sprintf(
+					/* translators: %s: uploaded image file name. */
+					__( 'Uploaded %s without all previews. Check dimensions and regenerate sizes.', 'admiror-folder-gallery' ),
+					$unique_name
+				);
 			}
 			$uploaded++;
 			$uploaded_names[] = $unique_name;
@@ -746,7 +761,14 @@ class AFGP_Scanner {
 				$dest_name
 			);
 			if ( ! $updated || ( ! $sizes['skipped'] && ( ! $sizes['small'] || ! $sizes['medium'] ) ) ) {
-				return new WP_Error( 'afgp_partial_copy', sprintf( __( '%s copied. Refresh and check its metadata and previews before continuing.', 'admiror-folder-gallery' ), $dest_name ) );
+				return new WP_Error(
+					'afgp_partial_copy',
+					sprintf(
+						/* translators: %s: copied image file name. */
+						__( '%s copied. Refresh and check its metadata and previews before continuing.', 'admiror-folder-gallery' ),
+						$dest_name
+					)
+				);
 			}
 		} else {
 			return new WP_Error(
