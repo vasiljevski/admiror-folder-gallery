@@ -47,20 +47,17 @@
 	background-color: var(--afgp-page-bg, #ffffff);
 	border: 1px solid rgba(0, 0, 0, 0.12);
 	box-sizing: border-box;
-	box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
-	filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.24));
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
 .afgp-theme-flipbook__page--cover {
 	background-color: var(--afgp-page-bg, #f8f7f4);
 	border-color: rgba(0, 0, 0, 0.24);
-	box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34);
-	filter: drop-shadow(0 20px 32px rgba(0, 0, 0, 0.34));
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
 }
 
 .afgp-theme-flipbook__page.stf__item.--hard {
-	box-shadow: 0 20px 44px rgba(0, 0, 0, 0.38);
-	filter: drop-shadow(0 22px 36px rgba(0, 0, 0, 0.38));
+	box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18);
 }
 
 .afgp-theme-flipbook__page-inner {
